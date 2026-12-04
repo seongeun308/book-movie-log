@@ -1,0 +1,68 @@
+import { Image } from 'expo-image';
+import { useState } from 'react';
+import { StyleSheet, View } from 'react-native';
+
+import type { WorkType } from '@/domain/types';
+import { useTheme } from '@/theme/ThemeProvider';
+import { radius, spacing } from '@/theme/tokens';
+
+import { Text } from './Text';
+
+type Props = {
+  uri: string | null | undefined;
+  title: string;
+  type: WorkType;
+  width: number;
+  /** 포스터·표지 비율 (세로/가로). 기본 1.48 (포스터 2:3, 국판 책과 비슷) */
+  aspect?: number;
+  /** 대표색 — 기본 표지 배경에 사용 */
+  fallbackColor?: string | null;
+  /** '예정' 은 반투명 (§4.5) */
+  dimmed?: boolean;
+};
+
+/** 표지·포스터. 이미지가 없거나 실패하면 제목이 들어간 기본 표지 (27) */
+export function Cover({ uri, title, type, width, aspect = 1.48, fallbackColor, dimmed }: Props) {
+  const { colors } = useTheme();
+  const [failed, setFailed] = useState(false);
+  const height = Math.round(width * aspect);
+  const showFallback = !uri || failed;
+  const bg = fallbackColor ?? colors[type];
+
+  return (
+    <View
+      accessibilityRole="image"
+      accessibilityLabel={`${title} ${type === 'movie' ? '포스터' : '표지'}`}
+      style={[
+        styles.box,
+        { width, height, backgroundColor: colors.surface, opacity: dimmed ? 0.45 : 1 },
+      ]}>
+      {showFallback ? (
+        <View style={[styles.fallback, { backgroundColor: bg }]}>
+          <Text
+            variant={width < 64 ? 'small' : 'caption'}
+            numberOfLines={4}
+            color={type === 'movie' ? 'onMovie' : 'onBook'}
+            style={styles.fallbackText}>
+            {title}
+          </Text>
+        </View>
+      ) : (
+        <Image
+          source={{ uri }}
+          style={StyleSheet.absoluteFill}
+          contentFit="cover"
+          transition={150}
+          cachePolicy="disk"
+          onError={() => setFailed(true)}
+        />
+      )}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  box: { borderRadius: radius.cover, overflow: 'hidden' },
+  fallback: { flex: 1, padding: spacing.sm, justifyContent: 'flex-end' },
+  fallbackText: { fontFamily: 'NotoSerifKR_700Bold' },
+});

@@ -2,6 +2,8 @@
 export const queryKeys = {
   session: ['session'] as const,
   profile: ['profile'] as const,
+  search: (scope: string, query: string) => ['search', scope, query] as const,
+  searchAll: ['search'] as const,
   works: {
     all: ['works'] as const,
     detail: (workId: string) => ['works', workId] as const,

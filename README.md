@@ -121,7 +121,7 @@ supabase/
 
 ```bash
 npm install
-cp .env.example .env      # Supabase URL / anon key 입력
+cp .env.example .env      # Supabase URL / anon key, Google 클라이언트 ID 입력
 npm run web               # 웹으로 빠르게 확인
 ```
 
@@ -150,7 +150,7 @@ npm run lint
 ## 진행 상황
 
 - [x] **M0 기반** — 프로젝트 설정, 디자인 토큰(라이트·다크), 공용 컴포넌트, 탭 구조, 도메인 규칙, DB 스키마 (iPhone 개발 빌드 확인 남음)
-- [ ] M1 인증 — Apple · Google · 카카오 로그인
+- [x] **M1 인증** — Google(네이티브 ID 토큰) · 카카오(PKCE 브라우저 OAuth) 로그인, 라우트 가드, 온보딩 화면, 로그아웃 (Apple 로그인은 코드만 준비)
 - [ ] M2 검색 · 등록 — 외부 API 프록시, 판본 묶기, 상태·날짜 시트
 - [ ] M3 작품 상세 · 회차
 - [ ] M4 리뷰 · 문장 카드

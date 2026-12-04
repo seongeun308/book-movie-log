@@ -75,11 +75,21 @@ function Navigation() {
             />
             <Stack.Screen
               name="search"
-              options={{ presentation: 'modal', headerShown: true, title: '기록 추가' }}
+              options={{
+                presentation: 'modal',
+                headerShown: true,
+                headerTransparent: false,
+                title: '기록 추가',
+              }}
             />
             <Stack.Screen
               name="manual-add"
-              options={{ presentation: 'modal', headerShown: true, title: '직접 등록' }}
+              options={{
+                presentation: 'modal',
+                headerShown: true,
+                headerTransparent: false,
+                title: '직접 등록',
+              }}
             />
             <Stack.Screen
               name="sheets/status"

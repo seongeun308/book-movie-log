@@ -1,0 +1,20 @@
+/** 쿼리 키 모음 (IMPLEMENTATION §2.2) — 화면에서 키 문자열을 직접 쓰지 않는다 */
+export const queryKeys = {
+  session: ['session'] as const,
+  profile: ['profile'] as const,
+  works: {
+    all: ['works'] as const,
+    detail: (workId: string) => ['works', workId] as const,
+  },
+  records: {
+    all: ['records'] as const,
+    byWork: (workId: string) => ['records', 'work', workId] as const,
+    calendar: (from: string, to: string) => ['records', 'calendar', from, to] as const,
+  },
+  reviews: {
+    byRecord: (recordId: string) => ['reviews', 'record', recordId] as const,
+  },
+  quotes: {
+    byWork: (workId: string) => ['quotes', 'work', workId] as const,
+  },
+};

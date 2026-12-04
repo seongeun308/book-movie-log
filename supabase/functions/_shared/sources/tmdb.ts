@@ -1,0 +1,57 @@
+// TMDB v3 — 인증은 API Read Access Token (Bearer). 표시 의무: About/Credits 에 TMDB 고지 (README 참고)
+import { fetchJson } from '../http.ts';
+
+const BASE = 'https://api.themoviedb.org/3';
+export const TMDB_IMAGE = 'https://image.tmdb.org/t/p';
+
+export type TmdbMovie = {
+  id: number;
+  title: string;
+  original_title: string;
+  release_date: string;
+  poster_path: string | null;
+  genre_ids: number[];
+};
+
+export type TmdbDetails = {
+  id: number;
+  title: string;
+  original_title: string;
+  release_date: string;
+  poster_path: string | null;
+  runtime: number | null;
+  genres: { id: number; name: string }[];
+  production_countries: { iso_3166_1: string; name: string }[];
+  credits?: { crew: { job: string; name: string }[] };
+};
+
+export const hasTmdbToken = () => Boolean(Deno.env.get('TMDB_READ_TOKEN'));
+
+function get<T>(path: string, params: Record<string, string>) {
+  const qs = new URLSearchParams({ language: 'ko-KR', ...params });
+  return fetchJson<T>(`${BASE}${path}?${qs}`, {
+    headers: { Authorization: `Bearer ${Deno.env.get('TMDB_READ_TOKEN')}`, accept: 'application/json' },
+  });
+}
+
+export async function searchTmdbMovies(query: string): Promise<TmdbMovie[]> {
+  const data = await get<{ results: TmdbMovie[] }>('/search/movie', {
+    query,
+    region: 'KR',
+    include_adult: 'false',
+  });
+  return data.results;
+}
+
+export function getTmdbMovie(id: string): Promise<TmdbDetails> {
+  if (!/^\d+$/.test(id)) throw new Error('bad tmdb id');
+  return get<TmdbDetails>(`/movie/${id}`, { append_to_response: 'credits' });
+}
+
+export function tmdbPoster(path: string | null, size: 'w185' | 'w342' | 'w500' = 'w500') {
+  return path ? `${TMDB_IMAGE}/${size}${path}` : null;
+}
+
+export function tmdbDirectors(d: TmdbDetails): string[] {
+  return (d.credits?.crew ?? []).filter((c) => c.job === 'Director').map((c) => c.name);
+}

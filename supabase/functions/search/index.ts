@@ -1,0 +1,220 @@
+// 03 검색 — 카카오 책 + TMDB(+KOBIS 보완) 검색 결과를 한 모양(SearchItem)으로 정리하고,
+// 호출한 사용자의 기존 기록("이미 기록됨" / "다른 판본 기록 있음")을 붙여 돌려줌.
+import { TtlCache } from '../_shared/cache.ts';
+import { userClient } from '../_shared/clients.ts';
+import { normalizeTitle, pickIsbn13, splitEditionLabel, workGroupKey } from '../_shared/domain/edition.ts';
+import type {
+  RecordedInfo,
+  SearchItem,
+  SearchResponse,
+  SearchScope,
+  SearchSource,
+} from '../_shared/domain/search.ts';
+import { handle, HttpError, json, readBody } from '../_shared/http.ts';
+import { hasKakaoKey, kakaoDate, searchKakaoBooks } from '../_shared/sources/kakao.ts';
+import { hasKobisKey, kobisDate, searchKobisMovies } from '../_shared/sources/kobis.ts';
+import { hasTmdbToken, searchTmdbMovies, tmdbPoster } from '../_shared/sources/tmdb.ts';
+
+type Body = { query?: string; scope?: SearchScope };
+
+// 외부 결과(사용자 기록 붙이기 전)만 캐시 — 10분
+const cache = new TtlCache<{ items: SearchItem[]; failed: SearchSource[] }>(10 * 60_000);
+
+Deno.serve(
+  handle(async (req) => {
+    const { query: raw, scope = 'all' } = await readBody<Body>(req);
+    const query = (raw ?? '').trim().slice(0, 100);
+    if (!query) return json({ items: [], failedSources: [] } satisfies SearchResponse);
+    if (!['all', 'movie', 'book'].includes(scope)) throw new HttpError(400, 'bad_request', '범위가 올바르지 않아요.');
+
+    const cacheKey = `${scope}|${query.toLowerCase()}`;
+    let external = cache.get(cacheKey);
+    if (!external) {
+      external = await searchExternal(query, scope);
+      // 전부 실패한 결과는 캐시하지 않음
+      if (external.items.length || !external.failed.length) cache.set(cacheKey, external);
+    }
+    if (!external.items.length && external.failed.length) {
+      throw new HttpError(502, 'source_failed', '작품 정보를 불러오지 못했어요.');
+    }
+
+    const items = await attachRecords(req, external.items);
+    return json({ items, failedSources: external.failed } satisfies SearchResponse);
+  }),
+);
+
+async function searchExternal(query: string, scope: SearchScope) {
+  const failed: SearchSource[] = [];
+  const guard = async <T>(source: SearchSource, enabled: boolean, run: () => Promise<T[]>) => {
+    if (!enabled) return [] as T[];
+    try {
+      return await run();
+    } catch (e) {
+      console.warn(source, e);
+      failed.push(source);
+      return [] as T[];
+    }
+  };
+
+  const wantMovie = scope !== 'book';
+  const wantBook = scope !== 'movie';
+  const [tmdb, kobis, kakao] = await Promise.all([
+    guard('tmdb', wantMovie && hasTmdbToken(), () => searchTmdbMovies(query)),
+    guard('kobis', wantMovie && hasKobisKey(), () => searchKobisMovies(query)),
+    guard('kakao', wantBook && hasKakaoKey(), () => searchKakaoBooks(query)),
+  ]);
+  if (wantMovie && !hasTmdbToken() && !hasKobisKey()) failed.push('tmdb');
+  if (wantBook && !hasKakaoKey()) failed.push('kakao');
+
+  const movies: SearchItem[] = tmdb.map((m) => ({
+    key: `movie:tmdb:${m.id}`,
+    type: 'movie',
+    source: 'tmdb',
+    sourceId: String(m.id),
+    title: m.title,
+    editionLabel: null,
+    originalTitle: m.original_title && m.original_title !== m.title ? m.original_title : null,
+    creators: [], // 감독은 상세에서만 옴 — 검색 결과에는 연도로 구분
+    translators: [],
+    publisher: null,
+    date: m.release_date || null,
+    coverUrl: tmdbPoster(m.poster_path, 'w185'),
+    isbn13: null,
+    groupKey: null,
+    recorded: null,
+    otherEdition: null,
+  }));
+
+  // KOBIS 는 TMDB 에 없는 것만 (같은 제목 + 같은 연도면 같은 영화로 봄)
+  const seen = new Set(movies.map((m) => `${normalizeTitle(m.title)}|${m.date?.slice(0, 4) ?? ''}`));
+  for (const k of kobis) {
+    const date = kobisDate(k.openDt);
+    const year = date?.slice(0, 4) ?? k.prdtYear;
+    if (seen.has(`${normalizeTitle(k.movieNm)}|${year}`)) continue;
+    movies.push({
+      key: `movie:kobis:${k.movieCd}`,
+      type: 'movie',
+      source: 'kobis',
+      sourceId: k.movieCd,
+      title: k.movieNm,
+      editionLabel: null,
+      originalTitle: k.movieNmEn || null,
+      creators: k.directors.map((d) => d.peopleNm),
+      translators: [],
+      publisher: null,
+      date: date ?? (k.prdtYear ? `${k.prdtYear}-01-01` : null),
+      coverUrl: null,
+      isbn13: null,
+      groupKey: null,
+      recorded: null,
+      otherEdition: null,
+    });
+  }
+
+  const books: SearchItem[] = [];
+  const isbnSeen = new Set<string>();
+  for (const b of kakao) {
+    const isbn13 = pickIsbn13(b.isbn);
+    if (!isbn13 || isbnSeen.has(isbn13)) continue; // ISBN 없는 결과는 등록할 수 없어 뺌
+    isbnSeen.add(isbn13);
+    const { title, editionLabel } = splitEditionLabel(b.title);
+    books.push({
+      key: `book:${isbn13}`,
+      type: 'book',
+      source: 'kakao',
+      sourceId: isbn13,
+      title,
+      editionLabel,
+      originalTitle: null,
+      creators: b.authors,
+      translators: b.translators,
+      publisher: b.publisher || null,
+      date: kakaoDate(b.datetime),
+      coverUrl: b.thumbnail || null,
+      isbn13,
+      groupKey: workGroupKey(b.title, b.authors),
+      recorded: null,
+      otherEdition: null,
+    });
+  }
+
+  // 전체 범위: 제목이 검색어와 정확히 같은 결과를 먼저, 나머지는 영화 → 책
+  const q = normalizeTitle(query);
+  const all = [...movies, ...books];
+  const exact = all.filter((i) => normalizeTitle(i.title) === q);
+  const rest = all.filter((i) => normalizeTitle(i.title) !== q);
+  return { items: [...exact, ...rest], failed };
+}
+
+type SummaryRow = {
+  work_id: string;
+  status: RecordedInfo['status'];
+  latest_round: number;
+  edition_id: string | null;
+};
+
+/** 사용자 권한(RLS)으로 우리 DB 를 먼저 조회해 기존 기록을 붙임 */
+async function attachRecords(req: Request, items: SearchItem[]): Promise<SearchItem[]> {
+  if (!items.length) return items;
+  const db = userClient(req);
+  const isbns = items.flatMap((i) => (i.isbn13 ? [i.isbn13] : []));
+  const groupKeys = [...new Set(items.flatMap((i) => (i.groupKey ? [i.groupKey] : [])))];
+  const movieIds = (source: SearchSource) =>
+    items.filter((i) => i.type === 'movie' && i.source === source).map((i) => i.sourceId);
+
+  const [editions, grouped, tmdbWorks, kobisWorks] = await Promise.all([
+    isbns.length
+      ? db.from('editions').select('id, work_id, isbn13').in('isbn13', isbns)
+      : Promise.resolve({ data: [] }),
+    groupKeys.length
+      ? db.from('works').select('id, normalized_key').eq('type', 'book').in('normalized_key', groupKeys)
+      : Promise.resolve({ data: [] }),
+    movieIds('tmdb').length
+      ? db.from('works').select('id, source_id').eq('source', 'tmdb').in('source_id', movieIds('tmdb'))
+      : Promise.resolve({ data: [] }),
+    movieIds('kobis').length
+      ? db.from('works').select('id, source_id').eq('source', 'kobis').in('source_id', movieIds('kobis'))
+      : Promise.resolve({ data: [] }),
+  ]);
+
+  const editionWork = new Map((editions.data ?? []).map((e) => [e.isbn13 as string, e.work_id as string]));
+  const groupWorks = new Map<string, string[]>();
+  for (const w of grouped.data ?? []) {
+    const list = groupWorks.get(w.normalized_key as string) ?? [];
+    list.push(w.id as string);
+    groupWorks.set(w.normalized_key as string, list);
+  }
+  const movieWork = new Map<string, string>();
+  for (const w of tmdbWorks.data ?? []) movieWork.set(`tmdb:${w.source_id}`, w.id as string);
+  for (const w of kobisWorks.data ?? []) movieWork.set(`kobis:${w.source_id}`, w.id as string);
+
+  const workIds = [
+    ...new Set([...editionWork.values(), ...[...groupWorks.values()].flat(), ...movieWork.values()]),
+  ];
+  if (!workIds.length) return items;
+
+  const { data: summaries } = await db
+    .from('v_work_summary')
+    .select('work_id, status, latest_round, edition_id')
+    .in('work_id', workIds);
+  const byWork = new Map(
+    ((summaries ?? []) as SummaryRow[]).map((s) => [
+      s.work_id,
+      { workId: s.work_id, status: s.status, round: s.latest_round, editionId: s.edition_id },
+    ]),
+  );
+
+  return items.map((item) => {
+    if (item.type === 'movie') {
+      const workId = movieWork.get(`${item.source}:${item.sourceId}`);
+      return { ...item, recorded: (workId && byWork.get(workId)) || null };
+    }
+    const workId = item.isbn13 ? editionWork.get(item.isbn13) : undefined;
+    const recorded = (workId && byWork.get(workId)) || null;
+    if (recorded) return { ...item, recorded };
+    const sibling = (item.groupKey ? groupWorks.get(item.groupKey) : undefined)
+      ?.map((id) => byWork.get(id))
+      .find(Boolean);
+    return { ...item, otherEdition: sibling ?? null };
+  });
+}

@@ -1,0 +1,181 @@
+// 검색 결과를 고르면 상세를 받아 공유 캐시(works·editions)에 저장하고 id 를 돌려줌.
+// 책: 카카오(ISBN 으로 다시 조회 — 제목·저자) + 국립중앙도서관(쪽수·판형·표지·KDC). 알라딘은 2026-10 종료.
+// 영화: TMDB 상세(감독·장르·러닝타임) 또는 KOBIS 상세. 표지는 URL 만, 대표색만 뽑아 저장 (§12 #11).
+// 사용자 기록(records)은 여기서 만들지 않음 — 앱이 사용자 권한으로 만듦.
+import type { SupabaseClient } from 'npm:@supabase/supabase-js@2';
+
+import { adminClient, userClient } from '../_shared/clients.ts';
+import { estimateThicknessMm, parseBookSize } from '../_shared/domain/bookSize.ts';
+import { isValidIsbn13, splitEditionLabel, workGroupKey } from '../_shared/domain/edition.ts';
+import { mapKdc, mapKobisGenres, mapTmdbGenres } from '../_shared/domain/genreMap.ts';
+import { handle, HttpError, json, readBody } from '../_shared/http.ts';
+import { paletteFromUrl } from '../_shared/palette.ts';
+import { findKakaoBookByIsbn, hasKakaoKey, kakaoDate } from '../_shared/sources/kakao.ts';
+import { getKobisMovie, hasKobisKey, kobisDate } from '../_shared/sources/kobis.ts';
+import { findNlBook, hasNlKey, nlDate, nlPageCount } from '../_shared/sources/nl.ts';
+import { getTmdbMovie, hasTmdbToken, tmdbDirectors, tmdbPoster } from '../_shared/sources/tmdb.ts';
+
+type Body =
+  | { type: 'movie'; source: 'tmdb' | 'kobis'; sourceId: string }
+  | {
+      type: 'book';
+      isbn13: string;
+      /** "다른 판본으로 다시 읽기" — 이미 있는 작품에 판본으로 붙임 */
+      attachToWorkId?: string | null;
+    };
+
+export type ImportResult = { workId: string; editionId: string | null };
+
+Deno.serve(
+  handle(async (req) => {
+    const body = await readBody<Body>(req);
+    const db = adminClient();
+    if (body.type === 'movie') return json(await importMovie(db, body.source, String(body.sourceId)));
+    if (body.type === 'book') return json(await importBook(req, db, body.isbn13, body.attachToWorkId ?? null));
+    throw new HttpError(400, 'bad_request', '종류가 올바르지 않아요.');
+  }),
+);
+
+const now = () => new Date().toISOString();
+
+/** unique 충돌(동시에 같은 작품을 등록) — 이미 저장된 행을 다시 읽음 */
+const isUniqueViolation = (e: { code?: string } | null) => e?.code === '23505';
+
+async function importMovie(db: SupabaseClient, source: 'tmdb' | 'kobis', sourceId: string): Promise<ImportResult> {
+  const existing = await db.from('works').select('id').eq('source', source).eq('source_id', sourceId).maybeSingle();
+  if (existing.data) return { workId: existing.data.id, editionId: null };
+
+  let row: Record<string, unknown>;
+  if (source === 'tmdb') {
+    if (!hasTmdbToken()) throw new HttpError(503, 'source_unavailable', '영화 정보를 불러올 수 없어요.');
+    const d = await getTmdbMovie(sourceId).catch(() => {
+      throw new HttpError(502, 'source_failed', '영화 정보를 불러오지 못했어요.');
+    });
+    const coverUrl = tmdbPoster(d.poster_path, 'w500');
+    row = {
+      type: 'movie',
+      source,
+      source_id: sourceId,
+      title: d.title,
+      original_title: d.original_title !== d.title ? d.original_title : null,
+      release_date: d.release_date || null,
+      creators: tmdbDirectors(d).map((name) => ({ role: 'director', name })),
+      genres: d.genres.map((g) => String(g.id)),
+      common_genres: mapTmdbGenres(d.genres.map((g) => g.id)),
+      cover_url: coverUrl,
+      palette: await paletteFromUrl(tmdbPoster(d.poster_path, 'w185')),
+      runtime: d.runtime || null,
+      country: d.production_countries[0]?.iso_3166_1 ?? null,
+      fetched_at: now(),
+    };
+  } else {
+    if (!hasKobisKey()) throw new HttpError(503, 'source_unavailable', '영화 정보를 불러올 수 없어요.');
+    const d = await getKobisMovie(sourceId).catch(() => null);
+    if (!d) throw new HttpError(502, 'source_failed', '영화 정보를 불러오지 못했어요.');
+    const runtime = Number(d.showTm);
+    row = {
+      type: 'movie',
+      source,
+      source_id: sourceId,
+      title: d.movieNm,
+      original_title: d.movieNmEn || null,
+      release_date: kobisDate(d.openDt),
+      creators: d.directors.map((p) => ({ role: 'director', name: p.peopleNm })),
+      genres: d.genres.map((g) => g.genreNm),
+      common_genres: mapKobisGenres(d.genres.map((g) => g.genreNm)),
+      cover_url: null,
+      palette: null,
+      runtime: runtime > 0 ? runtime : null,
+      country: d.nations[0]?.nationNm ?? null,
+      fetched_at: now(),
+    };
+  }
+
+  const inserted = await db.from('works').insert(row).select('id').single();
+  if (inserted.data) return { workId: inserted.data.id, editionId: null };
+  if (isUniqueViolation(inserted.error)) return importMovie(db, source, sourceId);
+  throw inserted.error;
+}
+
+async function importBook(
+  req: Request,
+  db: SupabaseClient,
+  isbn13: string,
+  attachToWorkId: string | null,
+): Promise<ImportResult> {
+  if (!isValidIsbn13(isbn13 ?? '')) throw new HttpError(400, 'bad_request', 'ISBN 이 올바르지 않아요.');
+
+  // 이미 있는 판본 — 판본은 작품 하나에만 속하므로 attach 요청은 무시하고 기존 작품을 돌려줌
+  const existing = await db.from('editions').select('id, work_id').eq('isbn13', isbn13).maybeSingle();
+  if (existing.data) return { workId: existing.data.work_id, editionId: existing.data.id };
+
+  if (!hasKakaoKey()) throw new HttpError(503, 'source_unavailable', '책 정보를 불러올 수 없어요.');
+  const kakao = await findKakaoBookByIsbn(isbn13).catch(() => {
+    throw new HttpError(502, 'source_failed', '책 정보를 불러오지 못했어요.');
+  });
+  if (!kakao) throw new HttpError(404, 'not_found', '이 ISBN 의 책을 찾지 못했어요.');
+  const nl = hasNlKey() ? await findNlBook(isbn13).catch((e) => (console.warn('nl', e), null)) : null;
+
+  const { title, editionLabel } = splitEditionLabel(kakao.title);
+  const coverUrl = nl?.TITLE_URL || kakao.thumbnail || null;
+  const palette = await paletteFromUrl(coverUrl);
+  const size = parseBookSize(nl?.BOOK_SIZE);
+  const pageCount = nlPageCount(nl?.PAGE);
+  const publishedDate = kakaoDate(kakao.datetime) ?? nlDate(nl?.PUBLISH_PREDATE);
+
+  let workId = attachToWorkId;
+  if (workId) {
+    // 사용자에게 보이는 책 작품인지 사용자 권한으로 확인
+    const { data } = await userClient(req).from('works').select('id, type').eq('id', workId).maybeSingle();
+    if (!data || data.type !== 'book') throw new HttpError(404, 'not_found', '붙일 작품을 찾지 못했어요.');
+  } else {
+    const work = {
+      type: 'book',
+      source: 'kakao',
+      source_id: isbn13, // 작품을 처음 만든 판본의 ISBN
+      title,
+      release_date: publishedDate,
+      normalized_key: workGroupKey(kakao.title, kakao.authors),
+      creators: [
+        ...kakao.authors.map((name) => ({ role: 'author', name })),
+        ...kakao.translators.map((name) => ({ role: 'translator', name })),
+      ],
+      genres: nl?.KDC ? [nl.KDC] : [],
+      common_genres: mapKdc(nl?.KDC),
+      fetched_at: now(),
+    };
+    const inserted = await db.from('works').insert(work).select('id').single();
+    if (inserted.data) workId = inserted.data.id;
+    else if (isUniqueViolation(inserted.error)) {
+      const again = await db.from('works').select('id').eq('source', 'kakao').eq('source_id', isbn13).single();
+      workId = again.data?.id ?? null;
+    } else throw inserted.error;
+  }
+  if (!workId) throw new HttpError(500, 'internal', '작품을 저장하지 못했어요.');
+
+  const edition = {
+    work_id: workId,
+    source: nl ? 'nl' : 'kakao',
+    source_id: isbn13,
+    isbn13,
+    edition_label: editionLabel,
+    publisher: kakao.publisher || nl?.PUBLISHER || null,
+    published_date: publishedDate,
+    translator: kakao.translators.join(', ') || null,
+    cover_url: coverUrl,
+    palette,
+    spine_color: palette?.[0] ?? null,
+    page_count: pageCount,
+    height_mm: size.heightMm,
+    width_mm: size.widthMm,
+    thickness_mm: estimateThicknessMm(pageCount),
+    fetched_at: now(),
+  };
+  const inserted = await db.from('editions').insert(edition).select('id').single();
+  if (inserted.data) return { workId, editionId: inserted.data.id };
+  if (isUniqueViolation(inserted.error)) {
+    const again = await db.from('editions').select('id, work_id').eq('isbn13', isbn13).single();
+    if (again.data) return { workId: again.data.work_id, editionId: again.data.id };
+  }
+  throw inserted.error;
+}

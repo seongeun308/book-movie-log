@@ -47,3 +47,6 @@ example
 
 # 기획 문서 — 별도 비공개 저장소(book-movie-log-docs)로 관리
 /docs/
+
+# deno check 가 만드는 잠금 파일
+deno.lock

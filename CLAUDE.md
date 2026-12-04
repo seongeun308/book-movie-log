@@ -1,0 +1,18 @@
+@AGENTS.md
+
+## 이 프로젝트
+
+영화·책 통합 기록 앱 (Expo SDK 58 + Supabase). 기획·화면·구현 계획은 `docs/`:
+- `docs/PLANNING.md` — 기획·용어·규칙 (§2 상태·날짜·회차 규칙, §12 결정 사항)
+- `docs/SCREENS.md` — 화면 번호(01~27, W1~W20)와 디자인 토큰
+- `docs/IMPLEMENTATION.md` — 아키텍처·DB 스키마·마일스톤(M0~M8)
+
+### 구조 규칙
+- `src/app/` 라우트는 진입점만. 화면 조립은 `src/features/`, 공용 UI는 `src/components/`
+- 규칙 판단은 `src/domain/`(순수 TS, Vitest). DB에도 같은 규칙을 트리거·뷰로 둠 — 한쪽을 바꾸면 다른 쪽도
+- 화면 → `src/queries/` 훅 → `src/repositories/` → Supabase. 화면에서 Supabase 직접 import 금지(ESLint)
+- 날짜는 `YYYY-MM-DD` 문자열(`date` 타입). id는 클라이언트 UUID v7(`src/lib/id.ts`), 삭제는 `deleted_at`
+
+### 확인 명령
+- `npm test` (domain) · `npm run typecheck` · `npm run lint`
+- DB: `npx supabase start` 후 `npx supabase test db` (Docker 필요)

@@ -3,6 +3,7 @@
 ## 이 프로젝트
 
 영화·책 통합 기록 앱 (Expo SDK 58 + Supabase). 기획·화면·구현 계획은 `docs/`:
+(`docs/`는 이 저장소에 포함되지 않는 별도 비공개 저장소. 없으면 `git clone git@github.com:seongeun308/book-movie-log-docs.git docs`)
 - `docs/PLANNING.md` — 기획·용어·규칙 (§2 상태·날짜·회차 규칙, §12 결정 사항)
 - `docs/SCREENS.md` — 화면 번호(01~27, W1~W20)와 디자인 토큰
 - `docs/IMPLEMENTATION.md` — 아키텍처·DB 스키마·마일스톤(M0~M8)

@@ -44,3 +44,6 @@ example
 
 # env
 .env
+
+# 기획 문서 — 별도 비공개 저장소(book-movie-log-docs)로 관리
+/docs/

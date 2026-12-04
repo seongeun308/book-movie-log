@@ -1,36 +1,47 @@
 import { router } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
-import { Pressable, StyleSheet } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useTheme } from '@/theme/ThemeProvider';
 import { spacing } from '@/theme/tokens';
 
-/** 화면 오른쪽 아래 고정 + 버튼 → 03 검색 */
+/**
+ * 화면 오른쪽 아래 고정 + 버튼 → 03 검색.
+ * 네이티브 SafeAreaView 가 놓인 자리의 인셋(iOS 떠 있는 탭 바 포함)을 재서 탭 바 위로 올림.
+ */
 export function AddButton() {
   const { colors } = useTheme();
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel="기록 추가"
-      onPress={() => router.push('/search')}
-      style={({ pressed }) => [
-        styles.fab,
-        { backgroundColor: colors.primary, opacity: pressed ? 0.8 : 1 },
-      ]}>
-      <SymbolView
-        name={{ ios: 'plus', android: 'add', web: 'add' }}
-        tintColor={colors.onPrimary}
-        size={24}
-      />
-    </Pressable>
+    <SafeAreaView edges={['bottom']} pointerEvents="box-none" style={StyleSheet.absoluteFill}>
+      <View pointerEvents="box-none" style={styles.anchor}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="기록 추가"
+          onPress={() => router.push('/search')}
+          style={({ pressed }) => [
+            styles.fab,
+            { backgroundColor: colors.primary, opacity: pressed ? 0.8 : 1 },
+          ]}>
+          <SymbolView
+            name={{ ios: 'plus', android: 'add', web: 'add' }}
+            tintColor={colors.onPrimary}
+            size={24}
+          />
+        </Pressable>
+      </View>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
+  anchor: {
+    flex: 1,
+    justifyContent: 'flex-end',
+    alignItems: 'flex-end',
+    padding: spacing.lg,
+  },
   fab: {
-    position: 'absolute',
-    right: spacing.lg,
-    bottom: spacing.lg,
     width: 56,
     height: 56,
     borderRadius: 28,

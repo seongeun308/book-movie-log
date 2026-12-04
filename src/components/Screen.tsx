@@ -18,7 +18,11 @@ export function Screen({ children, scroll = false, edges = ['top'], contentStyle
   return (
     <SafeAreaView edges={edges} style={[styles.root, { backgroundColor: colors.background }]}>
       {scroll ? (
-        <ScrollView contentContainerStyle={[styles.content, contentStyle]}>{children}</ScrollView>
+        <ScrollView
+          contentInsetAdjustmentBehavior="automatic"
+          contentContainerStyle={[styles.content, contentStyle]}>
+          {children}
+        </ScrollView>
       ) : (
         <View style={[styles.content, styles.fill, contentStyle]}>{children}</View>
       )}

@@ -11,6 +11,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 
+import { SessionProvider, useSession } from '@/queries/auth';
 import { queryClient } from '@/queries/client';
 import { AppThemeProvider, useTheme } from '@/theme/ThemeProvider';
 
@@ -25,23 +26,28 @@ export default function RootLayout() {
     NotoSerifKR_700Bold,
   });
 
-  useEffect(() => {
-    if (fontsLoaded || fontError) SplashScreen.hideAsync();
-  }, [fontsLoaded, fontError]);
-
   if (!fontsLoaded && !fontError) return null;
 
   return (
     <QueryClientProvider client={queryClient}>
-      <AppThemeProvider>
-        <Navigation />
-      </AppThemeProvider>
+      <SessionProvider>
+        <AppThemeProvider>
+          <Navigation />
+        </AppThemeProvider>
+      </SessionProvider>
     </QueryClientProvider>
   );
 }
 
 function Navigation() {
   const { scheme, colors } = useTheme();
+  const { session, loading } = useSession();
+
+  // 저장된 세션을 읽을 때까지 스플래시 유지 → 로그인 화면이 잠깐 비치지 않게
+  useEffect(() => {
+    if (!loading) SplashScreen.hideAsync();
+  }, [loading]);
+
   const base = scheme === 'dark' ? DarkTheme : DefaultTheme;
   const navTheme = {
     ...base,
@@ -58,14 +64,26 @@ function Navigation() {
   return (
     <ThemeProvider value={navTheme}>
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
-      <Stack screenOptions={{ headerShown: false }}>
-        <Stack.Screen name="(tabs)" />
-        <Stack.Screen name="dev/components" options={{ headerShown: true, title: '컴포넌트' }} />
-        <Stack.Screen
-          name="search"
-          options={{ presentation: 'modal', headerShown: true, title: '검색' }}
-        />
-      </Stack>
+      {loading ? null : (
+        <Stack screenOptions={{ headerShown: false }}>
+          {/* 로그인 필수 (PLANNING) — 세션이 없으면 login 으로, 생기면 (tabs) 로 자동 이동 */}
+          <Stack.Protected guard={!!session}>
+            <Stack.Screen name="(tabs)" />
+            <Stack.Screen
+              name="dev/components"
+              options={{ headerShown: true, title: '컴포넌트' }}
+            />
+            <Stack.Screen
+              name="search"
+              options={{ presentation: 'modal', headerShown: true, title: '검색' }}
+            />
+          </Stack.Protected>
+          <Stack.Protected guard={!session}>
+            <Stack.Screen name="login" />
+          </Stack.Protected>
+          <Stack.Screen name="auth/callback" />
+        </Stack>
+      )}
     </ThemeProvider>
   );
 }

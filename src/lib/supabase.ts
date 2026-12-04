@@ -1,4 +1,5 @@
 import 'react-native-url-polyfill/auto';
+import './webCryptoPolyfill';
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
@@ -29,6 +30,8 @@ export function getSupabase(): SupabaseClient {
       autoRefreshToken: true,
       persistSession: true,
       detectSessionInUrl: Platform.OS === 'web',
+      // 카카오(브라우저 OAuth)는 code 를 받아 exchangeCodeForSession 으로 세션 교환
+      flowType: 'pkce',
     },
   });
 

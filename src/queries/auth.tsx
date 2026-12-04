@@ -1,0 +1,69 @@
+import { useMutation, useQuery } from '@tanstack/react-query';
+import { createContext, use, useEffect, useState, type ReactNode } from 'react';
+
+import {
+  getSession,
+  isAppleSignInAvailable,
+  signInWith,
+  signOut,
+  subscribeSession,
+  type AuthProvider,
+  type Session,
+} from '@/repositories/auth';
+
+import { queryClient } from './client';
+import { queryKeys } from './keys';
+
+export { AuthCancelledError, type AuthProvider } from '@/repositories/auth';
+
+type SessionState = { session: Session | null; loading: boolean };
+
+const SessionContext = createContext<SessionState>({ session: null, loading: true });
+
+/** 앱 전체 세션 — 로그인·로그아웃·토큰 갱신을 구독해 라우트 가드에 알려 줌 */
+export function SessionProvider({ children }: { children: ReactNode }) {
+  const [state, setState] = useState<SessionState>({ session: null, loading: true });
+
+  useEffect(() => {
+    let alive = true;
+    let userId: string | undefined;
+    const apply = (session: Session | null) => {
+      if (!alive) return;
+      // 다른 사용자로 바뀌거나 로그아웃하면 이전 사용자의 캐시를 비움
+      if (userId !== undefined && userId !== session?.user.id) queryClient.clear();
+      userId = session?.user.id;
+      setState({ session, loading: false });
+    };
+    getSession()
+      .catch(() => null)
+      .then(apply);
+    const unsubscribe = subscribeSession(apply);
+    return () => {
+      alive = false;
+      unsubscribe();
+    };
+  }, []);
+
+  return <SessionContext value={state}>{children}</SessionContext>;
+}
+
+export function useSession(): SessionState {
+  return use(SessionContext);
+}
+
+export function useSignIn() {
+  return useMutation({ mutationFn: (provider: AuthProvider) => signInWith(provider) });
+}
+
+export function useSignOut() {
+  return useMutation({ mutationFn: signOut });
+}
+
+export function useAppleSignInAvailable(): boolean {
+  const { data } = useQuery({
+    queryKey: [...queryKeys.session, 'apple-available'],
+    queryFn: isAppleSignInAvailable,
+    staleTime: Infinity,
+  });
+  return data ?? false;
+}

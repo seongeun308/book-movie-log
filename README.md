@@ -1,0 +1,167 @@
+# Book Movie Log
+
+보고 읽은 것을 **기록하고**, 내 서재처럼 **전시하고**, 취향을 **돌아보는** 영화·책 통합 기록 앱.
+
+기존 기록 앱은 대부분 영화나 책 중 하나에 치우쳐 있고, 모은 기록을 "보는 즐거움"이 약합니다.
+이 앱은 영화와 책을 한곳에서 기록하고, 포스터 벽·책장처럼 시각적인 컬렉션으로 보여 주는 것을 목표로 합니다.
+
+> 1인 개발 · iOS 우선 (같은 코드로 Android·웹 빌드 유지) · 진행 중
+
+## 주요 기능
+
+| 구분 | 기능 |
+|---|---|
+| 기록 | 영화·책 통합 검색 후 등록, 예정 / 진행 중 / 완료 상태와 날짜, 재관람·재독(회차), 책 판본 구분 |
+| 리뷰 | 0.5 단위 별점, 한 줄 기록, 감상평, 스포일러 표시, 인상 깊은 문장 카드 |
+| 돌아보기 | 주·월·년 캘린더, 필터·정렬 리스트, 기간별 통계 |
+| 전시 | 포스터 벽, 표지 대표색과 판형으로 만든 책등 책장, 쌓아보기 |
+| 공통 | 라이트 / 다크 모드, 소셜 로그인(Apple · Google · 카카오) |
+
+## 기술 스택
+
+| 영역 | 사용 기술 |
+|---|---|
+| 앱 | Expo SDK 58, Expo Router, React Native 0.88, React 19, TypeScript (strict), React Compiler |
+| 서버 상태 | TanStack Query v5 |
+| 백엔드 | Supabase — Postgres, Auth, Edge Functions, Row Level Security |
+| 검증·날짜 | zod, dayjs |
+| 테스트 | Vitest (도메인 규칙), pgTAP (DB 규칙·RLS) |
+| 품질 | ESLint (expo 설정 + 계층 규칙), Prettier |
+| 외부 데이터 (M2 예정) | TMDB · KOBIS (영화), 카카오 책 검색 · 알라딘 · 국립중앙도서관 (도서) — Edge Function 경유 |
+
+## 아키텍처
+
+```mermaid
+flowchart LR
+  subgraph App[Expo 앱]
+    R[app/ 라우트] --> F[features/ 화면]
+    F --> C[components/ 공용 UI]
+    F --> Q[queries/ TanStack Query 훅]
+    Q --> Repo[repositories/ 데이터 접근]
+    F -.규칙 판단.-> D[domain/ 순수 TS 규칙]
+  end
+  Repo --> DB[(Supabase Postgres<br/>RLS · 트리거 · 뷰)]
+  App --> EF[Edge Functions<br/>외부 API 프록시]
+  EF --> API[TMDB · 카카오 · 알라딘 …]
+```
+
+**설계 원칙**
+
+- **화면은 데이터 저장소를 모름** — 화면 → `queries/` → `repositories/` → Supabase 한 방향으로만 흐릅니다. 화면·컴포넌트에서 Supabase를 직접 import 하면 ESLint 에러가 납니다.
+- **오프라인 동기화를 미리 대비한 온라인 우선 구조** — 지금은 Supabase를 직접 읽고 쓰지만, 처음부터 클라이언트 UUID v7, 모든 행의 `updated_at`, 소프트 삭제(`deleted_at`)를 지킵니다. 나중에 `repositories/`만 로컬 DB(SQLite) 구현으로 바꾸면 화면 코드는 그대로 오프라인을 지원할 수 있습니다.
+- **규칙은 두 곳에서 같은 결과로** — 상태 전이·캘린더·평점 규칙은 `domain/`(순수 TypeScript, 단위 테스트)에서 판단하고, DB에도 같은 규칙을 제약·트리거·뷰로 한 번 더 둡니다. 클라이언트가 실수해도 데이터가 규칙을 벗어나지 않습니다.
+- **API 키는 앱에 두지 않음** — 외부 API 호출은 모두 Edge Function을 거칩니다.
+
+## 도메인 규칙
+
+기록 앱에서 가장 헷갈리기 쉬운 부분을 규칙으로 고정하고 테스트로 지킵니다 ([src/domain/](src/domain/)).
+
+**상태와 날짜**
+
+```
+[예정] ──▶ [진행 중] ──▶ [완료]
+  └──────────────────────▲      영화는 대부분 예정 → 완료로 바로 감
+```
+
+- 상태마다 날짜를 따로 보관합니다 (`planned_date`, `started_date`, `finished_date`). 상태를 바꿔도 이전 날짜는 지우지 않습니다.
+- 캘린더에는 **현재 상태의 날짜만** 표시합니다. 3/1에 읽기 시작해 3/10에 다 읽으면 캘린더에는 3/10 "읽음"만 남습니다.
+- 날짜는 `YYYY-MM-DD` 문자열(`date` 타입)로 저장해 시간대 때문에 하루가 밀리는 문제를 막습니다.
+
+**회차 (재관람·재독)**
+
+- 한 작품에 회차가 여러 개 달리고, 회차마다 상태·날짜·평점·리뷰를 따로 가집니다. 상태가 바뀐다고 회차가 늘지는 않습니다.
+- 작품의 대표 평점은 **가장 최근 회차의 평점**입니다. 상세 화면에는 "전체 평균 ★4.0 · 3회"를 함께 보여 줍니다.
+
+**리뷰**
+
+- 완료한 회차에만 쓸 수 있습니다. 완료를 진행 중으로 되돌리면 리뷰를 지우지 않고 숨기고, 다시 완료하면 복원합니다 (DB 트리거로도 보장).
+
+**책 판본**
+
+- 리커버·양장·번역본은 ISBN별 판본(Edition)으로 저장하고, 회차마다 어떤 판본으로 읽었는지 기록합니다.
+- 검색 결과 제목에서 `"데미안 (100쇄 기념 리커버)"` → 제목 `데미안` + 판본 `100쇄 기념 리커버`처럼 판본 표시를 떼어 내고, 정규화한 제목 + 저자로 같은 작품을 추정해 묶습니다. 자동으로 합치지는 않고 사용자가 고르게 합니다.
+
+## 데이터베이스
+
+[supabase/migrations/](supabase/migrations/)
+
+- **공유 캐시와 사용자 데이터 분리** — 작품(`works`)·판본(`editions`)은 외부 API 정보를 모든 사용자가 함께 쓰는 캐시이고, 쓰기는 Edge Function(service role)만 할 수 있습니다. 기록·리뷰·문장 카드는 RLS로 본인 데이터만 접근합니다. 사용자가 직접 등록한 작품은 만든 사람에게만 보입니다.
+- **뷰** — `v_calendar_entries`(캘린더 노출 규칙), `v_work_summary`(사용자별 작품 1행: 최신 회차 상태·대표 평점·회차 수·평균·리뷰·문장 수). 둘 다 `security_invoker`로 호출자의 RLS가 그대로 적용됩니다.
+- **제약** — 평점은 `0.5 ~ 5.0`, 0.5 단위만 허용. 한 줄 기록 100자. 사용자·작품·회차 조합은 유일.
+
+## 디자인 시스템
+
+[src/theme/tokens.ts](src/theme/tokens.ts)
+
+- 영화는 슬레이트, 책은 샌드 색으로 앱 전체(캘린더·배지·통계)에서 일관되게 구분합니다.
+- 라이트·다크 토큰 모두 **WCAG 대비비를 계산해** 정했습니다. 본문 4.5:1 이상, 별점·장르 점·상태를 전하는 선 같은 그래픽 요소는 3:1 이상을 기준으로 삼았습니다.
+- 영화·책 색은 색상뿐 아니라 **밝기 차이**로도 구분되게 해서 색약 사용자도 알아볼 수 있게 했습니다.
+- 영화·책 공통 장르 12개에 고정 색을 두고, 다크 배경에서 묻히는 장르만 다크용 색을 따로 씁니다.
+- 글꼴: Noto Sans KR (UI), Noto Serif KR (문장 카드).
+
+## 폴더 구조
+
+```
+src/
+├─ app/            Expo Router 라우트 (진입점만)
+├─ features/       화면 조립
+├─ components/     공용 UI (Button, Chip, Segmented, StatusBadge, RatingStars, Cover …)
+├─ domain/         순수 TS 도메인 규칙 + 단위 테스트
+├─ queries/        TanStack Query 훅 · 쿼리 키
+├─ repositories/   데이터 접근 계층
+├─ theme/          디자인 토큰 · 테마
+└─ lib/            Supabase 클라이언트, UUID, 날짜 유틸
+supabase/
+├─ migrations/     스키마 · RLS · 트리거 · 뷰
+├─ seed.sql        공통 장르 · 장르 매핑
+└─ tests/          pgTAP 테스트
+```
+
+## 실행하기
+
+```bash
+npm install
+cp .env.example .env      # Supabase URL / anon key 입력
+npm run web               # 웹으로 빠르게 확인
+```
+
+iOS는 Apple 로그인 등 네이티브 모듈 때문에 Expo Go 대신 개발 빌드를 사용합니다.
+
+```bash
+npx expo run:ios
+```
+
+로컬 Supabase (Docker 필요):
+
+```bash
+npx supabase start
+npx supabase db reset     # 마이그레이션 + 시드
+npx supabase test db      # pgTAP 테스트
+```
+
+## 테스트와 검사
+
+```bash
+npm test                  # 도메인 규칙 단위 테스트 (Vitest)
+npm run typecheck
+npm run lint
+```
+
+## 진행 상황
+
+- [x] **M0 기반** — 프로젝트 설정, 디자인 토큰(라이트·다크), 공용 컴포넌트, 탭 구조, 도메인 규칙, DB 스키마 (iPhone 개발 빌드 확인 남음)
+- [ ] M1 인증 — Apple · Google · 카카오 로그인
+- [ ] M2 검색 · 등록 — 외부 API 프록시, 판본 묶기, 상태·날짜 시트
+- [ ] M3 작품 상세 · 회차
+- [ ] M4 리뷰 · 문장 카드
+- [ ] M5 리스트 · 필터
+- [ ] M6 캘린더
+- [ ] M7 홈 · 기본 통계 · 서재 그리드
+- [ ] M8 설정 · 마감 · TestFlight
+
+이후: 오프라인 동기화, 포스터 벽 · 책장 (React Native Skia), 통계 확장, 문장 촬영(OCR), 이미지 내보내기.
+
+## 데이터 출처
+
+영화 정보와 포스터는 [TMDB](https://www.themoviedb.org/) API를 사용합니다.
+This product uses the TMDB API but is not endorsed or certified by TMDB.

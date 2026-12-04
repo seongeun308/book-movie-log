@@ -85,24 +85,30 @@ async function searchExternal(query: string, scope: SearchScope) {
     otherEdition: null,
   }));
 
-  // KOBIS 는 TMDB 에 없는 것만 (같은 제목 + 같은 연도면 같은 영화로 봄)
-  const seen = new Set(movies.map((m) => `${normalizeTitle(m.title)}|${m.date?.slice(0, 4) ?? ''}`));
+  // KOBIS 는 TMDB 에 없는 것만 — 제목이 같고 연도가 1년 이내(또는 한쪽 연도를 모름)면 같은 영화로 봄
+  const tmdbByTitle = new Map<string, (number | null)[]>();
+  for (const m of movies) {
+    const k = normalizeTitle(m.title);
+    tmdbByTitle.set(k, [...(tmdbByTitle.get(k) ?? []), m.date ? Number(m.date.slice(0, 4)) : null]);
+  }
   for (const k of kobis) {
+    const title = k.movieNm.trim();
     const date = kobisDate(k.openDt);
-    const year = date?.slice(0, 4) ?? k.prdtYear;
-    if (seen.has(`${normalizeTitle(k.movieNm)}|${year}`)) continue;
+    const year = Number(date?.slice(0, 4) ?? k.prdtYear) || null;
+    const years = tmdbByTitle.get(normalizeTitle(title));
+    if (years?.some((y) => y === null || year === null || Math.abs(y - year) <= 1)) continue;
     movies.push({
       key: `movie:kobis:${k.movieCd}`,
       type: 'movie',
       source: 'kobis',
       sourceId: k.movieCd,
-      title: k.movieNm,
+      title,
       editionLabel: null,
-      originalTitle: k.movieNmEn || null,
-      creators: k.directors.map((d) => d.peopleNm),
+      originalTitle: k.movieNmEn.trim() || null,
+      creators: k.directors.map((d) => d.peopleNm.trim()),
       translators: [],
       publisher: null,
-      date: date ?? (k.prdtYear ? `${k.prdtYear}-01-01` : null),
+      date: date ?? (year ? `${year}-01-01` : null),
       coverUrl: null,
       isbn13: null,
       groupKey: null,

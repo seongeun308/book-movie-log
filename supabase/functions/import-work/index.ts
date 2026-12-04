@@ -38,12 +38,35 @@ Deno.serve(
 
 const now = () => new Date().toISOString();
 
+/** 대표색 없이 저장된 행(추출 실패·이전 버전)은 다시 고를 때 채움 */
+async function backfillPalette(
+  db: SupabaseClient,
+  table: 'works' | 'editions',
+  row: { id: string; cover_url: string | null; palette: string[] | null },
+) {
+  if (row.palette || !row.cover_url) return;
+  const url = table === 'works' ? row.cover_url.replace('/w500/', '/w185/') : row.cover_url;
+  const palette = await paletteFromUrl(url);
+  if (!palette) return;
+  const patch = table === 'editions' ? { palette, spine_color: palette[0] } : { palette };
+  const { error } = await db.from(table).update(patch).eq('id', row.id);
+  if (error) console.warn('backfill palette', error);
+}
+
 /** unique 충돌(동시에 같은 작품을 등록) — 이미 저장된 행을 다시 읽음 */
 const isUniqueViolation = (e: { code?: string } | null) => e?.code === '23505';
 
 async function importMovie(db: SupabaseClient, source: 'tmdb' | 'kobis', sourceId: string): Promise<ImportResult> {
-  const existing = await db.from('works').select('id').eq('source', source).eq('source_id', sourceId).maybeSingle();
-  if (existing.data) return { workId: existing.data.id, editionId: null };
+  const existing = await db
+    .from('works')
+    .select('id, cover_url, palette')
+    .eq('source', source)
+    .eq('source_id', sourceId)
+    .maybeSingle();
+  if (existing.data) {
+    await backfillPalette(db, 'works', existing.data);
+    return { workId: existing.data.id, editionId: null };
+  }
 
   let row: Record<string, unknown>;
   if (source === 'tmdb') {
@@ -77,8 +100,8 @@ async function importMovie(db: SupabaseClient, source: 'tmdb' | 'kobis', sourceI
       type: 'movie',
       source,
       source_id: sourceId,
-      title: d.movieNm,
-      original_title: d.movieNmEn || null,
+      title: d.movieNm.trim(),
+      original_title: d.movieNmEn.trim() || null,
       release_date: kobisDate(d.openDt),
       creators: d.directors.map((p) => ({ role: 'director', name: p.peopleNm })),
       genres: d.genres.map((g) => g.genreNm),
@@ -106,8 +129,15 @@ async function importBook(
   if (!isValidIsbn13(isbn13 ?? '')) throw new HttpError(400, 'bad_request', 'ISBN 이 올바르지 않아요.');
 
   // 이미 있는 판본 — 판본은 작품 하나에만 속하므로 attach 요청은 무시하고 기존 작품을 돌려줌
-  const existing = await db.from('editions').select('id, work_id').eq('isbn13', isbn13).maybeSingle();
-  if (existing.data) return { workId: existing.data.work_id, editionId: existing.data.id };
+  const existing = await db
+    .from('editions')
+    .select('id, work_id, cover_url, palette')
+    .eq('isbn13', isbn13)
+    .maybeSingle();
+  if (existing.data) {
+    await backfillPalette(db, 'editions', existing.data);
+    return { workId: existing.data.work_id, editionId: existing.data.id };
+  }
 
   if (!hasKakaoKey()) throw new HttpError(503, 'source_unavailable', '책 정보를 불러올 수 없어요.');
   const kakao = await findKakaoBookByIsbn(isbn13).catch(() => {

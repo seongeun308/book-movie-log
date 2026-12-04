@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { COMMON_GENRES, genreColor, mapAladinCategory, mapTmdbGenres } from './genre';
+import { COMMON_GENRES, genreColor, mapKdc, mapKobisGenres, mapTmdbGenres } from './genre';
 
 describe('공통 장르', () => {
   it('12개, 모두 색이 있음', () => {
@@ -24,15 +24,29 @@ describe('공통 장르', () => {
   });
 
   it.each([
-    ['국내도서>소설/시/희곡>추리/미스터리소설>한국 추리/미스터리소설', 'mystery'],
-    ['국내도서>소설/시/희곡>과학소설(SF)>외국 과학소설', 'sf'],
-    ['국내도서>소설/시/희곡>독일소설', 'novel'],
-    ['국내도서>에세이>한국에세이', 'essay'],
-    ['국내도서>인문학>서양철학', 'humanities'],
-    ['국내도서>역사>한국사 일반', 'history'],
-    ['국내도서>만화>그래픽노블', 'animation'],
-    ['국내도서>경제경영>마케팅', 'etc'],
-  ])('알라딘 %s → %s', (cat, expected) => {
-    expect(mapAladinCategory(cat)).toEqual([expected]);
+    ['813.7', 'novel'], // 한국 소설
+    ['843', 'novel'], // 영미 소설
+    ['814.6', 'essay'], // 한국 수필
+    ['816', 'essay'], // 일기·서간
+    ['811.7', 'novel'], // 시 → 문학 묶음
+    ['911.05', 'history'],
+    ['165', 'humanities'],
+    ['657.1', 'animation'],
+    ['325.1', 'humanities'],
+    ['512', 'etc'],
+    ['', 'etc'],
+  ])('KDC %s → %s', (kdc, expected) => {
+    expect(mapKdc(kdc)).toEqual([expected]);
+  });
+
+  it('KDC 없음 → 기타', () => {
+    expect(mapKdc(null)).toEqual(['etc']);
+  });
+
+  it('KOBIS 장르명', () => {
+    expect(mapKobisGenres(['멜로/로맨스', '드라마'])).toEqual(['romance', 'drama']);
+    expect(mapKobisGenres(['공포(호러)', '범죄'])).toEqual(['thriller']);
+    expect(mapKobisGenres(['성인물(에로)'])).toEqual(['etc']);
+    expect(mapKobisGenres(['다큐멘터리', '공연'])).toEqual(['humanities']);
   });
 });

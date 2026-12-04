@@ -1,0 +1,120 @@
+import type { CommonGenre } from '@/domain/genre';
+import type { IsoDate, RecordState, RecordStatus, WorkType } from '@/domain/types';
+import { getSupabase } from '@/lib/supabase';
+
+import { ApiError } from './errors';
+
+export type Creator = { role: 'director' | 'author' | 'translator' | string; name: string };
+
+export type WorkInfo = {
+  id: string;
+  type: WorkType;
+  source: string;
+  sourceId: string | null;
+  title: string;
+  originalTitle: string | null;
+  releaseDate: IsoDate | null;
+  creators: Creator[];
+  commonGenres: CommonGenre[];
+  coverUrl: string | null;
+  palette: string[] | null;
+  runtime: number | null;
+  country: string | null;
+};
+
+export type EditionDetail = {
+  id: string;
+  isbn13: string | null;
+  editionLabel: string | null;
+  publisher: string | null;
+  publishedDate: IsoDate | null;
+  translator: string | null;
+  coverUrl: string | null;
+  palette: string[] | null;
+  pageCount: number | null;
+};
+
+export type RoundRecord = RecordState & {
+  status: RecordStatus;
+  createdAt: string;
+};
+
+export type WorkDetail = {
+  work: WorkInfo;
+  editions: EditionDetail[];
+  /** 살아 있는 회차, 회차 번호 오름차순 */
+  records: RoundRecord[];
+};
+
+// DB 행 → 도메인 타입 변환 지점
+function toWork(r: any): WorkInfo {
+  return {
+    id: r.id,
+    type: r.type,
+    source: r.source,
+    sourceId: r.source_id,
+    title: r.title,
+    originalTitle: r.original_title,
+    releaseDate: r.release_date,
+    creators: Array.isArray(r.creators) ? r.creators : [],
+    commonGenres: r.common_genres ?? [],
+    coverUrl: r.cover_url,
+    palette: r.palette,
+    runtime: r.runtime,
+    country: r.country,
+  };
+}
+
+function toEdition(r: any): EditionDetail {
+  return {
+    id: r.id,
+    isbn13: r.isbn13,
+    editionLabel: r.edition_label,
+    publisher: r.publisher,
+    publishedDate: r.published_date,
+    translator: r.translator,
+    coverUrl: r.cover_url,
+    palette: r.palette,
+    pageCount: r.page_count,
+  };
+}
+
+function toRecord(r: any): RoundRecord {
+  return {
+    id: r.id,
+    workId: r.work_id,
+    editionId: r.edition_id,
+    round: r.round,
+    status: r.status,
+    plannedDate: r.planned_date,
+    startedDate: r.started_date,
+    finishedDate: r.finished_date,
+    rating: r.rating === null ? null : Number(r.rating),
+    deletedAt: r.deleted_at,
+    createdAt: r.created_at,
+  };
+}
+
+/** 04 작품 상세 — 작품 · 판본 · 내 회차(RLS: 본인 것만) */
+export async function fetchWorkDetail(workId: string): Promise<WorkDetail> {
+  const supabase = getSupabase();
+  const [work, editions, records] = await Promise.all([
+    supabase.from('works').select('*').eq('id', workId).maybeSingle(),
+    supabase.from('editions').select('*').eq('work_id', workId).order('published_date'),
+    supabase
+      .from('records')
+      .select('*')
+      .eq('work_id', workId)
+      .is('deleted_at', null)
+      .order('round'),
+  ]);
+  if (work.error || editions.error || records.error) {
+    throw new ApiError('internal', '작품 정보를 불러오지 못했어요.');
+  }
+  if (!work.data) throw new ApiError('not_found', '작품을 찾을 수 없어요.');
+  return {
+    work: toWork(work.data),
+    editions: (editions.data ?? []).map(toEdition),
+    records: (records.data ?? []).map(toRecord),
+  };
+}

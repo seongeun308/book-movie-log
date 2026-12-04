@@ -1,0 +1,95 @@
+import { describe, expect, it } from 'vitest';
+
+import {
+  defaultDateChoice,
+  editionLine,
+  formatDotDate,
+  formatMonthDay,
+  resolveDate,
+  statusTimeline,
+} from './detail';
+
+const minumsa = { id: 'a', publisher: '민음사', publishedDate: '2009-01-20', editionLabel: null };
+const recover = {
+  id: 'b',
+  publisher: '민음사',
+  publishedDate: '2019-05-01',
+  editionLabel: '리커버',
+};
+
+describe('editionLine', () => {
+  it('회차마다 판본이 다르면 회차 순으로 이어 붙인다', () => {
+    const rounds = [
+      { round: 2, editionId: 'b' },
+      { round: 1, editionId: 'a' },
+      { round: 3, editionId: 'a' },
+    ];
+    expect(editionLine(rounds, [minumsa, recover])).toBe('민음사 2009 · 리커버 2019');
+  });
+
+  it('판본이 하나뿐이면 null', () => {
+    expect(
+      editionLine(
+        [
+          { round: 1, editionId: 'a' },
+          { round: 2, editionId: 'a' },
+        ],
+        [minumsa],
+      ),
+    ).toBeNull();
+  });
+
+  it('판본 정보가 없는 회차(영화)는 건너뛴다', () => {
+    expect(editionLine([{ round: 1, editionId: null }], [])).toBeNull();
+  });
+});
+
+describe('statusTimeline', () => {
+  it('날짜가 있는 상태만 예정 → 진행 중 → 완료 순으로', () => {
+    expect(
+      statusTimeline('book', {
+        plannedDate: null,
+        startedDate: '2026-03-01',
+        finishedDate: '2026-03-10',
+      }),
+    ).toEqual([
+      { status: 'in_progress', label: '읽는 중', date: '2026-03-01' },
+      { status: 'done', label: '읽음', date: '2026-03-10' },
+    ]);
+  });
+});
+
+describe('defaultDateChoice', () => {
+  const record = { plannedDate: null, startedDate: '2026-03-01', finishedDate: null };
+
+  it('고른 상태에 날짜가 있으면 그 날짜를 고른 상태로', () => {
+    expect(defaultDateChoice(record, 'in_progress', '2026-03-05')).toEqual({
+      choice: 'pick',
+      date: '2026-03-01',
+    });
+  });
+
+  it('없으면 오늘', () => {
+    expect(defaultDateChoice(record, 'done', '2026-03-05')).toEqual({
+      choice: 'today',
+      date: '2026-03-05',
+    });
+  });
+
+  it('기존 날짜가 오늘이면 "오늘"', () => {
+    expect(defaultDateChoice(record, 'in_progress', '2026-03-01').choice).toBe('today');
+  });
+});
+
+describe('formatters', () => {
+  it('날짜 표기', () => {
+    expect(formatDotDate('2026-12-01')).toBe('2026.12.01');
+    expect(formatMonthDay('2026-12-01')).toBe('12월 1일');
+  });
+
+  it('resolveDate', () => {
+    expect(resolveDate('today', '2026-01-01', '2026-02-02')).toBe('2026-02-02');
+    expect(resolveDate('pick', '2026-01-01', '2026-02-02')).toBe('2026-01-01');
+    expect(resolveDate('none', '2026-01-01', '2026-02-02')).toBeNull();
+  });
+});

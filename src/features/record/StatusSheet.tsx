@@ -1,36 +1,58 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, ScrollView, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/Button';
-import { MiniCalendar } from '@/components/MiniCalendar';
-import { Segmented } from '@/components/Segmented';
 import { Text } from '@/components/Text';
-import { REWATCH_LABEL, statusLabel } from '@/domain/status';
+import { defaultDateChoice, resolveDate, type DateChoice } from '@/domain/detail';
+import {
+  otherStatusDates,
+  REWATCH_LABEL,
+  reviewVisibilityChange,
+  statusLabel,
+  transitionTitle,
+} from '@/domain/status';
 import { RECORD_STATUSES, type IsoDate, type RecordStatus, type WorkType } from '@/domain/types';
 import { today as getToday } from '@/lib/date';
+import { useChangeStatus, useWorkDetail, type RoundRecord } from '@/queries/records';
 import { useCreateRecord } from '@/queries/works';
 import { useTheme } from '@/theme/ThemeProvider';
-import { radius, spacing } from '@/theme/tokens';
+import { spacing } from '@/theme/tokens';
+
+import { DateSection } from './DateSection';
+import { StatusOptions } from './StatusOptions';
 
 export type StatusSheetParams = {
   workId: string;
   editionId?: string;
   type: WorkType;
   title: string;
-  /** create: 처음 기록 · newRound: 다시 보기/읽기 (예정은 고를 수 없음) */
-  mode: 'create' | 'newRound';
+  /**
+   * create: 처음 기록 · newRound: 검색에서 다시 보기/읽기 (예정 없음)
+   * change: 상세에서 선택한 회차의 상태 바꾸기 (recordId 필요)
+   */
+  mode: 'create' | 'newRound' | 'change';
+  recordId?: string;
 };
 
-type DateChoice = 'today' | 'pick' | 'none';
-
 /**
- * 05 상태·날짜 시트 (M2: 새 기록 만들기). 기존 회차의 상태 바꾸기는 M3 작품 상세에서 같은 시트를 씀.
- * 기본값: 날짜는 오늘. 상태는 영화 "봄", 책 "읽는 중" (영화는 대부분 본 뒤에 기록 — PLANNING §2.1)
+ * 05 상태·날짜 시트.
+ * 새 기록: 날짜 기본 오늘, 상태 기본 영화 "봄" · 책 "읽는 중" (영화는 대부분 본 뒤에 기록 — PLANNING §2.1)
+ * 상태 변경: 같은 회차 안에서만. 이전 상태 날짜는 남고 고른 상태 날짜만 바뀜 (§2.3)
  */
 export function StatusSheet() {
-  const { colors } = useTheme();
   const params = useLocalSearchParams<StatusSheetParams>();
+  const detail = useWorkDetail(params.mode === 'change' ? params.workId : undefined);
+
+  if (params.mode === 'change') {
+    const record = detail.data?.records.find((r) => r.id === params.recordId);
+    if (!record) return null;
+    return <ChangeStatusForm params={params} record={record} />;
+  }
+  return <NewRecordForm params={params} />;
+}
+
+function NewRecordForm({ params }: { params: StatusSheetParams }) {
   const type: WorkType = params.type === 'movie' ? 'movie' : 'book';
   const newRound = params.mode === 'newRound';
   const statuses = newRound ? RECORD_STATUSES.filter((s) => s !== 'planned') : RECORD_STATUSES;
@@ -41,11 +63,14 @@ export function StatusSheet() {
   const [picked, setPicked] = useState<IsoDate>(today);
   const create = useCreateRecord();
 
-  const date = choice === 'today' ? today : choice === 'pick' ? picked : null;
-
   const save = () => {
     create.mutate(
-      { workId: params.workId, editionId: params.editionId || null, status, date },
+      {
+        workId: params.workId,
+        editionId: params.editionId || null,
+        status,
+        date: resolveDate(choice, picked, today),
+      },
       {
         onSuccess: () => router.back(),
         onError: (e) => Alert.alert('저장하지 못했어요', e.message, [{ text: '확인' }]),
@@ -54,93 +79,120 @@ export function StatusSheet() {
   };
 
   return (
+    <SheetBody
+      caption={
+        newRound
+          ? `${REWATCH_LABEL[type]} · 새 회차`
+          : type === 'movie'
+            ? '영화 기록하기'
+            : '책 기록하기'
+      }
+      title={params.title}>
+      <StatusOptions type={type} statuses={statuses} value={status} onChange={setStatus} />
+      <DateSection
+        type={type}
+        status={status}
+        choice={choice}
+        onChoice={setChoice}
+        picked={picked}
+        onPick={setPicked}
+        today={today}
+      />
+      {/* TODO(M4): 완료면 "저장하고 리뷰 쓰기" → 06 리뷰 작성 */}
+      <Button label="저장" onPress={save} loading={create.isPending} fullWidth />
+    </SheetBody>
+  );
+}
+
+function ChangeStatusForm({ params, record }: { params: StatusSheetParams; record: RoundRecord }) {
+  const type: WorkType = params.type === 'movie' ? 'movie' : 'book';
+  const today = getToday();
+  const [status, setStatusState] = useState<RecordStatus>(record.status);
+  const initial = defaultDateChoice(record, record.status, today);
+  const [choice, setChoice] = useState<DateChoice>(initial.choice);
+  const [picked, setPicked] = useState<IsoDate>(initial.date);
+  const change = useChangeStatus(params.workId);
+
+  const setStatus = (s: RecordStatus) => {
+    setStatusState(s);
+    const d = defaultDateChoice(record, s, today);
+    setChoice(d.choice);
+    setPicked(d.date);
+  };
+
+  const marks = otherStatusDates(record, status).map((m) => ({
+    date: m.date,
+    label: statusLabel(type, m.status),
+  }));
+  const notes = [
+    status !== record.status
+      ? '이전 상태 날짜는 기록에 남고, 캘린더에는 현재 상태 날짜만 보여요.'
+      : null,
+    reviewVisibilityChange(record.status, status) === 'hide'
+      ? '이 회차의 리뷰는 숨겨지고, 다시 완료하면 돌아와요.'
+      : null,
+  ].filter(Boolean);
+
+  const save = () => {
+    change.mutate(
+      { recordId: record.id, status, date: resolveDate(choice, picked, today) },
+      { onError: (e) => Alert.alert('저장하지 못했어요', e.message, [{ text: '확인' }]) },
+    );
+    // 상세 캐시는 바로 바뀌므로(낙관적 갱신) 기다리지 않고 닫음
+    router.back();
+  };
+
+  return (
+    <SheetBody
+      caption={transitionTitle(type, record.round, record.status, status)}
+      title={params.title}>
+      <StatusOptions type={type} statuses={RECORD_STATUSES} value={status} onChange={setStatus} />
+      <DateSection
+        type={type}
+        status={status}
+        choice={choice}
+        onChoice={setChoice}
+        picked={picked}
+        onPick={setPicked}
+        today={today}
+        marks={marks}
+        note={notes.join('\n') || null}
+      />
+      {/* TODO(M4): 완료면 "저장하고 리뷰 쓰기" → 06 리뷰 작성 */}
+      <Button label="저장" onPress={save} fullWidth />
+    </SheetBody>
+  );
+}
+
+export function SheetBody({
+  caption,
+  title,
+  children,
+}: {
+  caption: string;
+  title: string;
+  children: React.ReactNode;
+}) {
+  const { colors } = useTheme();
+  return (
     <ScrollView
       contentContainerStyle={styles.content}
       style={{ backgroundColor: colors.card }}
       keyboardShouldPersistTaps="handled">
       <View style={styles.head}>
         <Text variant="caption" color="textSecondary">
-          {newRound
-            ? `${REWATCH_LABEL[type]} · 새 회차`
-            : type === 'movie'
-              ? '영화 기록하기'
-              : '책 기록하기'}
+          {caption}
         </Text>
         <Text variant="heading" numberOfLines={2}>
-          {params.title}
+          {title}
         </Text>
       </View>
-
-      <View accessibilityRole="radiogroup" style={styles.statusRow}>
-        {statuses.map((s) => {
-          const selected = s === status;
-          return (
-            <Pressable
-              key={s}
-              accessibilityRole="radio"
-              accessibilityState={{ selected }}
-              onPress={() => setStatus(s)}
-              style={[
-                styles.statusOption,
-                {
-                  backgroundColor: selected ? colors[type] : colors.surface,
-                  borderColor: selected ? colors[type] : colors.border,
-                },
-              ]}>
-              <Text
-                variant="bodyMedium"
-                color={selected ? (type === 'movie' ? 'onMovie' : 'onBook') : 'text'}>
-                {statusLabel(type, s)}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </View>
-
-      <View style={styles.section}>
-        <Text variant="bodyMedium">{statusLabel(type, status)} 날짜</Text>
-        <Segmented<DateChoice>
-          options={[
-            { value: 'today', label: '오늘' },
-            { value: 'pick', label: choice === 'pick' ? formatDate(picked) : '날짜 선택' },
-            { value: 'none', label: '날짜 없음' },
-          ]}
-          value={choice}
-          onChange={setChoice}
-        />
-        {choice === 'pick' ? (
-          <MiniCalendar value={picked} onChange={setPicked} today={today} />
-        ) : null}
-        <Text variant="caption" color="textSecondary">
-          {status === 'planned'
-            ? '예정은 캘린더에 표시되지 않아요.'
-            : date
-              ? `캘린더에는 ${formatDate(date)}에 "${statusLabel(type, status)}"으로 표시돼요.`
-              : '날짜가 없으면 캘린더에는 나오지 않고 목록·서재에만 보여요.'}
-        </Text>
-      </View>
-
-      {/* TODO(M4): 완료면 "저장하고 리뷰 쓰기" → 06 리뷰 작성 */}
-      <Button label="저장" onPress={save} loading={create.isPending} fullWidth />
+      {children}
     </ScrollView>
   );
-}
-
-function formatDate(d: IsoDate): string {
-  return `${Number(d.slice(5, 7))}월 ${Number(d.slice(8))}일`;
 }
 
 const styles = StyleSheet.create({
   content: { padding: spacing.xl, paddingTop: spacing.xxl, gap: spacing.xl },
   head: { gap: spacing.xs },
-  statusRow: { flexDirection: 'row', gap: spacing.sm },
-  statusOption: {
-    flex: 1,
-    minHeight: 48,
-    borderRadius: radius.button,
-    borderWidth: StyleSheet.hairlineWidth,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  section: { gap: spacing.md },
 });

@@ -41,10 +41,11 @@ export function useCreateManualWork() {
 export function useCreateRecord() {
   return useMutation({
     mutationFn: (input: CreateRecordInput) => createRecord(input),
-    onSuccess: () => {
-      // 검색 결과의 "이미 기록됨" 표시와 기록 목록을 새로 받음
+    onSuccess: (_data, input) => {
+      // 검색 결과의 "이미 기록됨" 표시와 기록 목록·작품 상세를 새로 받음
       queryClient.invalidateQueries({ queryKey: queryKeys.searchAll });
       queryClient.invalidateQueries({ queryKey: queryKeys.records.all });
+      queryClient.invalidateQueries({ queryKey: queryKeys.works.detail(input.workId) });
     },
   });
 }

@@ -92,6 +92,19 @@ function Navigation() {
               }}
             />
             <Stack.Screen
+              name="work/[id]"
+              options={{ headerShown: true, title: '', headerBackButtonDisplayMode: 'minimal' }}
+            />
+            <Stack.Screen
+              name="sheets/new-round"
+              options={{
+                presentation: 'formSheet',
+                sheetAllowedDetents: 'fitToContents',
+                sheetGrabberVisible: true,
+                sheetCornerRadius: 16,
+              }}
+            />
+            <Stack.Screen
               name="sheets/status"
               options={{
                 presentation: 'formSheet',

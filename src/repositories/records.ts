@@ -48,3 +48,34 @@ export async function createRecord(
   if (error) throw new ApiError('internal', '기록을 저장하지 못했어요.');
   return { id, round };
 }
+
+export type ChangeStatusInput = {
+  recordId: string;
+  status: RecordStatus;
+  /** 고른 상태의 날짜. 다른 상태 날짜는 그대로 둠 (PLANNING §2.1) */
+  date: IsoDate | null;
+};
+
+/** 05 같은 회차 안에서 상태 바꾸기. 리뷰 숨김·복원은 DB 트리거가 함 */
+export async function changeRecordStatus(input: ChangeStatusInput): Promise<void> {
+  const { error } = await getSupabase()
+    .from('records')
+    .update({ status: input.status, [COLUMN[DATE_FIELD[input.status]]]: input.date })
+    .eq('id', input.recordId);
+  if (error) throw new ApiError('internal', '상태를 바꾸지 못했어요.');
+}
+
+/** 회차 평점 (0.5~5.0, null = 지우기) */
+export async function setRecordRating(recordId: string, rating: number | null): Promise<void> {
+  const { error } = await getSupabase().from('records').update({ rating }).eq('id', recordId);
+  if (error) throw new ApiError('internal', '평점을 저장하지 못했어요.');
+}
+
+/** 회차 삭제 — 소프트 삭제. 회차 번호는 재사용하지 않음 */
+export async function deleteRecord(recordId: string): Promise<void> {
+  const { error } = await getSupabase()
+    .from('records')
+    .update({ deleted_at: new Date().toISOString() })
+    .eq('id', recordId);
+  if (error) throw new ApiError('internal', '기록을 삭제하지 못했어요.');
+}

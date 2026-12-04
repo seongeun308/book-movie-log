@@ -88,9 +88,11 @@ export function SearchScreen() {
   const choose = (item: SearchItem) => {
     const again = REWATCH_LABEL[item.type];
     if (item.recorded) {
+      const workId = item.recorded.workId;
       Alert.alert('이미 기록한 작품이에요', `${again}로 새 회차를 추가할까요?`, [
-        { text: '취소', style: 'cancel' },
         { text: `${again}로 추가`, onPress: () => register(item, 'newRound') },
+        { text: '기록 보기', onPress: () => router.push(`/work/${workId}`) },
+        { text: '취소', style: 'cancel' },
       ]);
     } else if (item.otherEdition) {
       const workId = item.otherEdition.workId;

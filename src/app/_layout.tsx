@@ -105,6 +105,15 @@ function Navigation() {
               }}
             />
             <Stack.Screen
+              name="sheets/poster"
+              options={{
+                presentation: 'formSheet',
+                sheetAllowedDetents: [0.75, 1],
+                sheetGrabberVisible: true,
+                sheetCornerRadius: 16,
+              }}
+            />
+            <Stack.Screen
               name="sheets/status"
               options={{
                 presentation: 'formSheet',

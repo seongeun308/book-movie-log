@@ -55,3 +55,22 @@ export function tmdbPoster(path: string | null, size: 'w185' | 'w342' | 'w500' =
 export function tmdbDirectors(d: TmdbDetails): string[] {
   return (d.credits?.crew ?? []).filter((c) => c.job === 'Director').map((c) => c.name);
 }
+
+export type TmdbImage = {
+  file_path: string;
+  iso_639_1: string | null;
+  width: number;
+  height: number;
+  vote_average: number;
+  vote_count: number;
+};
+
+/** 포스터 목록 — 한국어·영어·글자 없는 포스터 (표지 바꾸기, PLANNING §4.1) */
+export async function getTmdbPosters(id: string): Promise<TmdbImage[]> {
+  if (!/^\d+$/.test(id)) throw new Error('bad tmdb id');
+  const qs = new URLSearchParams({ include_image_language: 'ko,en,null' });
+  const data = await fetchJson<{ posters: TmdbImage[] }>(`${BASE}/movie/${id}/images?${qs}`, {
+    headers: { Authorization: `Bearer ${Deno.env.get('TMDB_READ_TOKEN')}`, accept: 'application/json' },
+  });
+  return data.posters ?? [];
+}

@@ -1,7 +1,9 @@
+import type { CoverOverride } from '@/domain/cover';
 import type { CommonGenre } from '@/domain/genre';
 import type { IsoDate, RecordState, RecordStatus, WorkType } from '@/domain/types';
 import { getSupabase } from '@/lib/supabase';
 
+import { fetchCoverOverrides } from './covers';
 import { ApiError } from './errors';
 
 export type Creator = { role: 'director' | 'author' | 'translator' | string; name: string };
@@ -44,6 +46,8 @@ export type WorkDetail = {
   editions: EditionDetail[];
   /** 살아 있는 회차, 회차 번호 오름차순 */
   records: RoundRecord[];
+  /** 내가 바꿔 둔 표지 (작품·판본별) */
+  covers: CoverOverride[];
 };
 
 // DB 행 → 도메인 타입 변환 지점
@@ -112,9 +116,16 @@ export async function fetchWorkDetail(workId: string): Promise<WorkDetail> {
     throw new ApiError('internal', '작품 정보를 불러오지 못했어요.');
   }
   if (!work.data) throw new ApiError('not_found', '작품을 찾을 수 없어요.');
+  const editionList = (editions.data ?? []).map(toEdition);
+  // 표지 오버라이드를 못 받아도 상세는 보여 줌 (원래 표지)
+  const covers = await fetchCoverOverrides(
+    workId,
+    editionList.map((e) => e.id),
+  ).catch(() => []);
   return {
     work: toWork(work.data),
-    editions: (editions.data ?? []).map(toEdition),
+    editions: editionList,
     records: (records.data ?? []).map(toRecord),
+    covers,
   };
 }

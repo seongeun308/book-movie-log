@@ -10,6 +10,8 @@ import { Text } from './Text';
 
 type Props = {
   uri: string | null | undefined;
+  /** 디스크 캐시 키 — 서명 URL 처럼 주소가 바뀌어도 같은 이미지일 때 */
+  cacheKey?: string;
   title: string;
   type: WorkType;
   width: number;
@@ -22,7 +24,16 @@ type Props = {
 };
 
 /** 표지·포스터. 이미지가 없거나 실패하면 제목이 들어간 기본 표지 (27) */
-export function Cover({ uri, title, type, width, aspect = 1.48, fallbackColor, dimmed }: Props) {
+export function Cover({
+  uri,
+  cacheKey,
+  title,
+  type,
+  width,
+  aspect = 1.48,
+  fallbackColor,
+  dimmed,
+}: Props) {
   const { colors } = useTheme();
   const [failed, setFailed] = useState(false);
   const height = Math.round(width * aspect);
@@ -49,7 +60,7 @@ export function Cover({ uri, title, type, width, aspect = 1.48, fallbackColor, d
         </View>
       ) : (
         <Image
-          source={{ uri }}
+          source={{ uri, cacheKey }}
           style={StyleSheet.absoluteFill}
           contentFit="cover"
           transition={150}

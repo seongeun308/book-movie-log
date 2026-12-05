@@ -6,18 +6,21 @@ import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, View } fro
 import { Button } from '@/components/Button';
 import { Cover } from '@/components/Cover';
 import { Text } from '@/components/Text';
+import { coverTarget, findOverride, resolveCover } from '@/domain/cover';
 import { editionLine } from '@/domain/detail';
 import { genreName } from '@/domain/genre';
 import { latestRound, REWATCH_LABEL } from '@/domain/status';
+import { useResetCover, useSetCoverPhoto } from '@/queries/covers';
 import { useDeleteRecord, useWorkDetail, type WorkDetail } from '@/queries/records';
 import { useTheme } from '@/theme/ThemeProvider';
-import { hitSize, spacing } from '@/theme/tokens';
+import { hitSize, radius, spacing } from '@/theme/tokens';
 
+import { pickCoverPhoto, showActions } from './coverActions';
 import { MyRecordCard } from './MyRecordCard';
 
 /**
  * 04 작품 상세 — 상단 메타 + 내 기록(회차 선택·상태·날짜·평점) + 회차별 리뷰·문장 자리(M4).
- * TODO(M3 후속): 표지 길게 눌러 바꾸기 (책 사진 / 영화 TMDB 포스터)
+ * 표지 길게 누르기 → 바꾸기 (책: 사진 찍기·앨범 / 영화: TMDB 포스터 목록)
  */
 export function WorkDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -52,9 +55,13 @@ function Detail({ data }: { data: WorkDetail }) {
     (pick?.latestId === latest?.id && records.find((r) => r.id === pick?.id)) || latest;
   const setSelectedId = (id: string) => setPick({ id, latestId: latest?.id });
   const remove = useDeleteRecord(work.id);
+  const setPhoto = useSetCoverPhoto(work.id);
+  const resetCover = useResetCover(work.id);
 
   const edition = editions.find((e) => e.id === selected?.editionId) ?? null;
-  const coverUrl = edition?.coverUrl ?? work.coverUrl;
+  const target = coverTarget(work.type, work.id, edition?.id);
+  const cover = resolveCover(findOverride(data.covers, target), edition?.coverUrl, work.coverUrl);
+  const coverBusy = setPhoto.isPending || resetCover.isPending;
   const year = (edition?.publishedDate ?? work.releaseDate)?.slice(0, 4);
   const directors = work.creators.filter((c) => c.role === 'director').map((c) => c.name);
   const authors = work.creators.filter((c) => c.role === 'author').map((c) => c.name);
@@ -104,6 +111,41 @@ function Detail({ data }: { data: WorkDetail }) {
     );
   };
 
+  const changePhoto = async (source: 'camera' | 'library') => {
+    try {
+      const photo = await pickCoverPhoto(source);
+      if (!photo) return;
+      setPhoto.mutate(
+        { target, ...photo },
+        { onError: (e) => Alert.alert('표지를 바꾸지 못했어요', e.message) },
+      );
+    } catch {
+      Alert.alert(
+        source === 'camera' ? '카메라를 열 수 없어요' : '앨범을 열 수 없어요',
+        '잠시 후 다시 시도해 주세요.',
+      );
+    }
+  };
+  const restoreCover = () =>
+    resetCover.mutate(target, {
+      onError: (e) => Alert.alert('되돌리지 못했어요', e.message),
+    });
+
+  const openCoverMenu = () => {
+    if (coverBusy) return;
+    if (work.type === 'movie') {
+      router.push({ pathname: '/sheets/poster', params: { workId: work.id } });
+      return;
+    }
+    showActions('표지 바꾸기', [
+      { label: '사진 찍기', onPress: () => changePhoto('camera') },
+      { label: '앨범에서 고르기', onPress: () => changePhoto('library') },
+      ...(cover.overridden
+        ? [{ label: '원래 표지로 되돌리기', destructive: true, onPress: restoreCover }]
+        : []),
+    ]);
+  };
+
   const openMenu = () =>
     Alert.alert(work.title, undefined, [
       { text: `${selected?.round}회차 기록 삭제`, style: 'destructive', onPress: confirmDelete },
@@ -134,13 +176,29 @@ function Detail({ data }: { data: WorkDetail }) {
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={styles.content}>
         <View style={styles.top}>
-          <Cover
-            uri={coverUrl}
-            title={work.title}
-            type={work.type}
-            width={112}
-            fallbackColor={edition?.palette?.[0] ?? work.palette?.[0]}
-          />
+          <Pressable
+            accessibilityRole="imagebutton"
+            accessibilityLabel={`${work.title} ${work.type === 'movie' ? '포스터' : '표지'}`}
+            accessibilityHint="길게 눌러 표지를 바꿔요"
+            accessibilityActions={[{ name: 'longpress', label: '표지 바꾸기' }]}
+            onAccessibilityAction={openCoverMenu}
+            onLongPress={openCoverMenu}
+            delayLongPress={400}>
+            <Cover
+              key={cover.uri ?? 'none'}
+              uri={cover.uri}
+              cacheKey={cover.cacheKey}
+              title={work.title}
+              type={work.type}
+              width={112}
+              fallbackColor={edition?.palette?.[0] ?? work.palette?.[0]}
+            />
+            {coverBusy ? (
+              <View style={styles.coverBusy}>
+                <ActivityIndicator color="#fff" />
+              </View>
+            ) : null}
+          </Pressable>
           <View style={styles.meta}>
             <Text
               variant="small"
@@ -230,6 +288,14 @@ const styles = StyleSheet.create({
   top: { flexDirection: 'row', gap: spacing.lg },
   meta: { flex: 1, gap: spacing.xs },
   card: { padding: spacing.lg, borderRadius: 12, gap: spacing.md },
+  coverBusy: {
+    position: 'absolute',
+    inset: 0,
+    borderRadius: radius.cover,
+    backgroundColor: 'rgba(0,0,0,0.35)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   headerButton: {
     width: hitSize,
     height: hitSize,

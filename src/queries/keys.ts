@@ -7,6 +7,7 @@ export const queryKeys = {
   works: {
     all: ['works'] as const,
     detail: (workId: string) => ['works', workId] as const,
+    tmdbPosters: (workId: string) => ['works', workId, 'tmdb-posters'] as const,
   },
   records: {
     all: ['records'] as const,

@@ -85,7 +85,11 @@ export async function saveQuote(input: SaveQuoteInput): Promise<{ id: string }> 
   const row = { ...rest, style: { theme } };
   const id = input.quoteId ?? newId();
   const { error } = input.quoteId
-    ? await supabase.from('quote_cards').update(row).eq('id', id)
+    ? // 회차를 바꿀 수 있으니 record_id도 함께 (작품 일치는 check_quote_record 트리거가 확인)
+      await supabase
+        .from('quote_cards')
+        .update({ record_id: input.recordId, ...row })
+        .eq('id', id)
     : await supabase
         .from('quote_cards')
         .insert({ id, work_id: input.workId, record_id: input.recordId, ...row });

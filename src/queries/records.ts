@@ -34,6 +34,9 @@ function invalidateRecordViews(workId: string) {
   queryClient.invalidateQueries({ queryKey: queryKeys.works.detail(workId) });
   queryClient.invalidateQueries({ queryKey: queryKeys.records.all });
   queryClient.invalidateQueries({ queryKey: queryKeys.searchAll });
+  // 상태가 바뀌면 리뷰 숨김·복원(DB 트리거), 회차를 지우면 그 회차 리뷰·카드 표시가 바뀜
+  queryClient.invalidateQueries({ queryKey: queryKeys.reviews.all });
+  queryClient.invalidateQueries({ queryKey: queryKeys.quotes.all });
 }
 
 /** 상세 캐시의 회차 하나를 바로 고쳐 둠 (실패하면 되돌림) */

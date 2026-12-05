@@ -1,0 +1,102 @@
+import { quoteTheme, type QuoteFields, type QuoteItem } from '@/domain/quote';
+import type { WorkType } from '@/domain/types';
+import { newId } from '@/lib/id';
+import { getSupabase } from '@/lib/supabase';
+
+import { ApiError } from './errors';
+
+export type QuoteWork = {
+  id: string;
+  type: WorkType;
+  title: string;
+  coverUrl: string | null;
+  palette: string[] | null;
+};
+
+/** 20 문장 카드 모아보기 — 작품 정보를 함께 */
+export type QuoteFeedItem = QuoteItem & { work: QuoteWork };
+
+const QUOTE_COLUMNS =
+  'id, work_id, record_id, text, page, timecode, character, memo, style, created_at, records(round, deleted_at)';
+
+// DB 행 → 도메인 타입 변환 지점. 지운 회차의 카드는 회차 없이 작품에 남음
+function toQuote(r: any): QuoteItem {
+  const rec = r.records && !r.records.deleted_at ? r.records : null;
+  return {
+    id: r.id,
+    workId: r.work_id,
+    recordId: rec ? r.record_id : null,
+    round: rec?.round ?? null,
+    text: r.text,
+    page: r.page,
+    timecode: r.timecode,
+    character: r.character,
+    memo: r.memo,
+    theme: quoteTheme(r.style),
+    createdAt: r.created_at,
+  };
+}
+
+/** 04 · 04-2 — 이 작품의 문장 카드 전체 */
+export async function fetchWorkQuotes(workId: string): Promise<QuoteItem[]> {
+  const { data, error } = await getSupabase()
+    .from('quote_cards')
+    .select(QUOTE_COLUMNS)
+    .eq('work_id', workId)
+    .is('deleted_at', null)
+    .order('created_at', { ascending: false });
+  if (error) throw new ApiError('internal', '문장 카드를 불러오지 못했어요.');
+  return (data ?? []).map(toQuote);
+}
+
+/** 20 — 모든 작품의 문장 카드. 한 번에 받고 화면에서 거름·섞기 (많아지면 M5 에서 서버 검색) */
+export async function fetchAllQuotes(): Promise<QuoteFeedItem[]> {
+  const { data, error } = await getSupabase()
+    .from('quote_cards')
+    .select(`${QUOTE_COLUMNS}, works!inner(id, type, title, cover_url, palette)`)
+    .is('deleted_at', null)
+    .order('created_at', { ascending: false })
+    .limit(2000);
+  if (error) throw new ApiError('internal', '문장 카드를 불러오지 못했어요.');
+  return (data ?? []).map((r: any) => ({
+    ...toQuote(r),
+    work: {
+      id: r.works.id,
+      type: r.works.type,
+      title: r.works.title,
+      coverUrl: r.works.cover_url,
+      palette: r.works.palette,
+    },
+  }));
+}
+
+export type SaveQuoteInput = {
+  workId: string;
+  recordId: string | null;
+  /** 없으면 새 카드 */
+  quoteId?: string;
+  fields: QuoteFields;
+};
+
+/** 13 직접 입력 저장 */
+export async function saveQuote(input: SaveQuoteInput): Promise<{ id: string }> {
+  const supabase = getSupabase();
+  const { theme, ...rest } = input.fields;
+  const row = { ...rest, style: { theme } };
+  const id = input.quoteId ?? newId();
+  const { error } = input.quoteId
+    ? await supabase.from('quote_cards').update(row).eq('id', id)
+    : await supabase
+        .from('quote_cards')
+        .insert({ id, work_id: input.workId, record_id: input.recordId, ...row });
+  if (error) throw new ApiError('internal', '문장 카드를 저장하지 못했어요.');
+  return { id };
+}
+
+export async function deleteQuote(quoteId: string): Promise<void> {
+  const { error } = await getSupabase()
+    .from('quote_cards')
+    .update({ deleted_at: new Date().toISOString() })
+    .eq('id', quoteId);
+  if (error) throw new ApiError('internal', '문장 카드를 삭제하지 못했어요.');
+}

@@ -6,6 +6,7 @@ import { Button } from '@/components/Button';
 import { Text } from '@/components/Text';
 import { defaultDateChoice, resolveDate, type DateChoice } from '@/domain/detail';
 import {
+  canWriteReview,
   otherStatusDates,
   REWATCH_LABEL,
   reviewVisibilityChange,
@@ -63,7 +64,7 @@ function NewRecordForm({ params }: { params: StatusSheetParams }) {
   const [picked, setPicked] = useState<IsoDate>(today);
   const create = useCreateRecord();
 
-  const save = () => {
+  const save = (thenReview: boolean) => {
     create.mutate(
       {
         workId: params.workId,
@@ -72,7 +73,7 @@ function NewRecordForm({ params }: { params: StatusSheetParams }) {
         date: resolveDate(choice, picked, today),
       },
       {
-        onSuccess: () => router.back(),
+        onSuccess: ({ id }) => (thenReview ? openReviewEditor(id, params.workId) : router.back()),
         onError: (e) => Alert.alert('저장하지 못했어요', e.message, [{ text: '확인' }]),
       },
     );
@@ -98,8 +99,12 @@ function NewRecordForm({ params }: { params: StatusSheetParams }) {
         onPick={setPicked}
         today={today}
       />
-      {/* TODO(M4): 완료면 "저장하고 리뷰 쓰기" → 06 리뷰 작성 */}
-      <Button label="저장" onPress={save} loading={create.isPending} fullWidth />
+      <SaveButtons
+        done={canWriteReview(status)}
+        loading={create.isPending}
+        onSave={() => save(false)}
+        onSaveAndReview={() => save(true)}
+      />
     </SheetBody>
   );
 }
@@ -142,6 +147,17 @@ function ChangeStatusForm({ params, record }: { params: StatusSheetParams; recor
     router.back();
   };
 
+  // 리뷰는 서버에서 완료 회차인지 확인하므로, 상태 저장이 끝난 뒤 리뷰 작성으로
+  const saveAndReview = () => {
+    change.mutate(
+      { recordId: record.id, status, date: resolveDate(choice, picked, today) },
+      {
+        onSuccess: () => openReviewEditor(record.id, params.workId),
+        onError: (e) => Alert.alert('저장하지 못했어요', e.message, [{ text: '확인' }]),
+      },
+    );
+  };
+
   return (
     <SheetBody
       caption={transitionTitle(type, record.round, record.status, status)}
@@ -158,9 +174,39 @@ function ChangeStatusForm({ params, record }: { params: StatusSheetParams; recor
         marks={marks}
         note={notes.join('\n') || null}
       />
-      {/* TODO(M4): 완료면 "저장하고 리뷰 쓰기" → 06 리뷰 작성 */}
-      <Button label="저장" onPress={save} fullWidth />
+      <SaveButtons
+        done={canWriteReview(status)}
+        loading={change.isPending}
+        onSave={save}
+        onSaveAndReview={saveAndReview}
+      />
     </SheetBody>
+  );
+}
+
+/** 시트를 06 리뷰 작성으로 바꿔 끼움 — 리뷰를 저장하면 시트를 열었던 화면으로 돌아감 */
+function openReviewEditor(recordId: string, workId: string) {
+  router.replace({ pathname: '/review/[recordId]', params: { recordId, workId } });
+}
+
+/** 완료를 고르면 기본 버튼이 "저장하고 리뷰 쓰기" (05) */
+function SaveButtons({
+  done,
+  loading,
+  onSave,
+  onSaveAndReview,
+}: {
+  done: boolean;
+  loading: boolean;
+  onSave: () => void;
+  onSaveAndReview: () => void;
+}) {
+  if (!done) return <Button label="저장" onPress={onSave} loading={loading} fullWidth />;
+  return (
+    <View style={styles.buttons}>
+      <Button label="저장하고 리뷰 쓰기" onPress={onSaveAndReview} loading={loading} fullWidth />
+      <Button label="저장만 하기" variant="ghost" onPress={onSave} disabled={loading} fullWidth />
+    </View>
   );
 }
 
@@ -195,4 +241,5 @@ export function SheetBody({
 const styles = StyleSheet.create({
   content: { padding: spacing.xl, paddingTop: spacing.xxl, gap: spacing.xl },
   head: { gap: spacing.xs },
+  buttons: { gap: spacing.xs },
 });

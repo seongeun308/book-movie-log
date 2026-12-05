@@ -1,5 +1,6 @@
-import { Link } from 'expo-router';
-import { Alert, View } from 'react-native';
+import { Link, router } from 'expo-router';
+import { SymbolView, type SFSymbol } from 'expo-symbols';
+import { Alert, Pressable, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { Placeholder } from '@/components/Placeholder';
@@ -8,11 +9,11 @@ import { Segmented } from '@/components/Segmented';
 import { Text } from '@/components/Text';
 import { useSession, useSignOut } from '@/queries/auth';
 import { useTheme, type ThemePreference } from '@/theme/ThemeProvider';
-import { spacing } from '@/theme/tokens';
+import { hitSize, radius, spacing } from '@/theme/tokens';
 
 /** 17 MY — 테마 전환은 18 설정 항목을 미리 노출 (M0 다크 토큰 확인용) */
 export function MyScreen() {
-  const { preference, setPreference } = useTheme();
+  const { preference, setPreference, colors } = useTheme();
   const { session } = useSession();
   const signOut = useSignOut();
   const user = session?.user;
@@ -35,6 +36,15 @@ export function MyScreen() {
     <Screen scroll>
       <Text variant="title">MY</Text>
       <Placeholder title="프로필 · 누적 기록 수" milestone="M8" />
+      <View style={[styles.menu, { backgroundColor: colors.card }]}>
+        <MenuRow label="리뷰 모아보기" icon="text.quote" onPress={() => router.push('/reviews')} />
+        <View style={[styles.divider, { backgroundColor: colors.border }]} />
+        <MenuRow
+          label="문장 카드 모아보기"
+          icon="rectangle.on.rectangle"
+          onPress={() => router.push('/quotes')}
+        />
+      </View>
       <View style={{ gap: spacing.sm }}>
         <Text variant="heading">테마</Text>
         <Segmented<ThemePreference>
@@ -67,6 +77,27 @@ export function MyScreen() {
     </Screen>
   );
 }
+
+function MenuRow({ label, icon, onPress }: { label: string; icon: SFSymbol; onPress: () => void }) {
+  const { colors } = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      style={({ pressed }) => [styles.row, { opacity: pressed ? 0.6 : 1 }]}>
+      <SymbolView name={icon} tintColor={colors.text} size={18} />
+      <Text style={styles.flex}>{label}</Text>
+      <SymbolView name="chevron.right" tintColor={colors.textSecondary} size={12} />
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  menu: { borderRadius: radius.card, paddingHorizontal: spacing.lg },
+  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: hitSize + 8 },
+  flex: { flex: 1 },
+  divider: { height: StyleSheet.hairlineWidth },
+});
 
 const PROVIDER_LABEL: Record<string, string> = {
   apple: 'Apple',

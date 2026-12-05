@@ -92,9 +92,25 @@ function Navigation() {
               }}
             />
             <Stack.Screen
-              name="work/[id]"
+              name="work/[id]/index"
               options={{ headerShown: true, title: '', headerBackButtonDisplayMode: 'minimal' }}
             />
+            {/* 04-1 · 04-2 · 19 · 20 */}
+            {['work/[id]/reviews', 'work/[id]/quotes', 'reviews', 'quotes'].map((name) => (
+              <Stack.Screen
+                key={name}
+                name={name}
+                options={{ headerShown: true, headerBackButtonDisplayMode: 'minimal' }}
+              />
+            ))}
+            {/* 06 리뷰 작성 · 13 문장 카드 — 취소/저장 헤더가 있는 모달 */}
+            {['review/[recordId]', 'quote/new'].map((name) => (
+              <Stack.Screen
+                key={name}
+                name={name}
+                options={{ presentation: 'modal', headerShown: true, headerTransparent: false }}
+              />
+            ))}
             <Stack.Screen
               name="sheets/new-round"
               options={{

@@ -15,9 +15,13 @@ export const queryKeys = {
     calendar: (from: string, to: string) => ['records', 'calendar', from, to] as const,
   },
   reviews: {
-    byRecord: (recordId: string) => ['reviews', 'record', recordId] as const,
+    all: ['reviews'] as const,
+    byWork: (workId: string) => ['reviews', 'work', workId] as const,
+    feed: ['reviews', 'feed'] as const,
   },
   quotes: {
+    all: ['quotes'] as const,
     byWork: (workId: string) => ['quotes', 'work', workId] as const,
+    feed: ['quotes', 'feed'] as const,
   },
 };

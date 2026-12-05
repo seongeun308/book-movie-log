@@ -17,9 +17,10 @@ import { hitSize, radius, spacing } from '@/theme/tokens';
 
 import { pickCoverPhoto, showActions } from './coverActions';
 import { MyRecordCard } from './MyRecordCard';
+import { RoundQuotes, RoundReviews } from './RoundSections';
 
 /**
- * 04 작품 상세 — 상단 메타 + 내 기록(회차 선택·상태·날짜·평점) + 회차별 리뷰·문장 자리(M4).
+ * 04 작품 상세 — 상단 메타 + 내 기록(회차 선택·상태·날짜·평점) + 회차별 리뷰·문장 카드.
  * 표지 길게 누르기 → 바꾸기 (책: 사진 찍기·앨범 / 영화: TMDB 포스터 목록)
  */
 export function WorkDetailScreen() {
@@ -253,32 +254,12 @@ function Detail({ data }: { data: WorkDetail }) {
 
         {selected ? (
           <>
-            <Section title="리뷰">
-              <Text variant="caption" color="textSecondary">
-                {selected.status === 'done'
-                  ? '이 회차에 남긴 리뷰가 없어요.'
-                  : '완료 후 리뷰를 남길 수 있어요.'}
-              </Text>
-            </Section>
-            <Section title={work.type === 'movie' ? '대사·장면' : '문장'}>
-              <Text variant="caption" color="textSecondary">
-                이 회차에 남긴 문장이 없어요.
-              </Text>
-            </Section>
+            <RoundReviews work={work} selected={selected} />
+            <RoundQuotes work={work} selected={selected} />
           </>
         ) : null}
       </ScrollView>
     </>
-  );
-}
-
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
-  const { colors } = useTheme();
-  return (
-    <View style={[styles.card, { backgroundColor: colors.card }]}>
-      <Text variant="heading">{title}</Text>
-      {children}
-    </View>
   );
 }
 

@@ -1,4 +1,3 @@
-import { useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/Button';
@@ -7,41 +6,25 @@ import { Segmented } from '@/components/Segmented';
 import { SymbolView } from '@/components/Symbol';
 import { Text } from '@/components/Text';
 import { periodLabel, type TypeFilter } from '@/domain/calendar';
-import {
-  allPeriodLabel,
-  canGoNext,
-  compareCounts,
-  countFor,
-  doneCounts,
-  firstDoneDate,
-  shiftStatsPeriod,
-  statsPeriodOf,
-  unitFor,
-  type DoneRound,
-  type StatsPeriod,
-  type StatsPeriodKind,
-} from '@/domain/stats';
+import { allPeriodLabel, canGoNext, countFor, unitFor, type StatsPeriodKind } from '@/domain/stats';
 import type { WorkType } from '@/domain/types';
-import { openRecords } from '@/features/records/openRecords';
-import { today as todayIso } from '@/lib/date';
-import { useDoneRounds } from '@/queries/stats';
 import { useTheme } from '@/theme/ThemeProvider';
 import { radius, spacing } from '@/theme/tokens';
 
-const PERIODS = [
+import { useStatsModel } from './useStatsModel';
+
+export const PERIODS = [
   { value: 'week', label: '주' },
   { value: 'month', label: '월' },
   { value: 'year', label: '년' },
   { value: 'all', label: '전체' },
 ] as const satisfies readonly { value: StatsPeriodKind; label: string }[];
 
-const SCOPES = [
+export const SCOPES = [
   { value: 'all', label: '전체' },
   { value: 'movie', label: '영화' },
   { value: 'book', label: '책' },
 ] as const satisfies readonly { value: TypeFilter; label: string }[];
-
-const NO_ROUNDS: readonly DoneRound[] = [];
 
 /**
  * 09 통계 (MVP: 숫자만) — 기간(주/월/년/전체) × 범위(전체/영화/책)별 완료 수와 이전 기간 대비.
@@ -49,40 +32,23 @@ const NO_ROUNDS: readonly DoneRound[] = [];
  * 그래프·장르·평점은 Phase 2 통계 확장.
  */
 export function StatsScreen() {
-  const today = todayIso();
-  const [period, setPeriod] = useState<StatsPeriod>(() => statsPeriodOf('month', today));
-  const [scope, setScope] = useState<TypeFilter>('all');
-  const query = useDoneRounds();
-  const rounds = query.data ?? NO_ROUNDS;
-
-  const { current, previous, first } = useMemo(
-    () => ({
-      current: doneCounts(rounds, period),
-      previous: period.view === 'all' ? null : doneCounts(rounds, shiftStatsPeriod(period, -1)),
-      first: firstDoneDate(rounds),
-    }),
-    [rounds, period],
-  );
-
-  const changeKind = (kind: StatsPeriodKind) => {
-    // 지금 보던 기간의 시작일을 기준으로 바꿈 (전체에서 돌아오면 오늘)
-    const anchor = period.view === 'all' || kind === 'all' ? today : minDate(period.from, today);
-    setPeriod(statsPeriodOf(kind, anchor));
-  };
-
-  const openList = (type: TypeFilter) =>
-    openRecords({
-      mode: 'list',
-      scope: type,
-      status: 'done',
-      ...(period.view === 'all' ? {} : { from: period.from, to: period.to }),
-    });
-
-  const comparison = (n: number, prev: number, unit: string) =>
-    period.view === 'all' || previous === null ? null : compareCounts(n, prev, period.view, unit);
+  const {
+    today,
+    period,
+    scope,
+    setScope,
+    query,
+    current,
+    previous,
+    first,
+    total,
+    changeKind,
+    shift,
+    openList,
+    comparison,
+  } = useStatsModel();
 
   const types: WorkType[] = scope === 'all' ? ['movie', 'book'] : [scope];
-  const total = countFor(current, scope);
 
   return (
     <Screen scroll>
@@ -99,7 +65,7 @@ export function StatsScreen() {
             <NavButton
               label="이전 기간"
               icon="chevron.left"
-              onPress={() => setPeriod((p) => shiftStatsPeriod(p, -1))}
+              onPress={() => shift(-1)}
             />
             <Text variant="bodyMedium" style={styles.navLabel} accessibilityRole="header">
               {periodLabel(period)}
@@ -108,7 +74,7 @@ export function StatsScreen() {
               label="다음 기간"
               icon="chevron.right"
               disabled={!canGoNext(period, today)}
-              onPress={() => setPeriod((p) => shiftStatsPeriod(p, 1))}
+              onPress={() => shift(1)}
             />
           </>
         )}
@@ -161,8 +127,6 @@ export function StatsScreen() {
   );
 }
 
-const minDate = (a: string, b: string) => (a < b ? a : b);
-
 function StatCard({
   title,
   value,
@@ -213,7 +177,7 @@ function StatCard({
   );
 }
 
-function NavButton({
+export function NavButton({
   label,
   icon,
   disabled,

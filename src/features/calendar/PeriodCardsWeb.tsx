@@ -1,0 +1,249 @@
+import { router } from 'expo-router';
+import { memo, useCallback, useMemo, useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
+
+import { CardGrid } from '@/components/CardGrid';
+import { Chip } from '@/components/Chip';
+import { Cover } from '@/components/Cover';
+import { Segmented } from '@/components/Segmented';
+import { StatusBadge } from '@/components/StatusBadge';
+import { Text } from '@/components/Text';
+import { type CalendarEntry, type CalendarItem, type TypeFilter } from '@/domain/calendar';
+import { formatDotDate, formatMonthDay } from '@/domain/detail';
+import { genreName } from '@/domain/genre';
+import { formatRating } from '@/domain/rating';
+import type { IsoDate } from '@/domain/types';
+import {
+  activeFilterCount,
+  collectPeople,
+  EMPTY_FILTER,
+  filterChips,
+  matchesFilter,
+  removeChip,
+  type ListFilter,
+  type WorkListItem,
+} from '@/domain/workList';
+import { FilterModal } from '@/features/list/FilterModal';
+import { FilterButton } from '@/features/list/FilterButton';
+import { openStatusModal } from '@/features/records/openStatusModal';
+import type { WebPressState } from '@/lib/responsive';
+import { useWorkList } from '@/queries/workList';
+import { useTheme } from '@/theme/ThemeProvider';
+import { radius, spacing } from '@/theme/tokens';
+
+const TYPE_OPTIONS = [
+  { value: 'all', label: '전체' },
+  { value: 'movie', label: '영화' },
+  { value: 'book', label: '책' },
+] as const satisfies readonly { value: TypeFilter; label: string }[];
+
+const NO_WORKS: readonly WorkListItem[] = [];
+
+type Props = {
+  /** "12월" — 제목 "12월에 본 것 · 읽은 것" */
+  periodName: string;
+  entries: readonly CalendarEntry<CalendarItem>[];
+  /** 달력에서 누른 날 — 있으면 그날만 */
+  selected: IsoDate | null;
+  onClearSelected: () => void;
+  typeFilter: TypeFilter;
+  onTypeFilter: (t: TypeFilter) => void;
+};
+
+/**
+ * W2 아래 "N월에 본 것 · 읽은 것" — 전체/영화/책 · 필터(16, 기간 제외) · 날짜 칸 선택으로 거른 카드 그리드.
+ * 필터는 작품 단위 조건(08 과 같은 domain matchesFilter)을 그 작품의 회차들에 적용.
+ * 카드의 상태 배지를 누르면 W11 (iOS 의 행 밀기 대신).
+ */
+export function PeriodCardsWeb({
+  periodName,
+  entries,
+  selected,
+  onClearSelected,
+  typeFilter,
+  onTypeFilter,
+}: Props) {
+  const { colors } = useTheme();
+  const [filter, setFilter] = useState<ListFilter>(EMPTY_FILTER);
+  const [filterOpen, setFilterOpen] = useState(false);
+  const workList = useWorkList();
+  const works = workList.data ?? NO_WORKS;
+  const workById = useMemo(() => new Map(works.map((w) => [w.workId, w])), [works]);
+  const people = useMemo(() => collectPeople(works), [works]);
+
+  // 머리의 기간·날짜 칸·종류까지 거른 회차 → 여기에 필터만 더함
+  const base = useMemo(
+    () =>
+      entries.filter(
+        (e) =>
+          (!selected || e.date === selected) &&
+          (typeFilter === 'all' || e.record.type === typeFilter),
+      ),
+    [entries, selected, typeFilter],
+  );
+  const apply = useCallback(
+    (f: ListFilter) => {
+      if (!activeFilterCount(f)) return base;
+      return base.filter((e) => {
+        const w = workById.get(e.record.workId);
+        return !!w && matchesFilter(w, f);
+      });
+    },
+    [base, workById],
+  );
+  // 기간 목록은 최근 날짜가 위로
+  const shown = useMemo(() => [...apply(filter)].reverse(), [apply, filter]);
+  const countFor = useCallback((f: ListFilter) => apply(f).length, [apply]);
+  const chips = filterChips(filter, genreName);
+
+  const title = selected
+    ? `${formatMonthDay(selected)}에 본 것 · 읽은 것`
+    : `${periodName}에 본 것 · 읽은 것`;
+
+  return (
+    <View style={styles.root}>
+      <View style={styles.head}>
+        <Text variant="heading" accessibilityRole="header">
+          {title}
+        </Text>
+        <Text color="textSecondary">{shown.length}개</Text>
+        <View style={styles.flex} />
+        <View style={styles.types}>
+          <Segmented options={TYPE_OPTIONS} value={typeFilter} onChange={onTypeFilter} />
+        </View>
+        <FilterButton count={activeFilterCount(filter)} onPress={() => setFilterOpen(true)} />
+      </View>
+      {selected || chips.length ? (
+        <View style={styles.chips}>
+          {selected ? (
+            <Chip label={`${formatMonthDay(selected)} ✕`} selected onPress={onClearSelected} />
+          ) : null}
+          {chips.map((c) => (
+            <Chip
+              key={c.key}
+              label={`${c.label} ✕`}
+              selected
+              onPress={() => setFilter((f) => removeChip(f, c.key))}
+            />
+          ))}
+        </View>
+      ) : null}
+
+      {shown.length ? (
+        <CardGrid minItemWidth={250} gap={spacing.md}>
+          {shown.map((e) => (
+            <EntryCard key={e.record.recordId} item={e.record} date={e.date} />
+          ))}
+        </CardGrid>
+      ) : (
+        <View style={[styles.empty, { borderColor: colors.border }]}>
+          <Text color="textSecondary">
+            {base.length
+              ? '조건에 맞는 기록이 없어요.'
+              : selected
+                ? '이날은 기록이 없어요.'
+                : `${periodName}에는 캘린더에 표시할 기록이 없어요.`}
+          </Text>
+        </View>
+      )}
+
+      <FilterModal
+        visible={filterOpen}
+        value={filter}
+        people={people}
+        countFor={countFor}
+        showPeriod={false}
+        onClose={() => setFilterOpen(false)}
+        onApply={(f) => {
+          setFilter(f);
+          setFilterOpen(false);
+        }}
+      />
+    </View>
+  );
+}
+
+const EntryCard = memo(function EntryCard({ item, date }: { item: CalendarItem; date: IsoDate }) {
+  const { colors } = useTheme();
+  return (
+    <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
+      <Pressable
+        accessibilityRole="link"
+        accessibilityLabel={`${item.title} 상세`}
+        onPress={() => router.push(`/work/${item.workId}`)}
+        style={({ hovered }: WebPressState) => ({ opacity: hovered ? 0.8 : 1 })}>
+        <Cover
+          uri={item.coverUrl}
+          cacheKey={item.coverCacheKey}
+          title={item.title}
+          type={item.type}
+          width={56}
+          fallbackColor={item.palette?.[0]}
+        />
+      </Pressable>
+      <View style={styles.cardBody}>
+        <Pressable
+          accessibilityRole="link"
+          onPress={() => router.push(`/work/${item.workId}`)}
+          style={({ hovered }: WebPressState) => ({ opacity: hovered ? 0.7 : 1 })}>
+          <Text variant="bodyMedium" numberOfLines={2}>
+            {item.title}
+          </Text>
+        </Pressable>
+        {item.creators.length ? (
+          <Text variant="caption" color="textSecondary" numberOfLines={1}>
+            {item.creators.join(', ')}
+          </Text>
+        ) : null}
+        <View style={styles.meta}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`${item.title} 상태 · 날짜 바꾸기`}
+            onPress={() => openStatusModal(item)}
+            style={({ hovered }: WebPressState) => ({ opacity: hovered ? 0.75 : 1 })}>
+            <StatusBadge type={item.type} status={item.status} round={item.round} />
+          </Pressable>
+          <Text variant="caption" color="textSecondary">
+            {formatDotDate(date)}
+          </Text>
+          {item.rating != null ? (
+            <Text variant="caption" style={{ color: colors.star }}>
+              ★ <Text variant="caption">{formatRating(item.rating)}</Text>
+            </Text>
+          ) : null}
+        </View>
+      </View>
+    </View>
+  );
+});
+
+const styles = StyleSheet.create({
+  root: { gap: spacing.lg },
+  head: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, flexWrap: 'wrap' },
+  flex: { flex: 1 },
+  types: { width: 200 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  card: {
+    flexDirection: 'row',
+    gap: spacing.md,
+    padding: spacing.md,
+    borderRadius: radius.card,
+    borderWidth: 1,
+    height: '100%',
+  },
+  cardBody: { flex: 1, minWidth: 0, gap: 2 },
+  meta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
+    marginTop: spacing.xs,
+  },
+  empty: {
+    alignItems: 'center',
+    paddingVertical: spacing.xxl,
+    borderRadius: radius.card,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+  },
+});

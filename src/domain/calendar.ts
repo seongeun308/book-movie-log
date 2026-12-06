@@ -278,3 +278,40 @@ export type CalendarItem = CalendarSource & {
   coverCacheKey?: string;
   palette: string[] | null;
 };
+
+// ───────────────────────── 웹 W2 · W17 머리 ─────────────────────────
+
+/** W2 요약 칩 — 영화 N편 · 책 N권 · 기록한 날 · 평균 평점(그 기간 회차 평점, 없으면 null) */
+export type PeriodSummary = {
+  movie: number;
+  book: number;
+  days: number;
+  avgRating: number | null;
+};
+
+export function periodSummary<T extends Typed & { rating: number | null }>(
+  entries: readonly CalendarEntry<T>[],
+): PeriodSummary {
+  const counts = countByType(entries.map((e) => e.record));
+  const rated = entries.map((e) => e.record.rating).filter((r): r is number => r !== null);
+  const avg = rated.length ? rated.reduce((s, r) => s + r, 0) / rated.length : null;
+  return {
+    ...counts,
+    days: recordedDayCount(entries),
+    // 소수 첫째 자리까지 (반올림)
+    avgRating: avg === null ? null : Math.round(avg * 10) / 10,
+  };
+}
+
+/**
+ * 기간(from~to)이 정확히 주(일~토) / 달 / 해 하나와 같으면 그 기간, 아니면 null.
+ * W17 리스트는 필터 기간이 머리의 기간이라, 필터에서 "최근 3개월"처럼 고르면 머리는 이동 화살표 없이 표시.
+ */
+export function matchPeriod(from: IsoDate | null, to: IsoDate | null): Period | null {
+  if (!from || !to) return null;
+  for (const view of ['week', 'month', 'year'] as const) {
+    const p = periodOf(view, from);
+    if (p.from === from && p.to === to) return p;
+  }
+  return null;
+}

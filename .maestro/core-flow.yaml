@@ -1,0 +1,77 @@
+# M8 E2E — 검색 → 등록(완료) → 리뷰 → 캘린더 확인 (IMPLEMENTATION §4 M8)
+#
+# 전제
+# - dev 빌드(dev.bookmovielog.app)가 시뮬레이터에 설치돼 있고 Metro 가 떠 있음
+# - **이미 로그인된 상태**. 이 flow 는 로그인·계정 생성을 하지 않음 (소셜 로그인은 자동화하지 않음)
+#   로그인 화면이 보이면 바로 실패 → 앱에서 직접 로그인한 뒤 다시 실행
+# - 실제 계정에 기록이 하나 생김(이미 기록한 작품이면 새 회차). 테스트 계정·로컬 Supabase 에서 돌리고,
+#   끝난 뒤 작품 상세 → 회차 삭제로 지움
+#
+# 실행: maestro test .maestro/core-flow.yaml
+#       maestro test -e SEARCH_QUERY=Parasite -e RESULT_TEXT=기생충 .maestro/core-flow.yaml
+# (iOS 에서 Maestro inputText 는 한글 입력이 불안정해 검색어는 영문 원제로)
+appId: dev.bookmovielog.app
+env:
+  SEARCH_QUERY: Parasite
+  RESULT_TEXT: 기생충
+  ONE_LINER: E2E review
+---
+- launchApp:
+    clearState: false
+
+# 1. 로그인 확인 (전제 조건)
+- assertNotVisible: 'Google로 계속하기'
+- assertNotVisible: '카카오로 계속하기'
+- tapOn: '홈'
+
+# 2. 검색
+- tapOn: '기록 추가'
+- tapOn: '검색어'
+- inputText: ${SEARCH_QUERY}
+- extendedWaitUntil:
+    visible:
+      text: '.*${RESULT_TEXT}.*기록하기'
+    timeout: 15000
+- tapOn:
+    text: '.*${RESULT_TEXT}.*기록하기'
+    index: 0
+
+# 이미 기록한 작품이면 "다시 보기로 추가" (새 회차)
+- runFlow:
+    when:
+      visible: '이미 기록한 작품이에요'
+    commands:
+      - tapOn: '.*로 추가'
+
+# 3. 등록 — 영화 상태 "봄"(완료), 날짜는 오늘
+- extendedWaitUntil:
+    visible: '저장하고 리뷰 쓰기'
+    timeout: 15000
+- tapOn: '봄'
+- tapOn: '오늘'
+- tapOn: '저장하고 리뷰 쓰기'
+
+# 4. 리뷰 — 별점(오른쪽 끝 = 5점) + 한 줄 기록
+- extendedWaitUntil:
+    visible: '한 줄 기록'
+    timeout: 15000
+- tapOn:
+    text: '평점'
+    point: '95%,50%'
+- tapOn: '한 줄 기록'
+- inputText: ${ONE_LINER}
+- hideKeyboard
+- tapOn: '저장'
+- extendedWaitUntil:
+    notVisible: '한 줄 기록'
+    timeout: 15000
+
+# 5. 캘린더 — 오늘 칸에 방금 기록이 보임
+- tapOn: '기록'
+- tapOn: '오늘'
+- extendedWaitUntil:
+    visible:
+      text: '.*${RESULT_TEXT}.*'
+    timeout: 15000
+- assertVisible:
+    text: '.*${RESULT_TEXT}.*'

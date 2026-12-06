@@ -1,4 +1,5 @@
 import Constants from 'expo-constants';
+import { Image } from 'expo-image';
 import { Stack } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
@@ -77,19 +78,20 @@ export function AboutScreen() {
 }
 
 /**
- * TMDB 표기 — 공식 로고 파일을 넣기 전까지 TMDB 브랜드 색으로 만든 글자 표시.
- * TODO: TMDB 공식 로고(https://www.themoviedb.org/about/logos-attribution) SVG/PNG 를 assets 에 추가해 교체
+ * TMDB 공식 로고 (Primary short, https://www.themoviedb.org/about/logos-attribution 에서 받은 SVG 그대로).
+ * 비율 273.42 : 35.52 유지
  */
+const TMDB_LOGO = require('../../../assets/images/tmdb-logo.svg');
+
 function TmdbMark() {
   return (
-    <View
+    <Image
+      source={TMDB_LOGO}
       accessibilityRole="image"
       accessibilityLabel="TMDB"
-      style={[styles.mark, { backgroundColor: '#0D253F' }]}>
-      <Text variant="heading" style={styles.markText}>
-        TMDB
-      </Text>
-    </View>
+      contentFit="contain"
+      style={styles.mark}
+    />
   );
 }
 
@@ -110,12 +112,6 @@ const styles = StyleSheet.create({
   head: { gap: spacing.xs },
   card: { borderRadius: radius.card, padding: spacing.lg, gap: spacing.md },
   source: { gap: spacing.xxs },
-  mark: {
-    alignSelf: 'flex-start',
-    borderRadius: radius.button,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs,
-  },
-  markText: { color: '#01B4E4', letterSpacing: 1 },
+  mark: { alignSelf: 'flex-start', height: 20, aspectRatio: 273.42 / 35.52 },
   link: { textDecorationLine: 'underline' },
 });

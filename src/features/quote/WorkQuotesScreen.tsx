@@ -13,6 +13,7 @@ import { roundCounts } from '@/domain/review';
 import { latestRound } from '@/domain/status';
 import type { WorkType } from '@/domain/types';
 import { useWorkDetail } from '@/queries/records';
+import { useIsWideWeb } from '@/lib/responsive';
 import { useWorkQuotes } from '@/queries/reviews';
 import { useTheme } from '@/theme/ThemeProvider';
 import { hitSize, spacing } from '@/theme/tokens';
@@ -30,6 +31,9 @@ export function WorkQuotesScreen() {
   const [round, setRound] = useState<number | 'all'>('all');
   const [sort, setSort] = useState<QuoteSort>('latest');
   const [grid, setGrid] = useState(true);
+  // 웹 1120px 틀: 격자 3열, 리스트형은 한 줄 길이 제한
+  const wide = useIsWideWeb();
+  const gridColumns = wide ? 3 : 2;
 
   const type: WorkType = detail.data?.work.type ?? 'book';
   const all = quotes.data ?? [];
@@ -62,12 +66,12 @@ export function WorkQuotesScreen() {
         </View>
       ) : (
         <FlatList
-          key={grid ? 'grid' : 'list'}
+          key={grid ? `grid${gridColumns}` : 'list'}
           data={list}
-          numColumns={grid ? 2 : 1}
+          numColumns={grid ? gridColumns : 1}
           keyExtractor={(q) => q.id}
           contentInsetAdjustmentBehavior="automatic"
-          contentContainerStyle={styles.content}
+          contentContainerStyle={[styles.content, wide && !grid && styles.webList]}
           columnWrapperStyle={grid ? styles.columns : undefined}
           ListHeaderComponent={
             <View style={styles.toolbar}>
@@ -108,7 +112,7 @@ export function WorkQuotesScreen() {
             </Text>
           }
           renderItem={({ item }) => (
-            <View style={grid ? styles.cell : undefined}>
+            <View style={grid ? { flex: 1 / gridColumns } : undefined}>
               <QuoteCard
                 text={item.text}
                 theme={item.theme}
@@ -134,7 +138,7 @@ const styles = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.lg },
   content: { padding: spacing.lg, gap: spacing.md, paddingBottom: 120 },
   columns: { gap: spacing.md },
-  cell: { flex: 1 / 2 },
+  webList: { width: '100%', maxWidth: 760, alignSelf: 'center' },
   toolbar: {
     flexDirection: 'row',
     alignItems: 'center',

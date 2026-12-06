@@ -1,0 +1,264 @@
+import { router, useLocalSearchParams } from 'expo-router';
+import { useCallback, useMemo, useState } from 'react';
+import {
+  ActivityIndicator,
+  FlatList,
+  StyleSheet,
+  View,
+  type LayoutChangeEvent,
+} from 'react-native';
+
+import { Button } from '@/components/Button';
+import { Chip } from '@/components/Chip';
+import { MenuButton } from '@/components/MenuButton';
+import { PageContainer } from '@/components/PageContainer';
+import { Segmented } from '@/components/Segmented';
+import { Text } from '@/components/Text';
+import { genreName } from '@/domain/genre';
+import { gridColumns } from '@/domain/layout';
+import { libraryGroups, libraryRows, type LibraryRow } from '@/domain/library';
+import type { WorkType } from '@/domain/types';
+import {
+  activeFilterCount,
+  collectPeople,
+  defaultSortDir,
+  EMPTY_FILTER,
+  filterChips,
+  filterWorks,
+  LIST_SORT_LABEL,
+  LIST_SORTS,
+  removeChip,
+  sortWorks,
+  type ListFilter,
+  type ListSort,
+  type WorkListItem,
+} from '@/domain/workList';
+import { FilterButton } from '@/features/list/FilterButton';
+import { FilterModal } from '@/features/list/FilterModal';
+import { openStatusModal } from '@/features/records/openStatusModal';
+import { useWorkList } from '@/queries/workList';
+import { useTheme } from '@/theme/ThemeProvider';
+import { spacing } from '@/theme/tokens';
+
+import { LibraryCell } from './LibraryCell';
+import { LibraryEmpty } from './LibraryEmpty';
+
+const TYPES = [
+  { value: 'movie', label: '영화' },
+  { value: 'book', label: '책' },
+] as const satisfies readonly { value: WorkType; label: string }[];
+
+const NO_ITEMS: readonly WorkListItem[] = [];
+/** 표지 최소 폭 — 1120px 본문에서 약 6~7열 (SCREENS W4 "약 6열") */
+const MIN_CELL = 140;
+const GAP = spacing.lg;
+
+const open = (item: WorkListItem) =>
+  router.push({ pathname: '/work/[id]', params: { id: item.workId } });
+const changeStatus = (item: WorkListItem) =>
+  openStatusModal({
+    workId: item.workId,
+    type: item.type,
+    title: item.title,
+    recordId: item.latestRecordId,
+  });
+
+/**
+ * W4 · W5 서재 (웹 MVP) — 제목 · 개수 · 영화/책 탭 · 필터(16 모달)·정렬 → 단순 표지 그리드.
+ * 날짜순이면 연도 머리로 나눔. 회차 배지 · '예정' 반투명은 10 · 11 칸과 같음. 비면 24.
+ * 포스터 벽 배경·액자·책등·책장·쌓아보기·꾸미기는 Phase 2.
+ * MY 의 영화·책 수에서 `?type=book` 으로 바로 책 탭을 열 수 있음.
+ */
+export function LibraryWeb() {
+  const { colors } = useTheme();
+  const params = useLocalSearchParams<{ type?: string }>();
+  const list = useWorkList();
+  const [type, setTypeState] = useState<WorkType>(params.type === 'book' ? 'book' : 'movie');
+  const [filter, setFilter] = useState<ListFilter>(EMPTY_FILTER);
+  const [sort, setSort] = useState<ListSort>('date');
+  const [filterOpen, setFilterOpen] = useState(false);
+  const [width, setWidth] = useState(0);
+
+  // MY 에서 다른 종류로 다시 들어오면 그 탭으로 (렌더 중에 맞춤)
+  const [seenParam, setSeenParam] = useState(params.type);
+  if (seenParam !== params.type) {
+    setSeenParam(params.type);
+    if (params.type === 'movie' || params.type === 'book') setTypeState(params.type);
+  }
+  const setType = (t: WorkType) => {
+    setTypeState(t);
+    // 감독·작가 필터는 종류마다 달라 탭을 바꾸면 비움
+    setFilter(EMPTY_FILTER);
+  };
+
+  const all = list.data ?? NO_ITEMS;
+  const tabs = useMemo(() => ({ scope: type, status: 'all' as const }), [type]);
+  const ofType = useMemo(() => all.filter((i) => i.type === type), [all, type]);
+  const items = useMemo(
+    () =>
+      sortWorks(
+        filterWorks(all, { tabs, filter, text: '', serverMatches: null }),
+        sort,
+        defaultSortDir(sort),
+      ),
+    [all, tabs, filter, sort],
+  );
+  const people = useMemo(() => collectPeople(ofType), [ofType]);
+  const countFor = useCallback(
+    (f: ListFilter) => filterWorks(all, { tabs, filter: f, text: '', serverMatches: null }).length,
+    [all, tabs],
+  );
+
+  const columns = gridColumns(width, MIN_CELL, GAP);
+  const cellWidth = width > 0 ? Math.floor((width - GAP * (columns - 1)) / columns) : MIN_CELL;
+  const rows = useMemo(
+    () => libraryRows(libraryGroups(items, sort === 'date'), columns),
+    [items, sort, columns],
+  );
+  const chips = filterChips(filter, genreName);
+  const unit = type === 'movie' ? '편' : '권';
+
+  const onLayout = (e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width);
+
+  const header = (
+    <PageContainer style={styles.header}>
+      <View style={styles.titleRow}>
+        <Text variant="title" accessibilityRole="header">
+          서재
+        </Text>
+        <Text color="textSecondary">
+          {list.data
+            ? items.length === ofType.length
+              ? `${ofType.length.toLocaleString()}${unit}`
+              : `${ofType.length.toLocaleString()}${unit} 중 ${items.length.toLocaleString()}${unit}`
+            : ''}
+        </Text>
+      </View>
+      <View style={styles.toolbar}>
+        <View style={styles.types}>
+          <Segmented options={TYPES} value={type} onChange={setType} />
+        </View>
+        <FilterButton count={activeFilterCount(filter)} onPress={() => setFilterOpen(true)} />
+        {chips.map((c) => (
+          <Chip
+            key={c.key}
+            label={`${c.label} ✕`}
+            selected
+            onPress={() => setFilter(removeChip(filter, c.key))}
+          />
+        ))}
+        <View style={styles.flex} />
+        <MenuButton
+          title="정렬"
+          label={LIST_SORT_LABEL[sort]}
+          value={sort}
+          onChange={setSort}
+          options={LIST_SORTS.map((s) => ({ value: s, label: LIST_SORT_LABEL[s] }))}
+        />
+      </View>
+      {/* 열 수를 정할 본문 폭 */}
+      <View onLayout={onLayout} style={styles.measure} />
+    </PageContainer>
+  );
+
+  let empty = null;
+  if (list.isPending) {
+    empty = <ActivityIndicator style={styles.loading} color={colors.textSecondary} />;
+  } else if (list.error && !list.data) {
+    empty = (
+      <PageContainer style={styles.message}>
+        <Text color="textSecondary">서재를 불러오지 못했어요.</Text>
+        <Button label="다시 시도" variant="secondary" onPress={() => list.refetch()} />
+      </PageContainer>
+    );
+  } else if (ofType.length) {
+    empty = (
+      <PageContainer style={styles.message}>
+        <Text color="textSecondary">조건에 맞는 작품이 없어요.</Text>
+        <Button label="필터 지우기" variant="secondary" onPress={() => setFilter(EMPTY_FILTER)} />
+      </PageContainer>
+    );
+  } else {
+    empty = (
+      <PageContainer maxWidth={560}>
+        <LibraryEmpty type={type} cellWidth={150} />
+      </PageContainer>
+    );
+  }
+
+  const renderItem = ({ item: row }: { item: LibraryRow<WorkListItem> }) => (
+    <PageContainer>
+      {row.kind === 'head' ? (
+        <View style={[styles.year, { borderBottomColor: colors.border }]}>
+          <Text variant="heading">{row.label}</Text>
+          <Text variant="caption" color="textSecondary">
+            {row.count.toLocaleString()}
+            {unit}
+          </Text>
+        </View>
+      ) : (
+        <View style={styles.row}>
+          {row.items.map((it) => (
+            <LibraryCell
+              key={it.workId}
+              item={it}
+              width={cellWidth}
+              onPress={open}
+              onLongPress={changeStatus}
+            />
+          ))}
+        </View>
+      )}
+    </PageContainer>
+  );
+
+  return (
+    <View style={[styles.root, { backgroundColor: colors.background }]}>
+      <FlatList
+        key={type}
+        data={width > 0 ? rows : []}
+        keyExtractor={(r) => r.key}
+        renderItem={renderItem}
+        ListHeaderComponent={header}
+        ListEmptyComponent={width > 0 || !list.data ? empty : undefined}
+        contentContainerStyle={styles.content}
+        initialNumToRender={8}
+        windowSize={7}
+      />
+      <FilterModal
+        visible={filterOpen}
+        value={filter}
+        people={people}
+        countFor={countFor}
+        onClose={() => setFilterOpen(false)}
+        onApply={(f) => {
+          setFilter(f);
+          setFilterOpen(false);
+        }}
+      />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1 },
+  content: { paddingTop: spacing.xxl, paddingBottom: 80 },
+  header: { gap: spacing.lg, paddingBottom: spacing.lg },
+  titleRow: { flexDirection: 'row', alignItems: 'baseline', gap: spacing.md },
+  toolbar: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: spacing.sm },
+  types: { width: 180 },
+  flex: { flexGrow: 1 },
+  measure: { width: '100%', height: 0 },
+  loading: { marginTop: spacing.xxl },
+  message: { gap: spacing.md, alignItems: 'flex-start' },
+  year: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    gap: spacing.sm,
+    paddingTop: spacing.lg,
+    paddingBottom: spacing.sm,
+    marginBottom: spacing.lg,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  row: { flexDirection: 'row', gap: GAP },
+});

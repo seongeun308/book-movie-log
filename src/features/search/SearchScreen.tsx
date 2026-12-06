@@ -1,18 +1,10 @@
-import { router } from 'expo-router';
-import { SymbolView } from 'expo-symbols';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import {
-  ActivityIndicator,
-  Alert,
-  FlatList,
-  Pressable,
-  StyleSheet,
-  TextInput,
-  View,
-} from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { Segmented } from '@/components/Segmented';
+import { SymbolView } from '@/components/Symbol';
 import { Text } from '@/components/Text';
 import {
   groupSearchItems,
@@ -28,6 +20,7 @@ import { useTheme } from '@/theme/ThemeProvider';
 import { fonts, radius, spacing } from '@/theme/tokens';
 
 import { SearchResultCard } from './SearchResultCard';
+import { Alert } from '@/lib/alert';
 
 const SCOPES = [
   { value: 'all', label: '전체' },
@@ -38,7 +31,14 @@ const SCOPES = [
 /** 03 검색 — 300ms 디바운스, 범위 탭, 판본 묶음, 내 기록 표시, 결과 없음(25)·실패(27) */
 export function SearchScreen() {
   const { colors } = useTheme();
-  const [text, setText] = useState('');
+  // 웹 상단 메뉴 검색창에서 넘어온 검색어 (W10)
+  const { q } = useLocalSearchParams<{ q?: string }>();
+  const [text, setText] = useState(q ?? '');
+  const [lastQ, setLastQ] = useState(q);
+  if (q !== lastQ) {
+    setLastQ(q);
+    if (q) setText(q);
+  }
   const [scope, setScope] = useState<SearchScope>('all');
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const query = useDebouncedValue(text.trim(), 300);

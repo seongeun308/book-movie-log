@@ -1,0 +1,216 @@
+import { Link, router, usePathname, type Href } from 'expo-router';
+import { useState, type ReactNode } from 'react';
+import {
+  Pressable,
+  StyleSheet,
+  TextInput,
+  View,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
+
+import { useIsWideWeb, type WebPressState } from '@/lib/responsive';
+import { useTheme } from '@/theme/ThemeProvider';
+import { fonts, radius, spacing } from '@/theme/tokens';
+
+import { PageContainer } from './PageContainer';
+import { SymbolView } from './Symbol';
+import { TABS } from './tabs';
+import { Text } from './Text';
+
+/** 현재 주소가 어느 메뉴에 속하는지 — 홈은 정확히 '/' 일 때만 */
+function isActive(href: string, pathname: string) {
+  if (href === '/') return pathname === '/';
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
+
+/**
+ * 웹 공통 상단 가로 메뉴 (SCREENS W1~W20 공통 · §5) — 사이드바 없음.
+ * 앱 이름 · 홈/기록/서재/통계/MY · 검색창 · "+ 기록 추가" · 프로필.
+ * 좁은 화면에서는 두 줄로 접힘(메뉴가 아래 줄로).
+ */
+export function WebTopBar() {
+  const { colors } = useTheme();
+  const pathname = usePathname();
+  const wide = useIsWideWeb();
+
+  return (
+    <View
+      role="banner"
+      style={[styles.bar, { backgroundColor: colors.card, borderColor: colors.border }]}>
+      <PageContainer style={[styles.inner, !wide && styles.innerNarrow]}>
+        <NavLink href="/" style={styles.brand}>
+          <Text variant="heading">Book Movie Log</Text>
+        </NavLink>
+
+        <View role="navigation" style={[styles.tabs, !wide && styles.tabsNarrow]}>
+          {TABS.map((t) => {
+            const active = isActive(t.href, pathname);
+            return (
+              <NavLink
+                key={t.name}
+                href={t.href}
+                aria-current={active ? 'page' : undefined}
+                style={styles.tab}
+                hoverStyle={{ backgroundColor: colors.surface }}
+                baseStyle={{ backgroundColor: active ? colors.surface : 'transparent' }}>
+                <Text variant="bodyMedium" color={active ? 'text' : 'textSecondary'}>
+                  {t.label}
+                </Text>
+              </NavLink>
+            );
+          })}
+        </View>
+
+        <View style={[styles.actions, !wide && styles.actionsNarrow]}>
+          {/* 좁은 화면은 자리가 없어 검색창 대신 + 기록 추가(검색 화면)로 */}
+          {wide ? <SearchBox /> : null}
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => router.push('/search')}
+            style={({ hovered, pressed }: WebPressState) => [
+              styles.add,
+              { backgroundColor: colors.primary, opacity: pressed ? 0.75 : hovered ? 0.88 : 1 },
+            ]}>
+            <SymbolView name="plus" tintColor={colors.onPrimary} size={18} />
+            <Text variant="bodyMedium" color="onPrimary">
+              기록 추가
+            </Text>
+          </Pressable>
+          <NavLink
+            href="/my"
+            accessibilityLabel="MY"
+            style={styles.avatar}
+            baseStyle={{ backgroundColor: colors.surface, borderColor: colors.border }}
+            hoverStyle={{ borderColor: colors.borderStrong }}>
+            <SymbolView name="person.fill" tintColor={colors.textSecondary} size={18} />
+          </NavLink>
+        </View>
+      </PageContainer>
+    </View>
+  );
+}
+
+/**
+ * 메뉴 링크 — 웹에서 진짜 <a href> 로 그려 새 탭 열기·키보드 이동이 되게 함.
+ * Link asChild 는 함수형 style 을 받지 않아서 마우스 올림은 상태로 직접 관리.
+ */
+function NavLink({
+  href,
+  children,
+  style,
+  baseStyle,
+  hoverStyle,
+  ...rest
+}: {
+  href: Href;
+  children: ReactNode;
+  style?: StyleProp<ViewStyle>;
+  baseStyle?: StyleProp<ViewStyle>;
+  hoverStyle?: StyleProp<ViewStyle>;
+  accessibilityLabel?: string;
+  'aria-current'?: 'page';
+}) {
+  const [hovered, setHovered] = useState(false);
+  return (
+    <Link href={href} asChild>
+      <Pressable
+        accessibilityRole="link"
+        onHoverIn={() => setHovered(true)}
+        onHoverOut={() => setHovered(false)}
+        // Link asChild(Slot)는 스타일 배열을 받지 않음 → 하나로 합쳐 넘김
+        style={StyleSheet.flatten([style, baseStyle, hovered && hoverStyle])}
+        {...rest}>
+        {children}
+      </Pressable>
+    </Link>
+  );
+}
+
+/** 상단 검색창 — Enter 로 검색 결과(W10, 지금은 03 검색 화면)로 */
+function SearchBox() {
+  const { colors } = useTheme();
+  const [text, setText] = useState('');
+  const submit = () => {
+    const q = text.trim();
+    if (!q) return;
+    router.push({ pathname: '/search', params: { q } });
+    setText('');
+  };
+  return (
+    <View style={[styles.search, { backgroundColor: colors.surface }]}>
+      <SymbolView name="magnifyingglass" tintColor={colors.textSecondary} size={16} />
+      <TextInput
+        value={text}
+        onChangeText={setText}
+        onSubmitEditing={submit}
+        placeholder="영화·책 검색"
+        placeholderTextColor={colors.textDisabled}
+        accessibilityLabel="영화·책 검색"
+        enterKeyHint="search"
+        style={[styles.searchInput, { color: colors.text }]}
+      />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  bar: { borderBottomWidth: StyleSheet.hairlineWidth },
+  inner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    // 여러 줄로 접혀도 줄 묶음이 세로 가운데
+    alignContent: 'center',
+    flexWrap: 'wrap',
+    minHeight: 64,
+    columnGap: spacing.lg,
+  },
+  innerNarrow: { paddingVertical: spacing.sm, rowGap: spacing.xs },
+  brand: { paddingVertical: spacing.sm, marginRight: spacing.md },
+  tabs: { flexDirection: 'row', alignItems: 'center', gap: spacing.xxs },
+  // 좁은 화면: 메뉴가 둘째 줄을 통째로 씀
+  tabsNarrow: { order: 3, width: '100%' } as ViewStyle,
+  tab: {
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    borderRadius: radius.button,
+  },
+  actions: {
+    marginLeft: 'auto',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  actionsNarrow: { order: 2 } as ViewStyle,
+  search: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    height: 40,
+    width: 240,
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.pill,
+  },
+  searchInput: {
+    flex: 1,
+    height: '100%',
+    fontFamily: fonts.sans,
+    fontSize: 15,
+  },
+  add: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    height: 40,
+    paddingHorizontal: spacing.lg,
+    borderRadius: radius.button,
+  },
+  avatar: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+});

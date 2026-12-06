@@ -12,11 +12,13 @@ import { groupByWork, shuffle } from '@/domain/quote';
 import { matchesQuery } from '@/domain/review';
 import type { SearchScope } from '@/domain/search';
 import { SCOPE_OPTIONS } from '@/features/review/scopeOptions';
+import { isWeb } from '@/lib/responsive';
 import { useAllQuotes, type QuoteFeedItem } from '@/queries/reviews';
 import { useTheme } from '@/theme/ThemeProvider';
 import { hitSize, spacing } from '@/theme/tokens';
 
 import { quoteFooter } from './quoteFooter';
+import { QuotesFeedWeb } from './QuotesFeedWeb';
 
 type FeedView = 'work' | 'latest' | 'shuffle';
 
@@ -28,8 +30,13 @@ const VIEW_OPTIONS = [
 
 const CARD_WIDTH = 220;
 
-/** 20 문장 카드 모아보기 — 전체/영화/책, 작품별 묶음 / 최신순 / 섞기, 문장 검색 */
+/** 20 문장 카드 모아보기 · 웹은 폭과 상관없이 W15 (헤더 검색창이 iOS 전용이라) */
 export function QuotesFeedScreen() {
+  return isWeb ? <QuotesFeedWeb /> : <QuotesFeedMobile />;
+}
+
+/** 20 문장 카드 모아보기 — 전체/영화/책, 작품별 묶음 / 최신순 / 섞기, 문장 검색 */
+function QuotesFeedMobile() {
   const { colors } = useTheme();
   const quotes = useAllQuotes();
   const [scope, setScope] = useState<SearchScope>('all');

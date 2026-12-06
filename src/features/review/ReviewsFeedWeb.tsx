@@ -46,7 +46,7 @@ type Row =
 const monthOf = (r: ReviewFeedItem) => toIsoDate(new Date(r.createdAt)).slice(0, 7);
 
 /**
- * W14 리뷰 모아보기 (웹 ≥768px) — 본문 880px. 검색 · 전체/영화/책 · 정렬 → 월별 카드, 세로 무한 스크롤.
+ * W14 리뷰 모아보기 (웹 — 좁은 폭에서도 이 배치) — 본문 880px. 검색 · 전체/영화/책 · 정렬 → 월별 카드, 세로 무한 스크롤.
  * 데이터·거르기 규칙은 19 와 같음 (숨김 리뷰는 서버에서 이미 뺌).
  */
 export function ReviewsFeedWeb() {

@@ -221,3 +221,38 @@ export function shuffle<T>(items: readonly T[], random: () => number = Math.rand
   }
   return a;
 }
+
+// ───────────────────────── 웹 W15 엇갈림 그리드 ─────────────────────────
+
+/**
+ * 카드 높이 어림값(줄 수 단위) — 열에 나눌 때만 씀. 문장·메모가 길수록 큼.
+ * 한 줄 글자 수는 3열 카드(약 300px, 16px 명조) 기준 18자, 메모는 26자.
+ */
+export function quoteCardWeight(q: Pick<QuoteItem, 'text' | 'memo'>): number {
+  const lines = (s: string, perLine: number) =>
+    s
+      .split('\n')
+      .reduce((n, line) => n + Math.max(1, Math.ceil(Array.from(line).length / perLine)), 0);
+  return 3 + lines(q.text, 18) + (q.memo ? 1 + lines(q.memo, 26) : 0);
+}
+
+/**
+ * 높이가 다른 카드를 열에 엇갈려 쌓기 — 순서대로 지금 가장 낮은 열에 넣음(같으면 왼쪽).
+ * 위 줄부터 대략 순서대로 읽히고, 열 높이가 고르게 맞춰짐.
+ */
+export function masonryColumns<T>(
+  items: readonly T[],
+  columns: number,
+  weightOf: (item: T) => number,
+): T[][] {
+  const n = Math.max(1, Math.floor(columns));
+  const cols: T[][] = Array.from({ length: n }, () => []);
+  const heights = new Array<number>(n).fill(0);
+  for (const item of items) {
+    let target = 0;
+    for (let i = 1; i < n; i++) if (heights[i]! < heights[target]!) target = i;
+    cols[target]!.push(item);
+    heights[target]! += weightOf(item);
+  }
+  return cols;
+}

@@ -16,6 +16,8 @@ type Props = {
   large?: boolean;
   onPress?: () => void;
   accessibilityHint?: string;
+  /** 오른쪽 위에 더보기 버튼을 얹을 때 첫 줄이 가리지 않게 (웹 W15) */
+  menuSpace?: boolean;
 };
 
 /** 문장 카드 (04 · 04-2 · 13 미리보기 · 20) — 세리프 본문 */
@@ -28,6 +30,7 @@ export function QuoteCard({
   large,
   onPress,
   accessibilityHint,
+  menuSpace,
 }: Props) {
   const c = quoteThemeColors[theme];
   const size = compact ? 14 : large ? 19 : 16;
@@ -45,6 +48,7 @@ export function QuoteCard({
           fontSize: size,
           lineHeight: Math.round(size * 1.7),
           color: c.text,
+          marginRight: menuSpace ? 24 : 0,
         }}>
         {text}
       </RNText>

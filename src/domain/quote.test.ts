@@ -4,6 +4,8 @@ import {
   EMPTY_QUOTE_DRAFT,
   formatTimecode,
   groupByWork,
+  masonryColumns,
+  quoteCardWeight,
   normalizeTimecode,
   parsePage,
   parseTimecode,
@@ -164,5 +166,28 @@ describe('문장 카드 목록', () => {
     const rnd = () => (seed = (seed * 9301 + 0.49297) % 1);
     const out = shuffle([1, 2, 3, 4, 5], rnd);
     expect([...out].sort()).toEqual([1, 2, 3, 4, 5]);
+  });
+});
+
+describe('W15 엇갈림 그리드', () => {
+  it('가장 낮은 열에 차례로 넣음 (같으면 왼쪽)', () => {
+    const w: Record<string, number> = { a: 5, b: 2, c: 2, d: 1, e: 4 };
+    const cols = masonryColumns(['a', 'b', 'c', 'd', 'e'], 3, (x) => w[x]!);
+    // a→0(5) b→1(2) c→2(2) d→1(3) e→2(6)
+    expect(cols).toEqual([['a'], ['b', 'd'], ['c', 'e']]);
+  });
+
+  it('1열이면 그대로, 열 수는 1 이상', () => {
+    expect(masonryColumns([1, 2, 3], 1, () => 1)).toEqual([[1, 2, 3]]);
+    expect(masonryColumns([1, 2], 0, () => 1)).toEqual([[1, 2]]);
+  });
+
+  it('긴 문장·메모가 있으면 높이 어림값이 큼', () => {
+    const short = quoteCardWeight({ text: '짧은 문장', memo: null });
+    const long = quoteCardWeight({ text: '가'.repeat(60), memo: null });
+    const memo = quoteCardWeight({ text: '짧은 문장', memo: '메모' });
+    expect(short).toBe(4);
+    expect(long).toBe(7);
+    expect(memo).toBeGreaterThan(short);
   });
 });

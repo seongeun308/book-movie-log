@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import type { ComponentType } from 'react';
 
 /**
@@ -9,4 +10,9 @@ export function withModalFrame<P extends object>(
   _options?: { width?: number; label?: string },
 ): ComponentType<P> {
   return Component;
+}
+
+/** 모달 닫기 — 네이티브는 시트를 내림 (웹은 ModalFrame.web: 뒤로 갈 곳이 없으면 홈으로) */
+export function closeModal() {
+  router.back();
 }

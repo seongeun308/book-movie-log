@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  roundPeriod,
   defaultDateChoice,
   editionLine,
   formatDotDate,
@@ -100,5 +101,30 @@ describe('formatters', () => {
     expect(resolveDate('today', '2026-01-01', '2026-02-02')).toBe('2026-02-02');
     expect(resolveDate('pick', '2026-01-01', '2026-02-02')).toBe('2026-01-01');
     expect(resolveDate('none', '2026-01-01', '2026-02-02')).toBeNull();
+  });
+});
+
+describe('roundPeriod', () => {
+  const r = (over: Partial<Parameters<typeof roundPeriod>[0]>) => ({
+    status: 'done' as const,
+    plannedDate: null,
+    startedDate: null,
+    finishedDate: null,
+    ...over,
+  });
+  it('시작~완료, 같은 해면 뒤 연도 생략', () => {
+    expect(roundPeriod(r({ startedDate: '2026-03-01', finishedDate: '2026-03-10' }))).toBe(
+      '2026.03.01 ~ 03.10',
+    );
+    expect(roundPeriod(r({ startedDate: '2025-12-30', finishedDate: '2026-01-02' }))).toBe(
+      '2025.12.30 ~ 2026.01.02',
+    );
+  });
+  it('진행 중 · 날짜 하나 · 없음', () => {
+    expect(roundPeriod(r({ status: 'in_progress', startedDate: '2026-03-01' }))).toBe(
+      '2026.03.01 ~',
+    );
+    expect(roundPeriod(r({ finishedDate: '2026-03-10' }))).toBe('2026.03.10');
+    expect(roundPeriod(r({ status: 'planned' }))).toBeNull();
   });
 });

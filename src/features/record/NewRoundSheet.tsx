@@ -1,11 +1,10 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/Button';
-import { Segmented } from '@/components/Segmented';
 import { Text } from '@/components/Text';
-import { editionShortLabel, formatDotDate, resolveDate, type DateChoice } from '@/domain/detail';
+import { formatDotDate, resolveDate, type DateChoice } from '@/domain/detail';
 import { formatRating } from '@/domain/rating';
 import {
   currentStatusDate,
@@ -25,6 +24,7 @@ import { useTheme } from '@/theme/ThemeProvider';
 import { radius, spacing } from '@/theme/tokens';
 
 import { DateSection } from './DateSection';
+import { EditionPicker, type EditionMode } from './EditionPicker';
 import { StatusOptions } from './StatusOptions';
 import { SheetBody } from './StatusSheet';
 
@@ -53,7 +53,7 @@ function NewRoundForm({ detail }: { detail: WorkDetail }) {
   const [status, setStatus] = useState<RecordStatus>(NEW_ROUND_DEFAULT_STATUS);
   const [choice, setChoice] = useState<DateChoice>(defaultDate);
   const [picked, setPicked] = useState<IsoDate>(today);
-  const [editionMode, setEditionMode] = useState<'same' | 'other'>('same');
+  const [editionMode, setEditionMode] = useState<EditionMode>('same');
   const otherEditions = editions.filter((e) => e.id !== lastEditionId);
   const [otherId, setOtherId] = useState<string | null>(otherEditions[0]?.id ?? null);
   const create = useCreateRecord();
@@ -94,52 +94,13 @@ function NewRoundForm({ detail }: { detail: WorkDetail }) {
       </View>
 
       {type === 'book' ? (
-        <View style={styles.section}>
-          <Text variant="bodyMedium">판본</Text>
-          <Segmented<'same' | 'other'>
-            options={[
-              { value: 'same', label: '지난번과 같은 판본' },
-              { value: 'other', label: '다른 판본' },
-            ]}
-            value={editionMode}
-            onChange={setEditionMode}
-          />
-          {editionMode === 'other' ? (
-            otherEditions.length ? (
-              <View accessibilityRole="radiogroup" style={styles.editions}>
-                {otherEditions.map((e) => {
-                  const selected = e.id === otherId;
-                  return (
-                    <Pressable
-                      key={e.id}
-                      accessibilityRole="radio"
-                      accessibilityState={{ selected }}
-                      onPress={() => setOtherId(e.id)}
-                      style={[
-                        styles.edition,
-                        {
-                          borderColor: selected ? colors.text : colors.border,
-                          backgroundColor: colors.card,
-                        },
-                      ]}>
-                      <Text variant="bodyMedium">{editionShortLabel(e)}</Text>
-                      {e.isbn13 ? (
-                        <Text variant="small" color="textSecondary">
-                          ISBN {e.isbn13}
-                        </Text>
-                      ) : null}
-                    </Pressable>
-                  );
-                })}
-              </View>
-            ) : (
-              <Text variant="caption" color="textSecondary">
-                저장된 다른 판본이 없어요. 검색에서 그 판본을 찾아 &quot;다른 판본으로 다시
-                읽기&quot;를 골라 주세요.
-              </Text>
-            )
-          ) : null}
-        </View>
+        <EditionPicker
+          mode={editionMode}
+          onMode={setEditionMode}
+          others={otherEditions}
+          otherId={otherId}
+          onOther={setOtherId}
+        />
       ) : null}
 
       <StatusOptions
@@ -169,13 +130,5 @@ function NewRoundForm({ detail }: { detail: WorkDetail }) {
 }
 
 const styles = StyleSheet.create({
-  section: { gap: spacing.md },
   summary: { padding: spacing.md, borderRadius: radius.card, gap: spacing.xs },
-  editions: { gap: spacing.sm },
-  edition: {
-    padding: spacing.md,
-    borderRadius: radius.button,
-    borderWidth: 1,
-    gap: spacing.xxs,
-  },
 });

@@ -76,3 +76,19 @@ export function defaultDateChoice(
 export function resolveDate(choice: DateChoice, picked: IsoDate, today: IsoDate): IsoDate | null {
   return choice === 'today' ? today : choice === 'pick' ? picked : null;
 }
+
+/**
+ * 회차 기간 한 줄 (W3 회차 카드 · W12 지난 회차 목록).
+ * 시작~완료 → "2026.03.01 ~ 03.10"(같은 해면 뒤쪽 연도 생략), 진행 중 → "2026.03.01 ~",
+ * 그 밖에는 현재 상태 날짜 하나, 날짜가 하나도 없으면 null.
+ */
+export function roundPeriod(record: RecordDates & { status: RecordStatus }): string | null {
+  const { startedDate: s, finishedDate: f } = record;
+  if (record.status === 'done' && s && f && s <= f) {
+    const end = s.slice(0, 4) === f.slice(0, 4) ? formatDotDate(f).slice(5) : formatDotDate(f);
+    return `${formatDotDate(s)} ~ ${end}`;
+  }
+  if (record.status === 'in_progress' && s) return `${formatDotDate(s)} ~`;
+  const current = record[DATE_FIELD[record.status]];
+  return current ? formatDotDate(current) : null;
+}

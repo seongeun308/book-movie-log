@@ -1,10 +1,11 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 
-import { DATE_FIELD } from '@/domain/status';
+import { DATE_FIELD, type RecordPatch } from '@/domain/status';
 import {
   changeRecordStatus,
   deleteRecord,
   setRecordRating,
+  updateRecord,
   type ChangeStatusInput,
 } from '@/repositories/records';
 import { fetchWorkDetail, type RoundRecord, type WorkDetail } from '@/repositories/workDetail';
@@ -70,6 +71,17 @@ export function useChangeStatus(workId: string) {
         status: input.status,
         [DATE_FIELD[input.status]]: input.date,
       })),
+    onError: (_e, _input, prev) => rollback(workId, prev),
+    onSettled: () => invalidateRecordViews(workId),
+  });
+}
+
+/** W11 웹 상태 모달 — 상태·날짜·평점 한 번에 (낙관적 갱신) */
+export function useEditRecord(workId: string) {
+  return useMutation({
+    mutationFn: ({ recordId, patch }: { recordId: string; patch: RecordPatch }) =>
+      updateRecord(recordId, patch),
+    onMutate: ({ recordId, patch }) => patchRound(workId, recordId, (r) => ({ ...r, ...patch })),
     onError: (_e, _input, prev) => rollback(workId, prev),
     onSettled: () => invalidateRecordViews(workId),
   });

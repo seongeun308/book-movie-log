@@ -173,7 +173,12 @@ async function attachRecords(req: Request, items: SearchItem[]): Promise<SearchI
       ? db.from('editions').select('id, work_id, isbn13').in('isbn13', isbns)
       : Promise.resolve({ data: [] }),
     groupKeys.length
-      ? db.from('works').select('id, normalized_key').eq('type', 'book').in('normalized_key', groupKeys)
+      ? db
+          .from('works')
+          .select('id, normalized_key')
+          .eq('type', 'book')
+          .is('created_by', null) // 직접 등록 작품에는 판본을 붙일 수 없음 (canAttachEdition)
+          .in('normalized_key', groupKeys)
       : Promise.resolve({ data: [] }),
     movieIds('tmdb').length
       ? db.from('works').select('id, source_id').eq('source', 'tmdb').in('source_id', movieIds('tmdb'))

@@ -1,5 +1,4 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -15,35 +14,18 @@ import { Button } from '@/components/Button';
 import { RatingStars } from '@/components/RatingStars';
 import { Text } from '@/components/Text';
 import { formatRating } from '@/domain/rating';
-import {
-  charCount,
-  ONE_LINER_MAX,
-  ratingNote,
-  reviewDraftError,
-  sameDraft,
-  toggleBold,
-  type ReviewDraft,
-  type ReviewItem,
-} from '@/domain/review';
-import { canWriteReview, statusLabel } from '@/domain/status';
-import { showSaveError } from '@/lib/saveError';
+import { ONE_LINER_MAX, ratingNote, type ReviewItem } from '@/domain/review';
+import { statusLabel } from '@/domain/status';
+import { useIsWideWeb } from '@/lib/responsive';
 import { useWorkDetail, type RoundRecord, type WorkInfo } from '@/queries/records';
-import {
-  clearReviewDraft,
-  loadReviewDraft,
-  reviewDraftKey,
-  saveReviewDraft,
-  useDeleteReview,
-  useSaveReview,
-  useWorkReviews,
-} from '@/queries/reviews';
+import { useWorkReviews } from '@/queries/reviews';
 import { useTheme } from '@/theme/ThemeProvider';
 import { fonts, hitSize, radius, spacing } from '@/theme/tokens';
-import { Alert } from '@/lib/alert';
+
+import { ReviewEditorWeb } from './ReviewEditorWeb';
+import { useReviewEditor } from './useReviewEditor';
 
 export type ReviewEditorParams = { recordId: string; workId: string; reviewId?: string };
-
-const AUTOSAVE_MS = 500;
 
 /**
  * 06 리뷰 작성 — 회차 평점(기존 값 채움, 바꾸면 회차 평점이 바뀜), 한 줄 100자, 감상평(줄바꿈·굵게), 스포일러.
@@ -52,6 +34,7 @@ const AUTOSAVE_MS = 500;
 export function ReviewEditorScreen() {
   const { recordId, workId, reviewId } = useLocalSearchParams<ReviewEditorParams>();
   const { colors } = useTheme();
+  const wide = useIsWideWeb();
   const detail = useWorkDetail(workId);
   const reviews = useWorkReviews(workId);
 
@@ -78,6 +61,18 @@ export function ReviewEditorScreen() {
   const others = (reviews.data ?? []).filter(
     (r) => r.recordId === record.id && r.id !== reviewId && !r.hidden,
   );
+  if (wide) {
+    // W13 — 회차를 바꾸면 그 회차의 초안으로 새로 시작
+    return (
+      <ReviewEditorWeb
+        key={`${record.id}:${reviewId ?? ''}`}
+        detail={detail.data}
+        record={record}
+        review={review}
+        hasOtherReviews={others.length > 0}
+      />
+    );
+  }
   return (
     <Editor
       work={detail.data.work}
@@ -100,147 +95,33 @@ function Editor({
   hasOtherReviews: boolean;
 }) {
   const { colors } = useTheme();
-  const [initial] = useState<ReviewDraft>(() => ({
-    rating: record.rating,
-    oneLiner: review?.oneLiner ?? '',
-    body: review?.body ?? '',
-    hasSpoiler: review?.hasSpoiler ?? false,
-  }));
-  const [draft, setDraft] = useState<ReviewDraft>(initial);
-  const [restored, setRestored] = useState(false);
-  const [loaded, setLoaded] = useState(false);
-  const draftKey = reviewDraftKey(record.id, review?.id);
-  const save = useSaveReview(work.id);
-  const remove = useDeleteReview(work.id);
-
-  const selection = useRef({ start: 0, end: 0 });
-  const [forcedSelection, setForcedSelection] = useState<{ start: number; end: number }>();
-
-  const isNew = !review;
-  const allowed = !isNew || canWriteReview(record.status);
-  const dirty = !sameDraft(draft, initial);
-  const count = charCount(draft.oneLiner);
-  const over = count > ONE_LINER_MAX;
-
-  // 임시 저장 불러오기 (처음 한 번)
-  useEffect(() => {
-    let alive = true;
-    loadReviewDraft(draftKey).then((saved) => {
-      if (!alive) return;
-      if (saved && !sameDraft(saved, initial)) {
-        setDraft(saved);
-        setRestored(true);
-      }
-      setLoaded(true);
-    });
-    return () => {
-      alive = false;
-    };
-  }, [draftKey, initial]);
-
-  // 고칠 때마다 임시 저장 (처음 값과 같아지면 지움)
-  useEffect(() => {
-    if (!loaded) return;
-    const t = setTimeout(() => {
-      if (sameDraft(draft, initial)) void clearReviewDraft(draftKey);
-      else void saveReviewDraft(draftKey, draft);
-    }, AUTOSAVE_MS);
-    return () => clearTimeout(t);
-  }, [draft, initial, draftKey, loaded]);
-
-  const update = (patch: Partial<ReviewDraft>) => setDraft((d) => ({ ...d, ...patch }));
-
-  const submit = (): void => {
-    const error = reviewDraftError(draft);
-    if (error) {
-      Alert.alert('저장할 수 없어요', error);
-      return;
-    }
-    save.mutate(
-      {
-        recordId: record.id,
-        reviewId: review?.id,
-        draft,
-        ratingChanged: draft.rating !== record.rating,
-      },
-      {
-        onSuccess: async () => {
-          await clearReviewDraft(draftKey);
-          router.back();
-        },
-        onError: (e) => {
-          // 작성 중 내용은 자동 임시 저장되지만, 실패 직후의 마지막 입력까지 바로 남김
-          void saveReviewDraft(draftKey, draft);
-          showSaveError(e, { retry: submit, note: '작성한 내용은 기기에 임시 저장돼 있어요.' });
-        },
-      },
-    );
-  };
-
-  const cancel = () => {
-    if (!dirty) {
-      void clearReviewDraft(draftKey);
-      router.back();
-      return;
-    }
-    Alert.alert('작성 중인 리뷰가 있어요', '임시 저장해 두면 다음에 이어서 쓸 수 있어요.', [
-      { text: '계속 쓰기', style: 'cancel' },
-      {
-        text: '버리기',
-        style: 'destructive',
-        onPress: async () => {
-          await clearReviewDraft(draftKey);
-          router.back();
-        },
-      },
-      {
-        text: '임시 저장하고 닫기',
-        onPress: async () => {
-          await saveReviewDraft(draftKey, draft);
-          router.back();
-        },
-      },
-    ]);
-  };
-
-  const confirmDelete = () => {
-    if (!review) return;
-    Alert.alert('이 리뷰를 삭제할까요?', '회차 평점은 그대로 남아요.', [
-      { text: '취소', style: 'cancel' },
-      {
-        text: '삭제',
-        style: 'destructive',
-        onPress: () =>
-          remove.mutate(review.id, {
-            onSuccess: async () => {
-              await clearReviewDraft(draftKey);
-              router.back();
-            },
-            onError: (e) => Alert.alert('삭제하지 못했어요', e.message),
-          }),
-      },
-    ]);
-  };
-
-  const discardRestored = () => {
-    setDraft(initial);
-    setRestored(false);
-    void clearReviewDraft(draftKey);
-  };
-
-  const bold = () => {
-    const { start, end } = selection.current;
-    const next = toggleBold(draft.body, start, end);
-    update({ body: next.text });
-    setForcedSelection({ start: next.start, end: next.end });
-    selection.current = { start: next.start, end: next.end };
-  };
+  const {
+    draft,
+    update,
+    restored,
+    discardRestored,
+    isNew,
+    allowed,
+    dirty,
+    count,
+    over,
+    save,
+    remove,
+    submit,
+    cancel,
+    confirmDelete,
+    bold,
+    forcedSelection,
+    onBodySelectionChange,
+  } = useReviewEditor({ work, record, review, onClose: () => router.back() });
 
   return (
     <>
       <Stack.Screen
         options={{
           title: isNew ? '리뷰 쓰기' : '리뷰 고치기',
+          // 웹에서 넓게(W13, 헤더 숨김) 열었다 좁힌 경우에도 헤더가 돌아오게
+          headerShown: true,
           // 쓰던 내용이 있으면 끌어내려 닫지 않게 — 취소 버튼으로 임시 저장·버리기를 고름
           gestureEnabled: !dirty,
           headerLeft: () => (
@@ -389,10 +270,7 @@ function Editor({
             accessibilityLabel="감상평"
             value={draft.body}
             onChangeText={(body) => update({ body })}
-            onSelectionChange={(e) => {
-              selection.current = e.nativeEvent.selection;
-              if (forcedSelection) setForcedSelection(undefined);
-            }}
+            onSelectionChange={(e) => onBodySelectionChange(e.nativeEvent.selection)}
             selection={forcedSelection}
             placeholder="자유롭게 적어 보세요. 글자를 고르고 B 를 누르면 굵게 표시돼요."
             placeholderTextColor={colors.textDisabled}

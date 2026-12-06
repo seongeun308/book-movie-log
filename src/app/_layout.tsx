@@ -168,14 +168,21 @@ function Navigation() {
                   options={{ headerShown: true, headerBackButtonDisplayMode: 'minimal' }}
                 />
               ))}
-              {/* 06 리뷰 작성 · 13 문장 카드 — 취소/저장 헤더가 있는 모달 */}
-              {['review/[recordId]', 'quote/new'].map((name) => (
-                <Stack.Screen
-                  key={name}
-                  name={name}
-                  options={{ presentation: 'modal', headerShown: true, headerTransparent: false }}
-                />
-              ))}
+              {/* 06 리뷰 작성 — 취소/저장 헤더가 있는 모달. 웹 W13 은 화면 폭 전체 페이지(상단·하단 바를 화면이 그림) */}
+              <Stack.Screen
+                name="review/[recordId]"
+                options={{
+                  presentation: 'modal',
+                  headerShown: true,
+                  headerTransparent: false,
+                  ...(isWeb && WEB_FULL),
+                }}
+              />
+              {/* 13 문장 카드 — 취소/저장 헤더가 있는 모달 */}
+              <Stack.Screen
+                name="quote/new"
+                options={{ presentation: 'modal', headerShown: true, headerTransparent: false }}
+              />
               <Stack.Screen
                 name="sheets/new-round"
                 options={sheet({

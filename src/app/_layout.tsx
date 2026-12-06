@@ -168,8 +168,10 @@ function Navigation() {
                   options={{
                     headerShown: true,
                     headerBackButtonDisplayMode: 'minimal',
-                    // 웹 W14 · W15: 화면이 PageContainer 로 폭을 정하고 스크롤 막대는 창 가장자리에
-                    ...(isWeb && (name === 'reviews' || name === 'quotes') && WEB_FULL),
+                    // 웹 W14 · W15 · W8: 화면이 PageContainer 로 폭을 정하고 스크롤 막대는 창 가장자리에
+                    ...(isWeb &&
+                      (name === 'reviews' || name === 'quotes' || name === 'settings/index') &&
+                      WEB_FULL),
                   }}
                 />
               ))}

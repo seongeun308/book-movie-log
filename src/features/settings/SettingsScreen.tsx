@@ -4,41 +4,18 @@ import { ScrollView, StyleSheet, Switch } from 'react-native';
 
 import { Segmented } from '@/components/Segmented';
 import { Text } from '@/components/Text';
-import type { AppSettings, DefaultDate } from '@/domain/settings';
-import { showSaveError } from '@/lib/saveError';
-import { useSession, useSignOut } from '@/queries/auth';
-import { useSettings, useUpdateSettings } from '@/queries/settings';
+import type { DefaultDate } from '@/domain/settings';
 import { useTheme, type ThemePreference } from '@/theme/ThemeProvider';
 import { spacing } from '@/theme/tokens';
 
 import { accountLabel } from './accountLabel';
 import { SettingsBlock, SettingsRow, SettingsSection } from './SettingsRows';
-import { Alert } from '@/lib/alert';
+import { useSettingsModel } from './useSettingsModel';
 
 /** 18 설정 — 아직 없는 기능(Phase 2)은 "준비 중"으로 자리만 */
 export function SettingsScreen() {
   const { colors, preference, setPreference } = useTheme();
-  const settings = useSettings();
-  const update = useUpdateSettings();
-  const { session } = useSession();
-  const signOut = useSignOut();
-
-  const change = (patch: Partial<AppSettings>) =>
-    update.mutate(patch, { onError: (e) => showSaveError(e, { retry: () => change(patch) }) });
-
-  const confirmSignOut = () => {
-    Alert.alert('로그아웃할까요?', undefined, [
-      { text: '취소', style: 'cancel' },
-      {
-        text: '로그아웃',
-        style: 'destructive',
-        onPress: () =>
-          signOut.mutate(undefined, {
-            onError: (e) => Alert.alert('로그아웃하지 못했어요', e.message),
-          }),
-      },
-    ]);
-  };
+  const { settings, session, change, confirmSignOut } = useSettingsModel();
 
   return (
     <ScrollView

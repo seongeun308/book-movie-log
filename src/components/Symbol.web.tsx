@@ -46,6 +46,8 @@ const WEB_NAMES: Record<string, WebSymbol> = {
   target: 'track_changes',
   'text.quote': 'format_quote',
   xmark: 'close',
+  'xmark.circle.fill': 'cancel',
+  'eye.slash': 'visibility_off',
 };
 
 export function SymbolView({ name, ...props }: SymbolViewProps) {

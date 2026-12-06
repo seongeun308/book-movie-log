@@ -11,7 +11,7 @@ import { Text } from '@/components/Text';
 import { groupByWork, shuffle } from '@/domain/quote';
 import { matchesQuery } from '@/domain/review';
 import type { SearchScope } from '@/domain/search';
-import { SCOPE_OPTIONS } from '@/features/review/ReviewsFeedScreen';
+import { SCOPE_OPTIONS } from '@/features/review/scopeOptions';
 import { useAllQuotes, type QuoteFeedItem } from '@/queries/reviews';
 import { useTheme } from '@/theme/ThemeProvider';
 import { hitSize, spacing } from '@/theme/tokens';

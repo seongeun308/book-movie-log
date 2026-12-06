@@ -1,5 +1,4 @@
 import { FlashList } from '@shopify/flash-list';
-import { SymbolView } from 'expo-symbols';
 import { useCallback, useMemo, useRef, useState, type ReactElement } from 'react';
 import {
   ActivityIndicator,
@@ -16,6 +15,7 @@ import { Button } from '@/components/Button';
 import { Chip } from '@/components/Chip';
 import { MenuButton } from '@/components/MenuButton';
 import { Segmented } from '@/components/Segmented';
+import { SymbolView } from '@/components/Symbol';
 import { Text } from '@/components/Text';
 import { genreName } from '@/domain/genre';
 import type { SearchScope } from '@/domain/search';

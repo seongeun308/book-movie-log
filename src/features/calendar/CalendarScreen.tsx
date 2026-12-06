@@ -1,4 +1,3 @@
-import { SymbolView } from 'expo-symbols';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import {
@@ -11,6 +10,7 @@ import {
 import { Button } from '@/components/Button';
 import { Chip } from '@/components/Chip';
 import { Segmented } from '@/components/Segmented';
+import { SymbolView } from '@/components/Symbol';
 import { Text } from '@/components/Text';
 import {
   calendarEntries,

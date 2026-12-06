@@ -1,10 +1,10 @@
 import { Link, router } from 'expo-router';
-import { SymbolView } from 'expo-symbols';
 import { useMemo } from 'react';
-import { Alert, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { Screen } from '@/components/Screen';
+import { SymbolView } from '@/components/Symbol';
 import { Text } from '@/components/Text';
 import { toIsoDate } from '@/domain/date';
 import { normalizeNickname, sinceLabel, summarizeMy } from '@/domain/my';
@@ -14,6 +14,7 @@ import { useProfile, useUpdateNickname } from '@/queries/profile';
 import { useWorkList } from '@/queries/workList';
 import { useTheme } from '@/theme/ThemeProvider';
 import { hitSize, radius, spacing } from '@/theme/tokens';
+import { Alert } from '@/lib/alert';
 
 const toLocalDate = (iso: string) => toIsoDate(new Date(iso));
 
@@ -113,7 +114,8 @@ function EditNicknameButton({ current }: { current: string | null }) {
     update.mutate(value, { onError: (e) => showSaveError(e, { retry: () => save(value) }) });
 
   const edit = () => {
-    if (Platform.OS !== 'ios') {
+    // Alert.prompt 는 iOS 와 웹(lib/alert.web)만 지원
+    if (Platform.OS === 'android') {
       Alert.alert('프로필 수정', '준비 중이에요.');
       return;
     }

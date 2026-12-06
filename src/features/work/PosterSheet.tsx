@@ -1,9 +1,9 @@
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
-import { SymbolView } from 'expo-symbols';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/Button';
+import { SymbolView } from '@/components/Symbol';
 import { Text } from '@/components/Text';
 import { findOverride, POSTER_LANGUAGE_LABEL, tmdbPosterUrl } from '@/domain/cover';
 import { showSaveError } from '@/lib/saveError';

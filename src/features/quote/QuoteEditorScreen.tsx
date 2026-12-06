@@ -1,9 +1,7 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { SymbolView } from 'expo-symbols';
 import { useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -15,6 +13,7 @@ import {
 import { Button } from '@/components/Button';
 import { MenuButton } from '@/components/MenuButton';
 import { QuoteCard } from '@/components/QuoteCard';
+import { SymbolView } from '@/components/Symbol';
 import { Text } from '@/components/Text';
 import {
   EMPTY_QUOTE_DRAFT,
@@ -32,6 +31,7 @@ import { useDeleteQuote, useSaveQuote, useWorkQuotes } from '@/queries/reviews';
 import { quoteThemeColors } from '@/theme/quoteThemes';
 import { useTheme } from '@/theme/ThemeProvider';
 import { fonts, hitSize, radius, spacing } from '@/theme/tokens';
+import { Alert } from '@/lib/alert';
 
 export type QuoteEditorParams = { workId: string; recordId?: string; quoteId?: string };
 

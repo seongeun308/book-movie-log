@@ -1,10 +1,10 @@
-import { SymbolView } from 'expo-symbols';
 import { useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { Screen } from '@/components/Screen';
 import { Segmented } from '@/components/Segmented';
+import { SymbolView } from '@/components/Symbol';
 import { Text } from '@/components/Text';
 import { periodLabel, type TypeFilter } from '@/domain/calendar';
 import {

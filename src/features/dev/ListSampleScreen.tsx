@@ -1,12 +1,12 @@
 import { Stack } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Alert } from 'react-native';
 
 import type { RecordStatus } from '@/domain/types';
 import type { WorkListItem } from '@/domain/workList';
 import { WorkListView } from '@/features/list/WorkListView';
 
 import { makeSampleWorkList } from './sampleWorkList';
+import { Alert } from '@/lib/alert';
 
 /**
  * 개발용 — 08 리스트를 가짜 1,000건으로 띄워 스크롤·필터 체감 속도 확인 (bookmovielog://dev/list-sample).

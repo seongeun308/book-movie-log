@@ -1,8 +1,8 @@
-import { SymbolView } from 'expo-symbols';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
 import { Cover } from '@/components/Cover';
 import { StatusBadge } from '@/components/StatusBadge';
+import { SymbolView } from '@/components/Symbol';
 import { Text } from '@/components/Text';
 import type { SearchItem } from '@/domain/search';
 import { useTheme } from '@/theme/ThemeProvider';

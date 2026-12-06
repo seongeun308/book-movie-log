@@ -1,7 +1,7 @@
-import { SymbolView, type SFSymbol } from 'expo-symbols';
 import { Children, Fragment, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { SymbolView, type SFSymbol } from '@/components/Symbol';
 import { Text } from '@/components/Text';
 import { useTheme } from '@/theme/ThemeProvider';
 import { hitSize, radius, spacing } from '@/theme/tokens';

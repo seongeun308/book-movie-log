@@ -1,10 +1,10 @@
 import { router } from 'expo-router';
-import { SymbolView } from 'expo-symbols';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { RatingStars } from '@/components/RatingStars';
 import { StatusBadge } from '@/components/StatusBadge';
+import { SymbolView } from '@/components/Symbol';
 import { Text } from '@/components/Text';
 import { formatDotDate, statusTimeline } from '@/domain/detail';
 import { averageRating, formatRating } from '@/domain/rating';

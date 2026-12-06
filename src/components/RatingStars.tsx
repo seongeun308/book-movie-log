@@ -1,4 +1,3 @@
-import { SymbolView } from 'expo-symbols';
 import { useRef, useState } from 'react';
 import {
   Platform,
@@ -9,6 +8,7 @@ import {
   type LayoutChangeEvent,
 } from 'react-native';
 
+import { SymbolView } from '@/components/Symbol';
 import { ratingFromPosition, starFills } from '@/domain/rating';
 import { useTheme } from '@/theme/ThemeProvider';
 

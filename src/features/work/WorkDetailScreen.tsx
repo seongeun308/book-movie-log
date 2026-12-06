@@ -1,10 +1,10 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { SymbolView } from 'expo-symbols';
 import { useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { Cover } from '@/components/Cover';
+import { SymbolView } from '@/components/Symbol';
 import { Text } from '@/components/Text';
 import { coverTarget, findOverride, resolveCover } from '@/domain/cover';
 import { editionLine } from '@/domain/detail';
@@ -19,6 +19,7 @@ import { hitSize, radius, spacing } from '@/theme/tokens';
 import { pickCoverPhoto, showActions } from './coverActions';
 import { MyRecordCard } from './MyRecordCard';
 import { RoundQuotes, RoundReviews } from './RoundSections';
+import { Alert } from '@/lib/alert';
 
 /**
  * 04 작품 상세 — 상단 메타 + 내 기록(회차 선택·상태·날짜·평점) + 회차별 리뷰·문장 카드.

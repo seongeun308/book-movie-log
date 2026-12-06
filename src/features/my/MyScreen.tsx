@@ -1,20 +1,20 @@
 import { Link, router } from 'expo-router';
 import { useMemo } from 'react';
-import { Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { Screen } from '@/components/Screen';
 import { SymbolView } from '@/components/Symbol';
 import { Text } from '@/components/Text';
 import { toIsoDate } from '@/domain/date';
-import { normalizeNickname, sinceLabel, summarizeMy } from '@/domain/my';
+import { sinceLabel, summarizeMy } from '@/domain/my';
 import { SettingsRow, SettingsSection } from '@/features/settings/SettingsRows';
-import { showSaveError } from '@/lib/saveError';
-import { useProfile, useUpdateNickname } from '@/queries/profile';
+import { useProfile } from '@/queries/profile';
 import { useWorkList } from '@/queries/workList';
 import { useTheme } from '@/theme/ThemeProvider';
 import { hitSize, radius, spacing } from '@/theme/tokens';
-import { Alert } from '@/lib/alert';
+
+import { EditNicknameButton } from './EditNicknameButton';
 
 const toLocalDate = (iso: string) => toIsoDate(new Date(iso));
 
@@ -107,48 +107,6 @@ export function MyScreen() {
   );
 }
 
-/** 프로필 수정 = 닉네임 (iOS 입력 알림). Android·웹은 Phase 2 */
-function EditNicknameButton({ current }: { current: string | null }) {
-  const update = useUpdateNickname();
-  const save = (value: string | null) =>
-    update.mutate(value, { onError: (e) => showSaveError(e, { retry: () => save(value) }) });
-
-  const edit = () => {
-    // Alert.prompt 는 iOS 와 웹(lib/alert.web)만 지원
-    if (Platform.OS === 'android') {
-      Alert.alert('프로필 수정', '준비 중이에요.');
-      return;
-    }
-    Alert.prompt(
-      '닉네임',
-      '비워 두면 닉네임 없이 보여요.',
-      [
-        { text: '취소', style: 'cancel' },
-        {
-          text: '저장',
-          onPress: (text?: string) => {
-            const result = normalizeNickname(text ?? '');
-            if (!result.ok) Alert.alert('저장할 수 없어요', result.error);
-            else if (result.value !== current) save(result.value);
-          },
-        },
-      ],
-      'plain-text',
-      current ?? '',
-    );
-  };
-
-  return (
-    <Button
-      label="프로필 수정"
-      variant="secondary"
-      loading={update.isPending}
-      onPress={edit}
-      style={styles.edit}
-    />
-  );
-}
-
 function Count({
   label,
   value,
@@ -199,7 +157,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   flex: { flex: 1 },
-  edit: { paddingHorizontal: spacing.md },
   counts: { flexDirection: 'row' },
   count: { flex: 1, alignItems: 'center', gap: spacing.xxs, minHeight: hitSize },
 });

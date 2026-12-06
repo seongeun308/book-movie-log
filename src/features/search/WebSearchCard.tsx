@@ -7,7 +7,13 @@ import { Cover } from '@/components/Cover';
 import { SymbolView } from '@/components/Symbol';
 import { Text } from '@/components/Text';
 import { formatRating } from '@/domain/rating';
-import { representative, type SearchGroup, type SearchItem } from '@/domain/search';
+import {
+  extentLabel,
+  representative,
+  type SearchExtent,
+  type SearchGroup,
+  type SearchItem,
+} from '@/domain/search';
 import { REWATCH_LABEL, statusLabel } from '@/domain/status';
 import type { RecordStatus } from '@/domain/types';
 import type { WebPressState } from '@/lib/responsive';
@@ -18,6 +24,8 @@ import { radius, spacing } from '@/theme/tokens';
 type Props = {
   group: SearchGroup;
   summary: RecordedSummary | undefined;
+  /** 쪽수·러닝타임 (판본 키 → 값) — 늦게 오거나 없을 수 있음 */
+  extents: Record<string, SearchExtent> | undefined;
   onStart: (item: SearchItem, status: RecordStatus) => void;
   busyId: string | null;
   disabled: boolean;
@@ -44,10 +52,10 @@ function editionName(i: SearchItem) {
 }
 
 /**
- * W10 검색 결과 카드 — 표지 · 제목 · 저자/감독 · 출판사 · 연도, 판본 묶음(칩으로 고르기),
+ * W10 검색 결과 카드 — 표지 · 제목 · 저자/감독 · 출판사 · 연도 · 쪽수/러닝타임, 판본 묶음(칩으로 고르기),
  * 카드에서 바로 상태 버튼 → W11. 이미 기록한 작품은 "이미 기록했어요 · N회 · ★" + 기록 보기 / 다시 읽기.
  */
-export function WebSearchCard({ group, summary, onStart, busyId, disabled }: Props) {
+export function WebSearchCard({ group, summary, extents, onStart, busyId, disabled }: Props) {
   const { colors } = useTheme();
   const main = representative(group);
   const [activeKey, setActiveKey] = useState(main.key);
@@ -66,7 +74,11 @@ export function WebSearchCard({ group, summary, onStart, busyId, disabled }: Pro
         ]
           .filter(Boolean)
           .join(' · ') || null;
-  const facts = [type === 'book' ? item.publisher : item.originalTitle, year].filter(Boolean);
+  const facts = [
+    type === 'book' ? item.publisher : item.originalTitle,
+    year,
+    extentLabel(type, extents?.[item.key]),
+  ].filter(Boolean);
   const recorded = item.recorded;
   const busy = busyId === item.sourceId;
 

@@ -2,7 +2,7 @@ import type { BookFormatId } from '@/domain/bookSize';
 import { BOOK_FORMATS, estimateThicknessMm } from '@/domain/bookSize';
 import { workGroupKey } from '@/domain/edition';
 import type { CommonGenre } from '@/domain/genre';
-import type { SearchResponse, SearchScope } from '@/domain/search';
+import type { ExtentRequest, SearchExtent, SearchResponse, SearchScope } from '@/domain/search';
 import type { WorkType } from '@/domain/types';
 import { newId } from '@/lib/id';
 import { getSupabase } from '@/lib/supabase';
@@ -16,6 +16,18 @@ export async function searchWorks(query: string, scope: SearchScope): Promise<Se
   });
   if (error) throw await toApiError(error);
   return data ?? { items: [], failedSources: [] };
+}
+
+/** W10 카드의 쪽수 · 러닝타임 — search-extents Edge Function (키 → 값) */
+export async function fetchSearchExtents(
+  items: ExtentRequest[],
+): Promise<Record<string, SearchExtent>> {
+  if (!items.length) return {};
+  const { data, error } = await getSupabase().functions.invoke<{
+    extents: Record<string, SearchExtent>;
+  }>('search-extents', { body: { items } });
+  if (error) throw await toApiError(error);
+  return data?.extents ?? {};
 }
 
 export type ImportInput =

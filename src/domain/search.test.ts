@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-import { groupSearchItems, representative, type SearchItem } from './search';
+import {
+  extentLabel,
+  extentRequests,
+  groupSearchItems,
+  MAX_EXTENT_ITEMS,
+  representative,
+  type SearchItem,
+} from './search';
 
 function book(isbn: string, groupKey: string, editionLabel: string | null = null): SearchItem {
   return {
@@ -52,5 +59,24 @@ describe('검색 결과 묶기', () => {
     };
     const [g] = groupSearchItems([book('3', 'a'), recorded]);
     expect(representative(g).sourceId).toBe('1');
+  });
+});
+
+describe('쪽수 · 러닝타임 (W10)', () => {
+  it('물을 항목은 키 중복 없이, 최대 개수까지', () => {
+    const items = [book('1', 'a'), book('1', 'a'), movie('9')];
+    expect(extentRequests(items)).toEqual([
+      { key: 'book:1', type: 'book', source: 'kakao', sourceId: '1' },
+      { key: 'movie:tmdb:9', type: 'movie', source: 'tmdb', sourceId: '9' },
+    ]);
+    const many = Array.from({ length: MAX_EXTENT_ITEMS + 5 }, (_, i) => movie(String(i)));
+    expect(extentRequests(many)).toHaveLength(MAX_EXTENT_ITEMS);
+  });
+
+  it('책은 쪽, 영화는 분 — 값이 없으면 null', () => {
+    expect(extentLabel('book', { pageCount: 328, runtime: null })).toBe('328쪽');
+    expect(extentLabel('movie', { pageCount: null, runtime: 137 })).toBe('137분');
+    expect(extentLabel('movie', { pageCount: 328, runtime: null })).toBeNull();
+    expect(extentLabel('book', undefined)).toBeNull();
   });
 });

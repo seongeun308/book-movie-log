@@ -75,3 +75,36 @@ export function representative(group: SearchGroup): SearchItem {
   const { items } = group;
   return items.find((i) => i.recorded) ?? items.find((i) => !i.editionLabel) ?? items[0];
 }
+
+// ───────────────────────── 쪽수 · 러닝타임 (W10) ─────────────────────────
+
+/** 검색 API 에는 쪽수·러닝타임이 없어 카드가 뜬 뒤 search-extents 함수로 따로 받음 */
+export type SearchExtent = { pageCount: number | null; runtime: number | null };
+
+/** search-extents 한 번에 묻는 최대 개수 (한 검색 결과 페이지 분량) */
+export const MAX_EXTENT_ITEMS = 40;
+
+export type ExtentRequest = Pick<SearchItem, 'key' | 'type' | 'source' | 'sourceId'>;
+
+/** 물을 항목만 추림 — 키 중복 제거, 최대 개수까지 */
+export function extentRequests(items: readonly SearchItem[]): ExtentRequest[] {
+  const seen = new Set<string>();
+  const out: ExtentRequest[] = [];
+  for (const { key, type, source, sourceId } of items) {
+    if (seen.has(key) || !sourceId) continue;
+    seen.add(key);
+    out.push({ key, type, source, sourceId });
+    if (out.length >= MAX_EXTENT_ITEMS) break;
+  }
+  return out;
+}
+
+/** 카드 한 줄에 붙일 값 — 책 "328쪽", 영화 "137분" (04 상세와 같은 표기) */
+export function extentLabel(
+  type: SearchItem['type'],
+  extent: SearchExtent | undefined,
+): string | null {
+  if (!extent) return null;
+  if (type === 'book') return extent.pageCount ? `${extent.pageCount}쪽` : null;
+  return extent.runtime ? `${extent.runtime}분` : null;
+}

@@ -6,6 +6,8 @@ export const queryKeys = {
   settings: ['profile', 'settings'] as const,
   search: (scope: string, query: string) => ['search', scope, query] as const,
   searchAll: ['search'] as const,
+  /** W10 카드 쪽수·러닝타임 — 물은 키 목록 기준. 기록이 바뀌어도 그대로라 search 밖에 둠 */
+  searchExtents: (keys: string) => ['search-extents', keys] as const,
   works: {
     all: ['works'] as const,
     detail: (workId: string) => ['works', workId] as const,

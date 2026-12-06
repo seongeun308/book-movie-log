@@ -1,7 +1,7 @@
 import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
 
 import { coverTarget } from '@/domain/cover';
-import type { SearchScope } from '@/domain/search';
+import { extentRequests, type SearchItem, type SearchScope } from '@/domain/search';
 import type { IsoDate, RecordStatus } from '@/domain/types';
 import { compressForUpload } from '@/lib/image';
 import { setPhotoCover } from '@/repositories/covers';
@@ -9,6 +9,7 @@ import { createRecord, type CreateRecordInput } from '@/repositories/records';
 import {
   createManualWork,
   fetchRecordedSummaries,
+  fetchSearchExtents,
   importWork,
   searchWorks,
   type ImportInput,
@@ -32,6 +33,22 @@ export function useWorkSearch(query: string, scope: SearchScope) {
     retry: false,
     // 입력 중에는 이전 결과를 유지해 목록이 깜빡이지 않게
     placeholderData: keepPreviousData,
+  });
+}
+
+/**
+ * W10 — 검색 결과가 뜬 뒤 쪽수·러닝타임을 따로 받음. 실패해도 카드는 그대로(값만 빠짐).
+ * 결과(판본 포함)의 키 목록이 같으면 다시 묻지 않음.
+ */
+export function useSearchExtents(items: readonly SearchItem[] | undefined) {
+  const requests = extentRequests(items ?? []);
+  const keys = requests.map((r) => r.key).join(',');
+  return useQuery({
+    queryKey: queryKeys.searchExtents(keys),
+    queryFn: () => fetchSearchExtents(requests),
+    enabled: requests.length > 0,
+    staleTime: Infinity,
+    retry: false,
   });
 }
 

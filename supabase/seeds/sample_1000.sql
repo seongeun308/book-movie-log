@@ -3,7 +3,7 @@
 -- 넣기:  npm run db:sample   (= npx supabase db query -f supabase/seeds/sample_1000.sql, 로컬 대상)
 -- 빼기:  같은 파일을 다시 실행하면 지우고 새로 넣음 (샘플 사용자 · 'sample-' 작품만 건드림)
 --
--- 샘플 사용자 sample@local.test (00000000-0000-4000-8000-00000000a001) 의 작품 1,000개:
+-- 샘플 사용자 sample@local.test (00000000-0000-4000-8000-00000000a001, 비밀번호 sample-local-only) 의 작품 1,000개:
 -- 영화 500 · 책 500, 약 15%는 2회차, 3%는 3회차. 상태·날짜(2019~2026)·평점·장르·감독/작가·출판사가 섞여 있고,
 -- 완료 회차 30%에 리뷰, 작품 20%에 문장 카드. 리뷰·문장에는 검색해 볼 낱말("바다", "기억", "겨울" 등)이 들어감.
 
@@ -20,8 +20,27 @@ delete from public.editions where source_id like 'sample-%';
 delete from public.works where source_id like 'sample-%';
 delete from auth.users where id = '00000000-0000-4000-8000-00000000a001';
 
-insert into auth.users (id, email, aud, role)
-values ('00000000-0000-4000-8000-00000000a001', 'sample@local.test', 'authenticated', 'authenticated');
+-- 비밀번호는 로컬 웹 로그인 화면의 "샘플 계정으로 들어가기"(개발 모드 + 로컬 Supabase 일 때만) 용.
+-- src/repositories/auth.ts 의 DEV_SAMPLE_PASSWORD 와 같아야 함. 토큰 칸은 null 이면 GoTrue 가 못 읽어서 '' 로.
+insert into auth.users (
+  instance_id, id, email, aud, role, encrypted_password, email_confirmed_at,
+  confirmation_token, recovery_token, email_change_token_new, email_change,
+  raw_app_meta_data, raw_user_meta_data, created_at, updated_at
+)
+values (
+  '00000000-0000-0000-0000-000000000000', '00000000-0000-4000-8000-00000000a001',
+  'sample@local.test', 'authenticated', 'authenticated',
+  extensions.crypt('sample-local-only', extensions.gen_salt('bf')), now(),
+  '', '', '', '',
+  '{"provider":"email","providers":["email"]}', '{}', now(), now()
+);
+insert into auth.identities (id, user_id, provider_id, provider, identity_data, last_sign_in_at, created_at, updated_at)
+values (
+  '00000000-0000-4000-8000-00000000a001', '00000000-0000-4000-8000-00000000a001',
+  '00000000-0000-4000-8000-00000000a001', 'email',
+  '{"sub":"00000000-0000-4000-8000-00000000a001","email":"sample@local.test","email_verified":true}',
+  now(), now(), now()
+);
 
 -- ── 작품 1,000개
 create temp table sample_words (i int, word text) on commit drop;

@@ -14,6 +14,11 @@ const anonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
 
 export const isSupabaseConfigured = Boolean(url && anonKey);
 
+/** 로컬 Supabase(npx supabase start)에 붙어 있는지 — 개발용 샘플 로그인을 여기서만 보여 줌 */
+export const isLocalSupabase = Boolean(
+  url && /^https?:\/\/(127\.0\.0\.1|localhost)(:|\/|$)/.test(url),
+);
+
 let client: SupabaseClient | null = null;
 
 export function getSupabase(): SupabaseClient {

@@ -171,3 +171,56 @@ export function latestRound<T extends Pick<RecordState, 'round' | 'deletedAt'>>(
   }
   return best;
 }
+
+// ───────────────────────── W11 웹 상태 모달 (IMPLEMENTATION §1 #1) ─────────────────────────
+
+const FLOW: readonly RecordStatus[] = ['planned', 'in_progress', 'done'];
+
+/**
+ * "이전 상태 날짜 고치기"에 보여 줄 상태 — 고른 상태보다 앞 단계(예정 → 진행 중 → 완료)는 모두,
+ * 뒤 단계는 날짜가 남아 있는 것만 (완료 → 진행 중으로 되돌려도 완료일은 보존되므로 고칠 수 있게).
+ */
+export function editableOtherStatuses(record: RecordDates, target: RecordStatus): RecordStatus[] {
+  const at = FLOW.indexOf(target);
+  return FLOW.filter((s, i) => s !== target && (i < at || record[DATE_FIELD[s]] !== null));
+}
+
+/** 날짜 순서가 예정 ≤ 시작 ≤ 완료 가 아니면 false (빈 날짜는 건너뜀). 저장은 막지 않고 안내만 */
+export function datesInOrder(dates: RecordDates): boolean {
+  const seq = [dates.plannedDate, dates.startedDate, dates.finishedDate].filter(
+    (d): d is IsoDate => d !== null,
+  );
+  return seq.every((d, i) => i === 0 || seq[i - 1] <= d);
+}
+
+export type RecordEdit = {
+  status: RecordStatus;
+  /** 고른 상태의 날짜 (null = 날짜 없음) */
+  date: IsoDate | null;
+  /** 고친 다른 상태 날짜 — 넣은 것만 바뀜 */
+  otherDates?: Partial<Record<RecordStatus, IsoDate | null>>;
+  /** 회차 평점 — 완료일 때만 반영 (완료가 아니면 기존 평점 유지) */
+  rating?: number | null;
+};
+
+export type RecordPatch = RecordDates & { status: RecordStatus; rating?: number | null };
+
+/**
+ * W11 한 번에 저장할 값. 같은 회차 안의 수정이라 회차는 늘지 않음 (§2.3).
+ * 고른 상태의 날짜가 다른 상태 날짜 수정보다 우선.
+ */
+export function recordEditPatch(record: RecordDates, edit: RecordEdit): RecordPatch {
+  const dates: RecordDates = {
+    plannedDate: record.plannedDate,
+    startedDate: record.startedDate,
+    finishedDate: record.finishedDate,
+  };
+  for (const s of FLOW) {
+    const v = edit.otherDates?.[s];
+    if (s !== edit.status && v !== undefined) dates[DATE_FIELD[s]] = v;
+  }
+  dates[DATE_FIELD[edit.status]] = edit.date;
+  const patch: RecordPatch = { status: edit.status, ...dates };
+  if (edit.status === 'done' && edit.rating !== undefined) patch.rating = edit.rating;
+  return patch;
+}

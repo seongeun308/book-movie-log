@@ -36,7 +36,7 @@ export type StatusSheetParams = {
    */
   mode: 'create' | 'newRound' | 'change';
   recordId?: string;
-  /** change: 처음부터 고른 채로 열 상태 (08 리스트 밀기 → 상태 빠른 변경) */
+  /** 처음부터 고른 채로 열 상태 (change: 08 리스트 밀기 → 상태 빠른 변경 · create: W10 카드 버튼) */
   status?: RecordStatus;
 };
 
@@ -64,7 +64,9 @@ function NewRecordForm({ params }: { params: StatusSheetParams }) {
 
   const today = getToday();
   const { defaultDate } = useSettings();
-  const [status, setStatus] = useState<RecordStatus>(type === 'movie' ? 'done' : 'in_progress');
+  const [status, setStatus] = useState<RecordStatus>(() =>
+    initialNewStatus(type, statuses, params.status),
+  );
   const [choice, setChoice] = useState<DateChoice>(defaultDate);
   const [picked, setPicked] = useState<IsoDate>(today);
   const create = useCreateRecord();
@@ -112,6 +114,19 @@ function NewRecordForm({ params }: { params: StatusSheetParams }) {
       />
     </SheetBody>
   );
+}
+
+/**
+ * 새 기록의 처음 상태 — 영화 "봄" · 책 "읽는 중" (PLANNING §2.1).
+ * 웹 검색 카드(W10)에서 고른 상태로 열 때는 그 상태 (고를 수 있는 상태일 때만)
+ */
+export function initialNewStatus(
+  type: WorkType,
+  statuses: readonly RecordStatus[],
+  preset: RecordStatus | undefined,
+): RecordStatus {
+  if (preset && statuses.includes(preset)) return preset;
+  return type === 'movie' ? 'done' : 'in_progress';
 }
 
 function ChangeStatusForm({ params, record }: { params: StatusSheetParams; record: RoundRecord }) {

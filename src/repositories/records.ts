@@ -1,4 +1,4 @@
-import { DATE_FIELD, nextRoundNumber } from '@/domain/status';
+import { DATE_FIELD, nextRoundNumber, type RecordPatch } from '@/domain/status';
 import type { IsoDate, RecordDates, RecordStatus } from '@/domain/types';
 import { newId } from '@/lib/id';
 import { getSupabase } from '@/lib/supabase';
@@ -17,6 +17,8 @@ export type CreateRecordInput = {
   status: RecordStatus;
   /** 고른 상태의 날짜. null = 날짜 없음 */
   date: IsoDate | null;
+  /** 회차 평점 — 완료로 바로 기록할 때 (W11). 없으면 비움 */
+  rating?: number | null;
 };
 
 /**
@@ -43,6 +45,7 @@ export async function createRecord(
     round,
     status: input.status,
     [COLUMN[DATE_FIELD[input.status]]]: input.date,
+    ...(input.status === 'done' && input.rating != null ? { rating: input.rating } : {}),
   });
   if (error?.code === '23505' && retry) return createRecord(input, false);
   if (error) throw new ApiError('internal', '기록을 저장하지 못했어요.');
@@ -78,4 +81,20 @@ export async function deleteRecord(recordId: string): Promise<void> {
     .update({ deleted_at: new Date().toISOString() })
     .eq('id', recordId);
   if (error) throw new ApiError('internal', '기록을 삭제하지 못했어요.');
+}
+
+/**
+ * W11 웹 상태 모달 — 상태·세 날짜·(완료면) 평점을 한 번에 (domain/status recordEditPatch).
+ * 리뷰 숨김·복원은 DB 트리거가 함
+ */
+export async function updateRecord(recordId: string, patch: RecordPatch): Promise<void> {
+  const row: Record<string, unknown> = {
+    status: patch.status,
+    planned_date: patch.plannedDate,
+    started_date: patch.startedDate,
+    finished_date: patch.finishedDate,
+  };
+  if (patch.rating !== undefined) row.rating = patch.rating;
+  const { error } = await getSupabase().from('records').update(row).eq('id', recordId);
+  if (error) throw new ApiError('internal', '기록을 저장하지 못했어요.');
 }

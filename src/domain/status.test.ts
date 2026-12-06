@@ -5,6 +5,9 @@ import {
   canWriteReview,
   createFirstRecord,
   createRound,
+  datesInOrder,
+  editableOtherStatuses,
+  recordEditPatch,
   currentStatusDate,
   durationDays,
   latestRound,
@@ -171,5 +174,52 @@ describe('회차 (§2.3)', () => {
     ];
     expect(latestRound(rounds)?.round).toBe(1);
     expect(latestRound([])).toBeNull();
+  });
+});
+
+describe('W11 이전 상태 날짜 고치기', () => {
+  it('앞 단계는 모두, 뒤 단계는 날짜가 있을 때만', () => {
+    expect(editableOtherStatuses(base(), 'done')).toEqual(['planned', 'in_progress']);
+    expect(editableOtherStatuses(base(), 'planned')).toEqual([]);
+    expect(editableOtherStatuses(base({ finishedDate: '2026-03-10' }), 'in_progress')).toEqual([
+      'planned',
+      'done',
+    ]);
+  });
+
+  it('날짜 순서 확인 (빈 날짜는 건너뜀)', () => {
+    expect(datesInOrder(base({ startedDate: '2026-03-01', finishedDate: '2026-03-10' }))).toBe(
+      true,
+    );
+    expect(datesInOrder(base({ plannedDate: '2026-03-05', finishedDate: '2026-03-01' }))).toBe(
+      false,
+    );
+    expect(datesInOrder(base())).toBe(true);
+  });
+
+  it('고른 상태 날짜 + 고친 다른 날짜 + 완료일 때만 평점', () => {
+    const r = base({ status: 'in_progress', startedDate: '2026-03-01', rating: 3 });
+    expect(
+      recordEditPatch(r, {
+        status: 'done',
+        date: '2026-03-10',
+        otherDates: { in_progress: '2026-02-28', done: '2000-01-01' },
+        rating: 4.5,
+      }),
+    ).toEqual({
+      status: 'done',
+      plannedDate: null,
+      startedDate: '2026-02-28',
+      finishedDate: '2026-03-10',
+      rating: 4.5,
+    });
+    // 완료가 아니면 평점은 건드리지 않음
+    const p = recordEditPatch(r, { status: 'planned', date: null, rating: 5 });
+    expect(p).toEqual({
+      status: 'planned',
+      plannedDate: null,
+      startedDate: '2026-03-01',
+      finishedDate: null,
+    });
   });
 });

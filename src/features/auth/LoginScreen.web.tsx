@@ -3,7 +3,12 @@ import { ScrollView, StyleSheet, View, type ViewStyle } from 'react-native';
 import { Text } from '@/components/Text';
 import { Alert } from '@/lib/alert';
 import { useIsWideWeb } from '@/lib/responsive';
-import { AuthCancelledError, useSignIn, type AuthProvider } from '@/queries/auth';
+import {
+  AuthCancelledError,
+  useAppleSignInAvailable,
+  useSignIn,
+  type AuthProvider,
+} from '@/queries/auth';
 import { useTheme } from '@/theme/ThemeProvider';
 import { palettes, radius, spacing } from '@/theme/tokens';
 
@@ -29,6 +34,8 @@ export function LoginScreen() {
   const { colors } = useTheme();
   const wide = useIsWideWeb();
   const signIn = useSignIn();
+  // 웹 Apple 은 설정 전이라 꺼 둠 (repositories/authProviders.web)
+  const appleAvailable = useAppleSignInAvailable();
   const pending = signIn.isPending ? signIn.variables : null;
 
   const start = (provider: AuthProvider) => {
@@ -75,7 +82,7 @@ export function LoginScreen() {
             </Text>
           </View>
           <View style={styles.buttons}>
-            {PROVIDERS.map((p) => (
+            {PROVIDERS.filter((p) => p !== 'apple' || appleAvailable).map((p) => (
               <SocialButton
                 key={p}
                 brand={p}

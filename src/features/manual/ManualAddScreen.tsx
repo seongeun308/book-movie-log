@@ -10,15 +10,16 @@ import { TextField } from '@/components/TextField';
 import { BOOK_FORMATS, type BookFormatId } from '@/domain/bookSize';
 import { COMMON_GENRES, genreColor, type CommonGenre } from '@/domain/genre';
 import type { WorkType } from '@/domain/types';
+import { useIsWideWeb } from '@/lib/responsive';
 import { showSaveError } from '@/lib/saveError';
 import { useCreateManualWork } from '@/queries/works';
 import { useTheme } from '@/theme/ThemeProvider';
 import { spacing } from '@/theme/tokens';
 
-const toInt = (s: string) => {
-  const n = Number(s.replace(/[^\d]/g, ''));
-  return Number.isFinite(n) && n > 0 ? n : null;
-};
+import { ManualAddWeb } from './ManualAddWeb';
+import { toPositiveInt } from './parse';
+
+const toInt = toPositiveInt;
 
 /**
  * 15 직접 등록 — 검색에 없는 독립출판물·해외 원서·영화제 상영작.
@@ -26,6 +27,11 @@ const toInt = (s: string) => {
  * TODO(M2 후속): 표지 사진(촬영·앨범) 압축 업로드 + 사진에서 책등 색 추출
  */
 export function ManualAddScreen() {
+  const wide = useIsWideWeb();
+  return wide ? <ManualAddWeb /> : <ManualAddMobile />;
+}
+
+function ManualAddMobile() {
   const { scheme } = useTheme();
   const [type, setType] = useState<WorkType>('book');
   const [title, setTitle] = useState('');

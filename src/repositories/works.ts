@@ -99,3 +99,20 @@ export async function createManualWork(input: ManualWorkInput): Promise<ImportRe
   if (ed.error) throw new ApiError('internal', '책 정보를 저장하지 못했어요.');
   return { workId, editionId };
 }
+
+/** 검색 결과의 "이미 기록했어요 · N회 · ★평점" (W10) — 작품당 1행 요약 */
+export type RecordedSummary = { workId: string; roundCount: number; rating: number | null };
+
+export async function fetchRecordedSummaries(workIds: string[]): Promise<RecordedSummary[]> {
+  if (!workIds.length) return [];
+  const { data, error } = await getSupabase()
+    .from('v_work_summary')
+    .select('work_id, round_count, rating')
+    .in('work_id', workIds);
+  if (error) throw new ApiError('internal', '기록 요약을 불러오지 못했어요.');
+  return (data ?? []).map((r: any) => ({
+    workId: r.work_id,
+    roundCount: r.round_count,
+    rating: r.rating === null ? null : Number(r.rating),
+  }));
+}

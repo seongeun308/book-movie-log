@@ -5,6 +5,7 @@ import {
   getSession,
   isAppleSignInAvailable,
   signInWith,
+  signInWithDevSample,
   signOut,
   subscribeSession,
   type AuthProvider,
@@ -14,7 +15,12 @@ import {
 import { queryClient } from './client';
 import { queryKeys } from './keys';
 
-export { AuthCancelledError, type AuthProvider, type Session } from '@/repositories/auth';
+export {
+  AuthCancelledError,
+  isDevSampleSignInAvailable,
+  type AuthProvider,
+  type Session,
+} from '@/repositories/auth';
 
 type SessionState = { session: Session | null; loading: boolean };
 
@@ -53,6 +59,11 @@ export function useSession(): SessionState {
 
 export function useSignIn() {
   return useMutation({ mutationFn: (provider: AuthProvider) => signInWith(provider) });
+}
+
+/** 개발용 샘플 계정 로그인 — isDevSampleSignInAvailable 일 때만 버튼을 보여 줌 */
+export function useDevSampleSignIn() {
+  return useMutation({ mutationFn: signInWithDevSample });
 }
 
 export function useSignOut() {

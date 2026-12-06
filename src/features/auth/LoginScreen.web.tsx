@@ -1,11 +1,13 @@
-import { ScrollView, StyleSheet, View, type ViewStyle } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View, type ViewStyle } from 'react-native';
 
 import { Text } from '@/components/Text';
 import { Alert } from '@/lib/alert';
 import { useIsWideWeb } from '@/lib/responsive';
 import {
   AuthCancelledError,
+  isDevSampleSignInAvailable,
   useAppleSignInAvailable,
+  useDevSampleSignIn,
   useSignIn,
   type AuthProvider,
 } from '@/queries/auth';
@@ -92,6 +94,7 @@ export function LoginScreen() {
               />
             ))}
           </View>
+          {isDevSampleSignInAvailable && <DevSampleSignIn />}
           <Text variant="caption" color="textSecondary">
             계속하면 서비스 이용약관과 개인정보 처리방침에 동의하게 됩니다.
           </Text>
@@ -115,6 +118,34 @@ export function LoginScreen() {
         </View>
       </View>
     </ScrollView>
+  );
+}
+
+/** 개발 모드 + 로컬 Supabase 에서만 — 소셜 로그인 없이 샘플 계정(npm run db:sample)으로 들어감 */
+function DevSampleSignIn() {
+  const { colors } = useTheme();
+  const signIn = useDevSampleSignIn();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      disabled={signIn.isPending}
+      onPress={() =>
+        signIn.mutate(undefined, {
+          onError: (error) => Alert.alert('샘플 계정으로 들어가지 못했어요', error.message),
+        })
+      }
+      style={({ hovered }) => [
+        styles.devSample,
+        { borderColor: colors.borderStrong },
+        hovered && { backgroundColor: colors.surface },
+      ]}>
+      <Text variant="bodyMedium">
+        {signIn.isPending ? '들어가는 중…' : '샘플 계정으로 들어가기'}
+      </Text>
+      <Text variant="caption" color="textSecondary">
+        개발용 · 로컬 Supabase 에서만 보여요
+      </Text>
+    </Pressable>
   );
 }
 
@@ -185,6 +216,14 @@ const styles = StyleSheet.create({
   form: { width: '100%', maxWidth: 380, gap: spacing.xl },
   formHead: { gap: spacing.sm },
   buttons: { gap: spacing.sm },
+  devSample: {
+    alignItems: 'center',
+    gap: spacing.xxs,
+    padding: spacing.md,
+    borderRadius: radius.button,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+  },
   install: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -9,6 +9,7 @@ import { Text } from '@/components/Text';
 import { formatDotDate, statusTimeline } from '@/domain/detail';
 import { averageRating, formatRating } from '@/domain/rating';
 import { currentStatusDate, durationDays, REWATCH_LABEL, statusLabel } from '@/domain/status';
+import { showSaveError } from '@/lib/saveError';
 import { useSetRating, type RoundRecord, type WorkInfo } from '@/queries/records';
 import { useTheme } from '@/theme/ThemeProvider';
 import { radius, spacing } from '@/theme/tokens';
@@ -28,6 +29,12 @@ export function MyRecordCard({ work, records, selected, onSelect, onAddRound }: 
   const { colors } = useTheme();
   const [open, setOpen] = useState(false);
   const setRating = useSetRating(work.id);
+  // 낙관적으로 바로 바뀌고, 실패하면 되돌린 뒤 알림(27)에서 다시 시도
+  const rate = (recordId: string, rating: number | null): void =>
+    setRating.mutate(
+      { recordId, rating },
+      { onError: (e) => showSaveError(e, { retry: () => rate(recordId, rating) }) },
+    );
   const type = work.type;
   const timeline = statusTimeline(type, selected);
   const days = durationDays(selected);
@@ -189,7 +196,7 @@ export function MyRecordCard({ work, records, selected, onSelect, onAddRound }: 
                 accessibilityRole="button"
                 accessibilityLabel="평점 지우기"
                 hitSlop={8}
-                onPress={() => setRating.mutate({ recordId: selected.id, rating: null })}>
+                onPress={() => rate(selected.id, null)}>
                 <Text variant="caption" color="textSecondary">
                   지우기
                 </Text>
@@ -203,7 +210,7 @@ export function MyRecordCard({ work, records, selected, onSelect, onAddRound }: 
         </View>
         <RatingStars
           value={selected.rating}
-          onChange={(rating) => setRating.mutate({ recordId: selected.id, rating })}
+          onChange={(rating) => rate(selected.id, rating)}
           size={30}
         />
         {records.length > 1 ? (

@@ -1,11 +1,12 @@
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
-import { ActivityIndicator, Alert, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { Text } from '@/components/Text';
 import { findOverride, POSTER_LANGUAGE_LABEL, tmdbPosterUrl } from '@/domain/cover';
+import { showSaveError } from '@/lib/saveError';
 import { useResetCover, useSetTmdbPoster, useTmdbPosters } from '@/queries/covers';
 import { useWorkDetail } from '@/queries/records';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -33,7 +34,7 @@ export function PosterSheet() {
   const choose = (path: string) => {
     setPoster.mutate(path, {
       onSuccess: () => router.back(),
-      onError: (e) => Alert.alert('포스터를 바꾸지 못했어요', e.message),
+      onError: (e) => showSaveError(e, { retry: () => choose(path), what: '포스터를 바꾸지' }),
     });
   };
   const restore = () => {
@@ -41,7 +42,7 @@ export function PosterSheet() {
       { workId },
       {
         onSuccess: () => router.back(),
-        onError: (e) => Alert.alert('되돌리지 못했어요', e.message),
+        onError: (e) => showSaveError(e, { retry: restore, what: '되돌리지' }),
       },
     );
   };

@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { Segmented } from '@/components/Segmented';
@@ -17,7 +17,9 @@ import {
 } from '@/domain/status';
 import type { IsoDate, RecordStatus, WorkType } from '@/domain/types';
 import { today as getToday } from '@/lib/date';
+import { showSaveError } from '@/lib/saveError';
 import { useWorkDetail, type WorkDetail } from '@/queries/records';
+import { useSettings } from '@/queries/settings';
 import { useCreateRecord } from '@/queries/works';
 import { useTheme } from '@/theme/ThemeProvider';
 import { radius, spacing } from '@/theme/tokens';
@@ -47,8 +49,9 @@ function NewRoundForm({ detail }: { detail: WorkDetail }) {
   const lastEditionId = latestRound(records)?.editionId ?? null;
 
   const today = getToday();
+  const { defaultDate } = useSettings();
   const [status, setStatus] = useState<RecordStatus>(NEW_ROUND_DEFAULT_STATUS);
-  const [choice, setChoice] = useState<DateChoice>('today');
+  const [choice, setChoice] = useState<DateChoice>(defaultDate);
   const [picked, setPicked] = useState<IsoDate>(today);
   const [editionMode, setEditionMode] = useState<'same' | 'other'>('same');
   const otherEditions = editions.filter((e) => e.id !== lastEditionId);
@@ -63,7 +66,7 @@ function NewRoundForm({ detail }: { detail: WorkDetail }) {
       { workId: work.id, editionId, status, date: resolveDate(choice, picked, today) },
       {
         onSuccess: () => router.back(),
-        onError: (e) => Alert.alert('저장하지 못했어요', e.message, [{ text: '확인' }]),
+        onError: (e) => showSaveError(e, { retry: save }),
       },
     );
   };

@@ -10,6 +10,7 @@ import { coverTarget, findOverride, resolveCover } from '@/domain/cover';
 import { editionLine } from '@/domain/detail';
 import { genreName } from '@/domain/genre';
 import { latestRound, REWATCH_LABEL } from '@/domain/status';
+import { showSaveError } from '@/lib/saveError';
 import { useResetCover, useSetCoverPhoto } from '@/queries/covers';
 import { useDeleteRecord, useWorkDetail, type WorkDetail } from '@/queries/records';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -116,10 +117,12 @@ function Detail({ data }: { data: WorkDetail }) {
     try {
       const photo = await pickCoverPhoto(source);
       if (!photo) return;
-      setPhoto.mutate(
-        { target, ...photo },
-        { onError: (e) => Alert.alert('표지를 바꾸지 못했어요', e.message) },
-      );
+      const upload = () =>
+        setPhoto.mutate(
+          { target, ...photo },
+          { onError: (e) => showSaveError(e, { retry: upload, what: '표지를 바꾸지' }) },
+        );
+      upload();
     } catch {
       Alert.alert(
         source === 'camera' ? '카메라를 열 수 없어요' : '앨범을 열 수 없어요',
@@ -127,9 +130,9 @@ function Detail({ data }: { data: WorkDetail }) {
       );
     }
   };
-  const restoreCover = () =>
+  const restoreCover = (): void =>
     resetCover.mutate(target, {
-      onError: (e) => Alert.alert('되돌리지 못했어요', e.message),
+      onError: (e) => showSaveError(e, { retry: restoreCover, what: '되돌리지' }),
     });
 
   const openCoverMenu = () => {

@@ -12,8 +12,10 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
+import { SaveErrorToast } from '@/components/SaveErrorToast';
 import { SessionProvider, useSession } from '@/queries/auth';
 import { queryClient } from '@/queries/client';
+import { prefetchSettings } from '@/queries/settings';
 import { AppThemeProvider, useTheme } from '@/theme/ThemeProvider';
 
 SplashScreen.preventAutoHideAsync();
@@ -36,6 +38,7 @@ export default function RootLayout() {
         <SessionProvider>
           <AppThemeProvider>
             <Navigation />
+            <SaveErrorToast />
           </AppThemeProvider>
         </SessionProvider>
       </QueryClientProvider>
@@ -51,6 +54,12 @@ function Navigation() {
   useEffect(() => {
     if (!loading) SplashScreen.hideAsync();
   }, [loading]);
+
+  // 상태 시트의 기본 날짜 등 설정을 먼저 받아 둠
+  const userId = session?.user.id;
+  useEffect(() => {
+    if (userId) void prefetchSettings();
+  }, [userId]);
 
   const base = scheme === 'dark' ? DarkTheme : DefaultTheme;
   const navTheme = {
@@ -103,8 +112,16 @@ function Navigation() {
               name="work/[id]/index"
               options={{ headerShown: true, title: '', headerBackButtonDisplayMode: 'minimal' }}
             />
-            {/* 04-1 · 04-2 · 19 · 20 */}
-            {['work/[id]/reviews', 'work/[id]/quotes', 'reviews', 'quotes'].map((name) => (
+            {/* 04-1 · 04-2 · 19 · 20 · 18 설정 · 계정 삭제 · 정보 */}
+            {[
+              'work/[id]/reviews',
+              'work/[id]/quotes',
+              'reviews',
+              'quotes',
+              'settings/index',
+              'settings/delete-account',
+              'settings/about',
+            ].map((name) => (
               <Stack.Screen
                 key={name}
                 name={name}

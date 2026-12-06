@@ -27,6 +27,7 @@ import {
   type ReviewItem,
 } from '@/domain/review';
 import { canWriteReview, statusLabel } from '@/domain/status';
+import { showSaveError } from '@/lib/saveError';
 import { useWorkDetail, type RoundRecord, type WorkInfo } from '@/queries/records';
 import {
   clearReviewDraft,
@@ -149,7 +150,7 @@ function Editor({
 
   const update = (patch: Partial<ReviewDraft>) => setDraft((d) => ({ ...d, ...patch }));
 
-  const submit = () => {
+  const submit = (): void => {
     const error = reviewDraftError(draft);
     if (error) {
       Alert.alert('저장할 수 없어요', error);
@@ -167,11 +168,11 @@ function Editor({
           await clearReviewDraft(draftKey);
           router.back();
         },
-        onError: (e) =>
-          Alert.alert(
-            '저장하지 못했어요',
-            `${e.message}\n작성한 내용은 기기에 임시 저장돼 있어요.`,
-          ),
+        onError: (e) => {
+          // 작성 중 내용은 자동 임시 저장되지만, 실패 직후의 마지막 입력까지 바로 남김
+          void saveReviewDraft(draftKey, draft);
+          showSaveError(e, { retry: submit, note: '작성한 내용은 기기에 임시 저장돼 있어요.' });
+        },
       },
     );
   };

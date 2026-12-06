@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { Chip } from '@/components/Chip';
@@ -10,6 +10,7 @@ import { TextField } from '@/components/TextField';
 import { BOOK_FORMATS, type BookFormatId } from '@/domain/bookSize';
 import { COMMON_GENRES, genreColor, type CommonGenre } from '@/domain/genre';
 import type { WorkType } from '@/domain/types';
+import { showSaveError } from '@/lib/saveError';
 import { useCreateManualWork } from '@/queries/works';
 import { useTheme } from '@/theme/ThemeProvider';
 import { spacing } from '@/theme/tokens';
@@ -45,7 +46,7 @@ export function ManualAddScreen() {
   const toggleGenre = (g: CommonGenre) =>
     setGenres((prev) => (prev.includes(g) ? prev.filter((x) => x !== g) : [...prev, g]));
 
-  const next = () => {
+  const next = (): void => {
     const t = title.trim();
     create.mutate(
       {
@@ -66,7 +67,7 @@ export function ManualAddScreen() {
             pathname: '/sheets/status',
             params: { workId, editionId: editionId ?? '', type, title: t, mode: 'create' },
           }),
-        onError: (e) => Alert.alert('저장하지 못했어요', e.message),
+        onError: (e) => showSaveError(e, { retry: next }),
       },
     );
   };

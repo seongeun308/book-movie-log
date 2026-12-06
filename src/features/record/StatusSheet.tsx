@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Alert, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { Text } from '@/components/Text';
@@ -15,7 +15,9 @@ import {
 } from '@/domain/status';
 import { RECORD_STATUSES, type IsoDate, type RecordStatus, type WorkType } from '@/domain/types';
 import { today as getToday } from '@/lib/date';
+import { showSaveError } from '@/lib/saveError';
 import { useChangeStatus, useWorkDetail, type RoundRecord } from '@/queries/records';
+import { useSettings } from '@/queries/settings';
 import { useCreateRecord } from '@/queries/works';
 import { useTheme } from '@/theme/ThemeProvider';
 import { spacing } from '@/theme/tokens';
@@ -61,8 +63,9 @@ function NewRecordForm({ params }: { params: StatusSheetParams }) {
   const statuses = newRound ? RECORD_STATUSES.filter((s) => s !== 'planned') : RECORD_STATUSES;
 
   const today = getToday();
+  const { defaultDate } = useSettings();
   const [status, setStatus] = useState<RecordStatus>(type === 'movie' ? 'done' : 'in_progress');
-  const [choice, setChoice] = useState<DateChoice>('today');
+  const [choice, setChoice] = useState<DateChoice>(defaultDate);
   const [picked, setPicked] = useState<IsoDate>(today);
   const create = useCreateRecord();
 
@@ -76,7 +79,7 @@ function NewRecordForm({ params }: { params: StatusSheetParams }) {
       },
       {
         onSuccess: ({ id }) => (thenReview ? openReviewEditor(id, params.workId) : router.back()),
-        onError: (e) => Alert.alert('저장하지 못했어요', e.message, [{ text: '확인' }]),
+        onError: (e) => showSaveError(e, { retry: () => save(thenReview) }),
       },
     );
   };
@@ -116,15 +119,16 @@ function ChangeStatusForm({ params, record }: { params: StatusSheetParams; recor
   const today = getToday();
   const preset =
     params.status && RECORD_STATUSES.includes(params.status) ? params.status : record.status;
+  const { defaultDate } = useSettings();
   const [status, setStatusState] = useState<RecordStatus>(preset);
-  const initial = defaultDateChoice(record, preset, today);
+  const initial = defaultDateChoice(record, preset, today, defaultDate);
   const [choice, setChoice] = useState<DateChoice>(initial.choice);
   const [picked, setPicked] = useState<IsoDate>(initial.date);
   const change = useChangeStatus(params.workId);
 
   const setStatus = (s: RecordStatus) => {
     setStatusState(s);
-    const d = defaultDateChoice(record, s, today);
+    const d = defaultDateChoice(record, s, today, defaultDate);
     setChoice(d.choice);
     setPicked(d.date);
   };
@@ -143,10 +147,13 @@ function ChangeStatusForm({ params, record }: { params: StatusSheetParams; recor
   ].filter(Boolean);
 
   const save = () => {
-    change.mutate(
-      { recordId: record.id, status, date: resolveDate(choice, picked, today) },
-      { onError: (e) => Alert.alert('저장하지 못했어요', e.message, [{ text: '확인' }]) },
-    );
+    const input = { recordId: record.id, status, date: resolveDate(choice, picked, today) };
+    // 시트가 닫힌 뒤 실패해도 전역 알림(27)에서 같은 내용으로 다시 시도.
+    // mutate 의 콜백은 화면이 닫히면 불리지 않으므로 mutateAsync 의 거부로 받음
+    const submit = () => {
+      change.mutateAsync(input).catch((e: unknown) => showSaveError(e, { retry: submit }));
+    };
+    submit();
     // 상세 캐시는 바로 바뀌므로(낙관적 갱신) 기다리지 않고 닫음
     router.back();
   };
@@ -157,7 +164,7 @@ function ChangeStatusForm({ params, record }: { params: StatusSheetParams; recor
       { recordId: record.id, status, date: resolveDate(choice, picked, today) },
       {
         onSuccess: () => openReviewEditor(record.id, params.workId),
-        onError: (e) => Alert.alert('저장하지 못했어요', e.message, [{ text: '확인' }]),
+        onError: (e) => showSaveError(e, { retry: saveAndReview }),
       },
     );
   };

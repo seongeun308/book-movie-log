@@ -26,6 +26,7 @@ import {
   type QuoteItem,
 } from '@/domain/quote';
 import { latestRound } from '@/domain/status';
+import { showSaveError } from '@/lib/saveError';
 import { useWorkDetail, type WorkDetail } from '@/queries/records';
 import { useDeleteQuote, useSaveQuote, useWorkQuotes } from '@/queries/reviews';
 import { quoteThemeColors } from '@/theme/quoteThemes';
@@ -110,7 +111,7 @@ function Editor({
   const round = records.find((r) => r.id === recordId)?.round ?? null;
   const noun = type === 'movie' ? '대사' : '문장';
 
-  const submit = () => {
+  const submit = (): void => {
     const result = validateQuote(type, draft);
     if (!result.ok) {
       Alert.alert('저장할 수 없어요', result.error);
@@ -120,7 +121,7 @@ function Editor({
       { quoteId: quote?.id, recordId, fields: result.value },
       {
         onSuccess: () => router.back(),
-        onError: (e) => Alert.alert('저장하지 못했어요', e.message),
+        onError: (e) => showSaveError(e, { retry: submit }),
       },
     );
   };

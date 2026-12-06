@@ -183,10 +183,14 @@ function Navigation() {
                   ...(isWeb && WEB_FULL),
                 }}
               />
-              {/* 13 문장 카드 — 취소/저장 헤더가 있는 모달 */}
+              {/* 13 문장 카드 — 취소/저장 헤더가 있는 모달. 웹은 가운데 모달 */}
               <Stack.Screen
                 name="quote/new"
-                options={{ presentation: 'modal', headerShown: true, headerTransparent: false }}
+                options={
+                  isWeb
+                    ? WEB_MODAL
+                    : { presentation: 'modal', headerShown: true, headerTransparent: false }
+                }
               />
               <Stack.Screen
                 name="sheets/new-round"

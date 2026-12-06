@@ -14,7 +14,7 @@ import {
   type ReviewSort,
 } from '@/domain/review';
 import type { SearchScope } from '@/domain/search';
-import { useIsWideWeb } from '@/lib/responsive';
+import { isWeb } from '@/lib/responsive';
 import { useAllReviews } from '@/queries/reviews';
 import { useTheme } from '@/theme/ThemeProvider';
 import { spacing } from '@/theme/tokens';
@@ -26,10 +26,9 @@ import { SCOPE_OPTIONS } from './scopeOptions';
 const SORTS: ReviewSort[] = ['latest', 'oldest', 'ratingHigh', 'ratingLow'];
 export { SCOPE_OPTIONS };
 
-/** 19 리뷰 모아보기 · 넓은 웹은 W14 */
+/** 19 리뷰 모아보기 · 웹은 폭과 상관없이 W14 (헤더 검색창이 iOS 전용이라) */
 export function ReviewsFeedScreen() {
-  const wide = useIsWideWeb();
-  return wide ? <ReviewsFeedWeb /> : <ReviewsFeedMobile />;
+  return isWeb ? <ReviewsFeedWeb /> : <ReviewsFeedMobile />;
 }
 
 /** 19 리뷰 모아보기 — 최신 등록순 피드, 전체/영화/책, 정렬, 리뷰 내용 검색 */
@@ -55,8 +54,6 @@ function ReviewsFeedMobile() {
       <Stack.Screen
         options={{
           title: '리뷰 모아보기',
-          // 웹에서 넓게(W14, 헤더 숨김) 열었다 좁힌 경우에도 헤더가 돌아오게
-          headerShown: true,
           headerSearchBarOptions: {
             placeholder: '제목·리뷰 내용 검색',
             hideWhenScrolling: false,

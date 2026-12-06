@@ -1,0 +1,304 @@
+import Constants from 'expo-constants';
+import { router, Stack } from 'expo-router';
+import { useState, type ReactNode } from 'react';
+import {
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Switch,
+  useWindowDimensions,
+  View,
+  type ViewStyle,
+} from 'react-native';
+
+import { PageContainer } from '@/components/PageContainer';
+import { Segmented } from '@/components/Segmented';
+import { SymbolView } from '@/components/Symbol';
+import { Text } from '@/components/Text';
+import type { DefaultDate } from '@/domain/settings';
+import type { WebPressState } from '@/lib/responsive';
+import { useTheme, type ThemePreference } from '@/theme/ThemeProvider';
+import { radius, spacing } from '@/theme/tokens';
+
+import { TmdbMark, TMDB_NOTICE } from './AboutScreen';
+import { accountLabel } from './accountLabel';
+import { useSettingsModel } from './useSettingsModel';
+
+const MAX_WIDTH = 960;
+/** 이 폭부터 왼쪽 목차 */
+const WITH_TOC = 800;
+
+const SECTIONS = [
+  { id: 'settings-record', label: '기록' },
+  { id: 'settings-display', label: '화면' },
+  { id: 'settings-account', label: '계정' },
+  { id: 'settings-info', label: '정보' },
+] as const;
+
+/** 목차 → 그 묶음으로 스크롤 (RN Web 은 nativeID 를 DOM id 로 씀) */
+function scrollToSection(id: string) {
+  document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+/**
+ * W8 설정 (웹) — 별도 페이지, 본문 960px. "‹ MY" + 제목 → 왼쪽 따라오는 목차 + 오른쪽 묶음별 카드.
+ * 항목은 18 의 MVP 것만 (기간 막대 · 기본 날짜 · 테마 · 로그인 계정 · 로그아웃 · 계정 삭제 · 정보/TMDB).
+ * 알림 · 데이터 · 웹 브라우저 알림 등은 Phase 2 라 뺌. 계정 삭제는 확인 단계 화면으로.
+ */
+export function SettingsWeb() {
+  const { colors, preference, setPreference } = useTheme();
+  const { width } = useWindowDimensions();
+  const { settings, session, change, confirmSignOut } = useSettingsModel();
+  const [active, setActive] = useState<string>(SECTIONS[0].id);
+  const toc = width >= WITH_TOC;
+  const version = Constants.expoConfig?.version ?? '-';
+
+  return (
+    <ScrollView
+      style={{ backgroundColor: colors.background }}
+      contentContainerStyle={styles.scroll}>
+      <Stack.Screen options={{ headerShown: false, title: '설정' }} />
+      <PageContainer maxWidth={MAX_WIDTH} style={styles.page}>
+        <View style={styles.head}>
+          <Pressable
+            accessibilityRole="link"
+            onPress={() => (router.canGoBack() ? router.back() : router.replace('/my'))}
+            style={({ hovered }: WebPressState) => [styles.back, { opacity: hovered ? 0.7 : 1 }]}>
+            <SymbolView name="chevron.left" tintColor={colors.textSecondary} size={16} />
+            <Text color="textSecondary">MY</Text>
+          </Pressable>
+          <Text variant="title" accessibilityRole="header" style={styles.title}>
+            설정
+          </Text>
+        </View>
+
+        <View style={styles.body}>
+          {toc ? (
+            <View role="navigation" aria-label="설정 목차" style={[styles.toc, styles.sticky]}>
+              {SECTIONS.map((s) => {
+                const on = active === s.id;
+                return (
+                  <Pressable
+                    key={s.id}
+                    accessibilityRole="link"
+                    onPress={() => {
+                      setActive(s.id);
+                      scrollToSection(s.id);
+                    }}
+                    style={({ hovered }: WebPressState) => [
+                      styles.tocItem,
+                      { backgroundColor: on || hovered ? colors.surface : 'transparent' },
+                    ]}>
+                    <Text variant="bodyMedium" color={on ? 'text' : 'textSecondary'}>
+                      {s.label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          ) : null}
+
+          <View style={styles.cards}>
+            <Group id="settings-record" title="기록">
+              <Item
+                label="캘린더 '읽는 중' 기간 막대"
+                description="읽는 중·보는 중인 기간을 월간·주간 캘린더에 막대로 이어서 보여 줘요.">
+                <Switch
+                  accessibilityLabel="캘린더 읽는 중 기간 막대"
+                  value={settings.progressBar}
+                  onValueChange={(v) => change({ progressBar: v })}
+                />
+              </Item>
+              <Item
+                label="상태를 바꿀 때 기본 날짜"
+                description="이미 날짜가 있는 상태는 그 날짜를 그대로 보여 줘요.">
+                <View style={styles.choice}>
+                  <Segmented<DefaultDate>
+                    options={[
+                      { value: 'today', label: '오늘' },
+                      { value: 'none', label: '날짜 없음' },
+                    ]}
+                    value={settings.defaultDate}
+                    onChange={(v) => change({ defaultDate: v })}
+                  />
+                </View>
+              </Item>
+            </Group>
+
+            <Group id="settings-display" title="화면">
+              <Item label="테마" description="이 브라우저에만 적용돼요.">
+                <View style={styles.choiceWide}>
+                  <Segmented<ThemePreference>
+                    options={[
+                      { value: 'system', label: '시스템' },
+                      { value: 'light', label: '라이트' },
+                      { value: 'dark', label: '다크' },
+                    ]}
+                    value={preference}
+                    onChange={setPreference}
+                  />
+                </View>
+              </Item>
+            </Group>
+
+            <Group id="settings-account" title="계정">
+              <Item label="로그인 계정" description={accountLabel(session)} />
+              <Item label="로그아웃" description="이 브라우저에서 로그아웃해요.">
+                <ActionButton label="로그아웃" onPress={confirmSignOut} />
+              </Item>
+              <Item
+                label="계정 삭제"
+                description="계정과 모든 기록이 지워지고 되돌릴 수 없어요. 다음 화면에서 한 번 더 확인해요.">
+                <ActionButton
+                  label="계정 삭제"
+                  danger
+                  onPress={() => router.push('/settings/delete-account')}
+                />
+              </Item>
+            </Group>
+
+            <Group id="settings-info" title="정보">
+              <View style={styles.info}>
+                <TmdbMark />
+                <Text>{TMDB_NOTICE}</Text>
+                <Text variant="caption" color="textSecondary">
+                  영화 정보와 포스터는 TMDB, 책 정보는 카카오 · 국립중앙도서관에서 가져와요.
+                </Text>
+              </View>
+              <Item label="정보 · 데이터 출처" description="TMDB · 카카오 · 국립중앙도서관 · KOBIS">
+                <ActionButton label="자세히" onPress={() => router.push('/settings/about')} />
+              </Item>
+            </Group>
+
+            <View style={styles.footer}>
+              <Text variant="caption" color="textSecondary">
+                버전 {version}
+              </Text>
+              <Text variant="caption" color="textSecondary">
+                ·
+              </Text>
+              <Text variant="caption" color="textSecondary">
+                이용약관 · 개인정보 처리방침 (준비 중)
+              </Text>
+            </View>
+          </View>
+        </View>
+      </PageContainer>
+    </ScrollView>
+  );
+}
+
+function Group({ id, title, children }: { id: string; title: string; children: ReactNode }) {
+  const { colors } = useTheme();
+  return (
+    <View nativeID={id} style={styles.group}>
+      <Text variant="heading" accessibilityRole="header">
+        {title}
+      </Text>
+      <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
+        {children}
+      </View>
+    </View>
+  );
+}
+
+/** 항목 한 줄 — 왼쪽 이름 · 설명 한 줄, 오른쪽 스위치/선택/버튼 */
+function Item({
+  label,
+  description,
+  children,
+}: {
+  label: string;
+  description?: string;
+  children?: ReactNode;
+}) {
+  const { colors } = useTheme();
+  return (
+    <View style={[styles.item, { borderTopColor: colors.border }]}>
+      <View style={styles.texts}>
+        <Text variant="bodyMedium">{label}</Text>
+        {description ? (
+          <Text variant="caption" color="textSecondary">
+            {description}
+          </Text>
+        ) : null}
+      </View>
+      {children}
+    </View>
+  );
+}
+
+function ActionButton({
+  label,
+  danger,
+  onPress,
+}: {
+  label: string;
+  danger?: boolean;
+  onPress: () => void;
+}) {
+  const { colors } = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      style={({ hovered }: WebPressState) => [
+        styles.action,
+        danger
+          ? { borderColor: colors.danger, backgroundColor: hovered ? colors.surface : 'transparent' }
+          : { borderColor: 'transparent', backgroundColor: hovered ? colors.border : colors.surface },
+      ]}>
+      <Text variant="bodyMedium" color={danger ? 'danger' : 'text'}>
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  scroll: { paddingTop: spacing.xl, paddingBottom: 80 },
+  page: { gap: spacing.xl },
+  head: { gap: spacing.sm },
+  back: { flexDirection: 'row', alignItems: 'center', gap: 2, alignSelf: 'flex-start', minHeight: 32 },
+  title: { fontSize: 28, lineHeight: 38 },
+  body: { flexDirection: 'row', gap: spacing.xxl, alignItems: 'flex-start' },
+  toc: { width: 160, gap: spacing.xxs },
+  // 웹 CSS sticky — 스크롤 영역 안에서 위에 붙어 따라옴 (ReviewEditorWeb 과 같은 방법)
+  sticky: { position: 'sticky' as 'relative', top: spacing.xl } as ViewStyle,
+  tocItem: {
+    minHeight: 40,
+    justifyContent: 'center',
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.button,
+  },
+  cards: { flex: 1, gap: spacing.xxl },
+  group: { gap: spacing.md, scrollMarginTop: spacing.xl } as ViewStyle,
+  card: {
+    borderRadius: radius.card,
+    borderWidth: StyleSheet.hairlineWidth,
+    paddingHorizontal: spacing.xl,
+    overflow: 'hidden',
+  },
+  item: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: spacing.lg,
+    paddingVertical: spacing.lg,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    marginTop: -StyleSheet.hairlineWidth,
+  },
+  texts: { flex: 1, minWidth: 240, gap: spacing.xxs },
+  choice: { width: 200 },
+  choiceWide: { width: 260 },
+  action: {
+    minHeight: 40,
+    paddingHorizontal: spacing.lg,
+    borderRadius: radius.button,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  info: { gap: spacing.sm, paddingVertical: spacing.lg },
+  footer: { flexDirection: 'row', gap: spacing.sm, justifyContent: 'center' },
+});

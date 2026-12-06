@@ -83,7 +83,7 @@ export function AboutScreen() {
  */
 const TMDB_LOGO = require('../../../assets/images/tmdb-logo.svg');
 
-function TmdbMark() {
+export function TmdbMark() {
   return (
     <Image
       source={TMDB_LOGO}

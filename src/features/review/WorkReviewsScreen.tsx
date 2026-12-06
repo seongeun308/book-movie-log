@@ -13,6 +13,7 @@ import {
   type ReviewSort,
 } from '@/domain/review';
 import { useWorkDetail } from '@/queries/records';
+import { useIsWideWeb } from '@/lib/responsive';
 import { useWorkReviews } from '@/queries/reviews';
 import { useTheme } from '@/theme/ThemeProvider';
 import { spacing } from '@/theme/tokens';
@@ -29,6 +30,8 @@ export function WorkReviewsScreen() {
   const reviews = useWorkReviews(id);
   const [round, setRound] = useState<number | 'all'>('all');
   const [sort, setSort] = useState<ReviewSort>('latest');
+  // 웹 1120px 틀: 펼친 감상평의 한 줄 길이를 제한
+  const wide = useIsWideWeb();
 
   const all = visibleReviews(reviews.data ?? []);
   const counts = roundCounts(all);
@@ -49,7 +52,7 @@ export function WorkReviewsScreen() {
           data={list}
           keyExtractor={(r) => r.id}
           contentInsetAdjustmentBehavior="automatic"
-          contentContainerStyle={styles.content}
+          contentContainerStyle={[styles.content, wide && styles.webContent]}
           ListHeaderComponent={
             <View style={styles.toolbar}>
               <MenuButton
@@ -99,6 +102,7 @@ const styles = StyleSheet.create({
   loading: { marginTop: spacing.xxxl },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.lg },
   content: { padding: spacing.lg, gap: spacing.md, paddingBottom: spacing.xxxl },
+  webContent: { width: '100%', maxWidth: 760, alignSelf: 'center' },
   toolbar: { flexDirection: 'row', alignItems: 'center', marginBottom: spacing.xs },
   flex: { flex: 1 },
   empty: { textAlign: 'center', marginTop: spacing.xxl },

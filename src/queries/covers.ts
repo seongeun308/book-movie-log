@@ -9,8 +9,14 @@ import { queryKeys } from './keys';
 
 export type { TmdbPoster } from '@/repositories/covers';
 
+/**
+ * 표지는 리스트뿐 아니라 캘린더·홈·서재·통계(모두 records.all 아래)와
+ * 리뷰·문장 피드에도 나오므로 전부 새로 받음
+ */
 function invalidate(workId: string) {
-  queryClient.invalidateQueries({ queryKey: queryKeys.records.list });
+  queryClient.invalidateQueries({ queryKey: queryKeys.records.all });
+  queryClient.invalidateQueries({ queryKey: queryKeys.reviews.all });
+  queryClient.invalidateQueries({ queryKey: queryKeys.quotes.all });
   return queryClient.invalidateQueries({ queryKey: queryKeys.works.detail(workId) });
 }
 

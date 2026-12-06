@@ -14,6 +14,18 @@
       "port": 8081
     },
     {
+      "name": "web-8082",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "expo",
+        "start",
+        "--web",
+        "--port",
+        "8082"
+      ],
+      "port": 8082
+    },
+    {
       "name": "metro",
       "runtimeExecutable": "npx",
       "runtimeArgs": [

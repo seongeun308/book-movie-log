@@ -1,8 +1,8 @@
 import { router } from 'expo-router';
-import { SymbolView } from 'expo-symbols';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { SymbolView } from '@/components/Symbol';
 import { useTheme } from '@/theme/ThemeProvider';
 import { spacing } from '@/theme/tokens';
 
@@ -12,19 +12,21 @@ import { spacing } from '@/theme/tokens';
  */
 export function AddButton({
   label = '기록 추가',
-  onPress = () => router.push('/search'),
+  onPress,
 }: {
   label?: string;
   onPress?: () => void;
 } = {}) {
   const { colors } = useTheme();
+  // 웹은 상단 메뉴에 "+ 기록 추가"가 있어 기본 + 버튼은 띄우지 않음
+  if (Platform.OS === 'web' && !onPress) return null;
   return (
     <SafeAreaView edges={['bottom']} pointerEvents="box-none" style={StyleSheet.absoluteFill}>
       <View pointerEvents="box-none" style={styles.anchor}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={label}
-          onPress={onPress}
+          onPress={onPress ?? (() => router.push('/search'))}
           style={({ pressed }) => [
             styles.fab,
             { backgroundColor: colors.primary, opacity: pressed ? 0.8 : 1 },

@@ -9,16 +9,43 @@ import { useFonts } from 'expo-font';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
+import { Fragment, useEffect, type ComponentProps, type ReactNode } from 'react';
+import { StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { SaveErrorToast } from '@/components/SaveErrorToast';
+import { WebDialogHost } from '@/components/WebDialogHost';
+import { WebTopBar } from '@/components/WebTopBar';
+import '@/lib/webGlobalStyles';
+import { isWeb, CONTENT_MAX_WIDTH } from '@/lib/responsive';
 import { SessionProvider, useSession } from '@/queries/auth';
 import { queryClient } from '@/queries/client';
 import { prefetchSettings } from '@/queries/settings';
 import { AppThemeProvider, useTheme } from '@/theme/ThemeProvider';
 
 SplashScreen.preventAutoHideAsync();
+
+/**
+ * 웹 배치 (SCREENS §5) — iOS·Android 는 아래 값을 쓰지 않음.
+ * 스택 화면 본문은 1120px 가운데, 시트는 가운데 모달(components/ModalFrame)로 띄움.
+ */
+const WEB_PAGE = {
+  contentStyle: { width: '100%', maxWidth: CONTENT_MAX_WIDTH, alignSelf: 'center' },
+} as const;
+const WEB_FULL = { contentStyle: { width: '100%', maxWidth: '100%' } } as const;
+type ScreenOptions = NonNullable<ComponentProps<typeof Stack.Screen>['options']>;
+
+const WEB_MODAL: ScreenOptions = {
+  presentation: 'transparentModal',
+  animation: 'none',
+  headerShown: false,
+  contentStyle: { backgroundColor: 'transparent', maxWidth: '100%' },
+};
+
+/** 시트 라우트 옵션 — 웹이면 가운데 모달, 아니면 받은 formSheet 옵션 그대로 */
+function sheet(native: ScreenOptions): ScreenOptions {
+  return isWeb ? WEB_MODAL : native;
+}
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
@@ -39,6 +66,7 @@ export default function RootLayout() {
           <AppThemeProvider>
             <Navigation />
             <SaveErrorToast />
+            <WebDialogHost />
           </AppThemeProvider>
         </SessionProvider>
       </QueryClientProvider>
@@ -77,99 +105,112 @@ function Navigation() {
   return (
     <ThemeProvider value={navTheme}>
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
-      {loading ? null : (
-        <Stack screenOptions={{ headerShown: false }}>
-          {/* 로그인 필수 (PLANNING) — 세션이 없으면 login 으로, 생기면 (tabs) 로 자동 이동 */}
-          <Stack.Protected guard={!!session}>
-            <Stack.Screen name="(tabs)" />
-            <Stack.Screen
-              name="dev/components"
-              options={{ headerShown: true, title: '컴포넌트' }}
-            />
-            <Stack.Screen
-              name="dev/list-sample"
-              options={{ headerShown: true, headerBackButtonDisplayMode: 'minimal' }}
-            />
-            <Stack.Screen
-              name="search"
-              options={{
-                presentation: 'modal',
-                headerShown: true,
-                headerTransparent: false,
-                title: '기록 추가',
-              }}
-            />
-            <Stack.Screen
-              name="manual-add"
-              options={{
-                presentation: 'modal',
-                headerShown: true,
-                headerTransparent: false,
-                title: '직접 등록',
-              }}
-            />
-            <Stack.Screen
-              name="work/[id]/index"
-              options={{ headerShown: true, title: '', headerBackButtonDisplayMode: 'minimal' }}
-            />
-            {/* 04-1 · 04-2 · 19 · 20 · 18 설정 · 계정 삭제 · 정보 */}
-            {[
-              'work/[id]/reviews',
-              'work/[id]/quotes',
-              'reviews',
-              'quotes',
-              'settings/index',
-              'settings/delete-account',
-              'settings/about',
-            ].map((name) => (
+      {/* 웹: 로그인 뒤 모든 페이지 위에 상단 가로 메뉴 — 메뉴 아래 남은 높이를 스택이 씀 */}
+      <WebShell>
+        {isWeb && session ? <WebTopBar /> : null}
+        {loading ? null : (
+          <Stack screenOptions={{ headerShown: false, ...(isWeb && WEB_PAGE) }}>
+            {/* 로그인 필수 (PLANNING) — 세션이 없으면 login 으로, 생기면 (tabs) 로 자동 이동 */}
+            <Stack.Protected guard={!!session}>
+              {/* 웹 메뉴 화면은 AppTabs.web 이 본문 틀을 맡음 */}
+              <Stack.Screen name="(tabs)" options={isWeb ? WEB_FULL : undefined} />
               <Stack.Screen
-                key={name}
-                name={name}
+                name="dev/components"
+                options={{ headerShown: true, title: '컴포넌트' }}
+              />
+              <Stack.Screen
+                name="dev/list-sample"
                 options={{ headerShown: true, headerBackButtonDisplayMode: 'minimal' }}
               />
-            ))}
-            {/* 06 리뷰 작성 · 13 문장 카드 — 취소/저장 헤더가 있는 모달 */}
-            {['review/[recordId]', 'quote/new'].map((name) => (
               <Stack.Screen
-                key={name}
-                name={name}
-                options={{ presentation: 'modal', headerShown: true, headerTransparent: false }}
+                name="search"
+                options={{
+                  presentation: 'modal',
+                  headerShown: true,
+                  headerTransparent: false,
+                  title: '기록 추가',
+                }}
               />
-            ))}
-            <Stack.Screen
-              name="sheets/new-round"
-              options={{
-                presentation: 'formSheet',
-                sheetAllowedDetents: 'fitToContents',
-                sheetGrabberVisible: true,
-                sheetCornerRadius: 16,
-              }}
-            />
-            <Stack.Screen
-              name="sheets/poster"
-              options={{
-                presentation: 'formSheet',
-                sheetAllowedDetents: [0.75, 1],
-                sheetGrabberVisible: true,
-                sheetCornerRadius: 16,
-              }}
-            />
-            <Stack.Screen
-              name="sheets/status"
-              options={{
-                presentation: 'formSheet',
-                sheetAllowedDetents: 'fitToContents',
-                sheetGrabberVisible: true,
-                sheetCornerRadius: 16,
-              }}
-            />
-          </Stack.Protected>
-          <Stack.Protected guard={!session}>
-            <Stack.Screen name="login" />
-          </Stack.Protected>
-          <Stack.Screen name="auth/callback" />
-        </Stack>
-      )}
+              <Stack.Screen
+                name="manual-add"
+                options={{
+                  presentation: 'modal',
+                  headerShown: true,
+                  headerTransparent: false,
+                  title: '직접 등록',
+                }}
+              />
+              <Stack.Screen
+                name="work/[id]/index"
+                options={{ headerShown: true, title: '', headerBackButtonDisplayMode: 'minimal' }}
+              />
+              {/* 04-1 · 04-2 · 19 · 20 · 18 설정 · 계정 삭제 · 정보 */}
+              {[
+                'work/[id]/reviews',
+                'work/[id]/quotes',
+                'reviews',
+                'quotes',
+                'settings/index',
+                'settings/delete-account',
+                'settings/about',
+              ].map((name) => (
+                <Stack.Screen
+                  key={name}
+                  name={name}
+                  options={{ headerShown: true, headerBackButtonDisplayMode: 'minimal' }}
+                />
+              ))}
+              {/* 06 리뷰 작성 · 13 문장 카드 — 취소/저장 헤더가 있는 모달 */}
+              {['review/[recordId]', 'quote/new'].map((name) => (
+                <Stack.Screen
+                  key={name}
+                  name={name}
+                  options={{ presentation: 'modal', headerShown: true, headerTransparent: false }}
+                />
+              ))}
+              <Stack.Screen
+                name="sheets/new-round"
+                options={sheet({
+                  presentation: 'formSheet',
+                  sheetAllowedDetents: 'fitToContents',
+                  sheetGrabberVisible: true,
+                  sheetCornerRadius: 16,
+                })}
+              />
+              <Stack.Screen
+                name="sheets/poster"
+                options={sheet({
+                  presentation: 'formSheet',
+                  sheetAllowedDetents: [0.75, 1],
+                  sheetGrabberVisible: true,
+                  sheetCornerRadius: 16,
+                })}
+              />
+              <Stack.Screen
+                name="sheets/status"
+                options={sheet({
+                  presentation: 'formSheet',
+                  sheetAllowedDetents: 'fitToContents',
+                  sheetGrabberVisible: true,
+                  sheetCornerRadius: 16,
+                })}
+              />
+            </Stack.Protected>
+            <Stack.Protected guard={!session}>
+              <Stack.Screen name="login" options={isWeb ? WEB_FULL : undefined} />
+            </Stack.Protected>
+            <Stack.Screen name="auth/callback" />
+          </Stack>
+        )}
+      </WebShell>
     </ThemeProvider>
   );
 }
+
+/** 웹만 메뉴+스택을 세로로 묶는 틀. 네이티브는 트리를 그대로 둠 */
+function WebShell({ children }: { children: ReactNode }) {
+  if (!isWeb) return <Fragment>{children}</Fragment>;
+  return <View style={styles.fill}>{children}</View>;
+}
+
+const styles = StyleSheet.create({ fill: { flex: 1 } });

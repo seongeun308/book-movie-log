@@ -2,7 +2,7 @@ import { Pressable, ScrollView, StyleSheet, View, type ViewStyle } from 'react-n
 
 import { Text } from '@/components/Text';
 import { Alert } from '@/lib/alert';
-import { useIsWideWeb } from '@/lib/responsive';
+import { useIsWideWeb, type WebPressState } from '@/lib/responsive';
 import {
   AuthCancelledError,
   isDevSampleSignInAvailable,
@@ -134,7 +134,7 @@ function DevSampleSignIn() {
           onError: (error) => Alert.alert('샘플 계정으로 들어가지 못했어요', error.message),
         })
       }
-      style={({ hovered }) => [
+      style={({ hovered }: WebPressState) => [
         styles.devSample,
         { borderColor: colors.borderStrong },
         hovered && { backgroundColor: colors.surface },

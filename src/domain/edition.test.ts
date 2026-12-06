@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-import { normalizeTitle, pickIsbn13, splitEditionLabel, toIsbn13, workGroupKey } from './edition';
+import {
+  canAttachEdition,
+  normalizeTitle,
+  pickIsbn13,
+  splitEditionLabel,
+  toIsbn13,
+  workGroupKey,
+} from './edition';
 
 describe('판본 라벨 추출 (§4.1)', () => {
   it.each([
@@ -48,6 +55,28 @@ describe('같은 작품 묶기 키', () => {
     expect(normalizeTitle('The Great Gatsby: Special Edition')).toBe(
       normalizeTitle('the great gatsby'),
     );
+  });
+});
+
+describe('다른 판본으로 붙이기', () => {
+  const key = workGroupKey('데미안 (100쇄 기념 리커버)', ['헤르만 헤세']);
+  const shared = { type: 'book', createdBy: null, normalizedKey: workGroupKey('데미안', ['헤르만 헤세']) };
+
+  it('같은 작품(묶기 키 같음)의 공유 작품이면 붙임', () => {
+    expect(canAttachEdition(shared, key)).toBe(true);
+  });
+
+  it('다른 책에는 붙이지 않음', () => {
+    expect(canAttachEdition(shared, workGroupKey('1984', ['조지 오웰']))).toBe(false);
+  });
+
+  it('직접 등록 작품에는 붙이지 않음 — 공유 판본이 남의 비공개 작품을 가리키게 됨', () => {
+    expect(canAttachEdition({ ...shared, createdBy: 'u1' }, key)).toBe(false);
+  });
+
+  it('영화나 묶기 키 없는 작품에는 붙이지 않음', () => {
+    expect(canAttachEdition({ ...shared, type: 'movie' }, key)).toBe(false);
+    expect(canAttachEdition({ ...shared, normalizedKey: null }, key)).toBe(false);
   });
 });
 

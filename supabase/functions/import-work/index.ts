@@ -6,7 +6,7 @@ import type { SupabaseClient } from 'npm:@supabase/supabase-js@2';
 
 import { adminClient, userClient } from '../_shared/clients.ts';
 import { estimateThicknessMm, parseBookSize } from '../_shared/domain/bookSize.ts';
-import { isValidIsbn13, splitEditionLabel, workGroupKey } from '../_shared/domain/edition.ts';
+import { canAttachEdition, isValidIsbn13, splitEditionLabel, workGroupKey } from '../_shared/domain/edition.ts';
 import { mapKdc, mapKobisGenres, mapTmdbGenres } from '../_shared/domain/genreMap.ts';
 import { handle, HttpError, json, readBody } from '../_shared/http.ts';
 import { paletteFromUrl } from '../_shared/palette.ts';
@@ -153,11 +153,25 @@ async function importBook(
   const pageCount = nlPageCount(nl?.PAGE);
   const publishedDate = kakaoDate(kakao.datetime) ?? nlDate(nl?.PUBLISH_PREDATE);
 
+  const groupKey = workGroupKey(kakao.title, kakao.authors);
   let workId = attachToWorkId;
   if (workId) {
-    // 사용자에게 보이는 책 작품인지 사용자 권한으로 확인
-    const { data } = await userClient(req).from('works').select('id, type').eq('id', workId).maybeSingle();
-    if (!data || data.type !== 'book') throw new HttpError(404, 'not_found', '붙일 작품을 찾지 못했어요.');
+    // 판본은 공유 캐시 — 엉뚱한 작품에 붙으면 이 ISBN 을 고르는 모든 사용자가 그 작품으로 감.
+    // 사용자 권한(RLS)으로: 보이는 작품이고, 같은 책(묶기 키)의 공유 작품이고, 본인 기록이 있는지
+    const user = userClient(req);
+    const [{ data: work }, { count }] = await Promise.all([
+      user.from('works').select('type, created_by, normalized_key').eq('id', workId).maybeSingle(),
+      user
+        .from('records')
+        .select('id', { count: 'exact', head: true })
+        .eq('work_id', workId)
+        .is('deleted_at', null),
+    ]);
+    if (!work) throw new HttpError(404, 'not_found', '붙일 작품을 찾지 못했어요.');
+    const target = { type: work.type, createdBy: work.created_by, normalizedKey: work.normalized_key };
+    if (!count || !canAttachEdition(target, groupKey)) {
+      throw new HttpError(409, 'cannot_attach', '이 작품에는 판본을 붙일 수 없어요. 별개의 책으로 추가해 주세요.');
+    }
   } else {
     const work = {
       type: 'book',
@@ -165,7 +179,7 @@ async function importBook(
       source_id: isbn13, // 작품을 처음 만든 판본의 ISBN
       title,
       release_date: publishedDate,
-      normalized_key: workGroupKey(kakao.title, kakao.authors),
+      normalized_key: groupKey,
       creators: [
         ...kakao.authors.map((name) => ({ role: 'author', name })),
         ...kakao.translators.map((name) => ({ role: 'translator', name })),

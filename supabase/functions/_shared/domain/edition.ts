@@ -106,6 +106,25 @@ export function workGroupKey(title: string, authors: readonly string[]): string 
   return `${normalizeTitle(title)}|${author}`;
 }
 
+/** 판본을 붙일 대상 작품 (works 행에서 필요한 것만) */
+export type AttachTarget = {
+  type: string;
+  createdBy: string | null;
+  normalizedKey: string | null;
+};
+
+/**
+ * "다른 판본으로 다시 읽기" — 새 판본을 이 작품에 붙여도 되는지 (SCREENS 03).
+ * 판본은 ISBN 으로 모든 사용자가 같이 쓰는 공유 캐시라, 한 사용자가 엉뚱한 작품에 붙이면
+ * 그 ISBN 을 고르는 모든 사용자가 그 작품으로 가게 됨 → 서버(import-work)가 확인.
+ * - 책이고, 공유 작품(직접 등록 작품이 아님 — 다른 사용자에게는 안 보임)이고,
+ * - 새 판본의 묶기 키(제목 + 첫 저자)가 작품의 normalized_key 와 같을 때만.
+ *   검색(search)이 "다른 판본 기록 있음"을 고르는 기준과 같음.
+ */
+export function canAttachEdition(work: AttachTarget, editionGroupKey: string): boolean {
+  return work.type === 'book' && work.createdBy === null && work.normalizedKey === editionGroupKey;
+}
+
 /** ISBN10 → ISBN13 (검색 결과 합치기용). 형식이 안 맞으면 null */
 export function toIsbn13(raw: string): string | null {
   const s = raw.replace(/[^0-9Xx]/g, '').toUpperCase();

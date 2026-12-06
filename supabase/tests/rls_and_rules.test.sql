@@ -10,7 +10,12 @@ insert into auth.users (id, email) values
 insert into public.works (id, type, source, source_id, title)
 values ('aaaaaaaa-0000-0000-0000-000000000001', 'book', 'aladin', '9788937460449', '데미안');
 
-select is((select count(*)::int from public.profiles), 2, '가입하면 프로필이 생김');
+-- 로컬 seed(sample_1000.sql)의 샘플 사용자가 있어도 되도록, 이 테스트에서 만든 두 사용자만 셈
+select is(
+  (select count(*)::int from public.profiles
+   where user_id in ('11111111-1111-1111-1111-111111111111', '22222222-2222-2222-2222-222222222222')),
+  2, '가입하면 프로필이 생김'
+);
 
 -- 사용자 A로 로그인
 set local role authenticated;

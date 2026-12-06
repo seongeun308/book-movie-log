@@ -6,10 +6,16 @@ import type { WorkListItem } from '@/domain/workList';
 import { useDebouncedValue } from '@/lib/useDebouncedValue';
 import { useMyRecordSearch, useWorkList } from '@/queries/workList';
 
-import { WorkListView } from './WorkListView';
+import { WorkListView, type WorkListInitial } from './WorkListView';
 
 /** 08 리스트 — 내 기록 데이터 + 서버 검색(리뷰·문장)을 WorkListView 에 연결 */
-export function WorkListScreen({ header }: { header?: ReactElement }) {
+export function WorkListScreen({
+  header,
+  initial,
+}: {
+  header?: ReactElement;
+  initial?: WorkListInitial;
+}) {
   const list = useWorkList();
   const [text, setText] = useState('');
   const debounced = useDebouncedValue(text.trim(), 300);
@@ -37,6 +43,7 @@ export function WorkListScreen({ header }: { header?: ReactElement }) {
   return (
     <WorkListView
       header={header}
+      initial={initial}
       items={list.data}
       loading={list.isPending}
       error={list.error}

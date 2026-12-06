@@ -64,7 +64,11 @@ type Props = {
   onAdd?: () => void;
   /** 목록 맨 위에 함께 스크롤되는 머리 (화면 제목 등) */
   header?: ReactElement;
+  /** 처음 열 때 걸어 둘 범위 탭·필터 — 07-2 "기록 전체 보기" (바꾸려면 key 로 다시 마운트) */
+  initial?: WorkListInitial;
 };
+
+export type WorkListInitial = { tabs?: Partial<ListTabs>; filter?: Partial<ListFilter> };
 
 type ViewMode = 'list' | 'grid';
 
@@ -92,11 +96,12 @@ export function WorkListView({
   onQuickStatus,
   onAdd,
   header,
+  initial,
 }: Props) {
   const { colors } = useTheme();
   const { width } = useWindowDimensions();
-  const [tabs, setTabs] = useState<ListTabs>(DEFAULT_TABS);
-  const [filter, setFilter] = useState<ListFilter>(EMPTY_FILTER);
+  const [tabs, setTabs] = useState<ListTabs>(() => ({ ...DEFAULT_TABS, ...initial?.tabs }));
+  const [filter, setFilter] = useState<ListFilter>(() => ({ ...EMPTY_FILTER, ...initial?.filter }));
   const [sort, setSort] = useState<ListSort>('recent');
   const [view, setView] = useState<ViewMode>('list');
   const [sheetOpen, setSheetOpen] = useState(false);

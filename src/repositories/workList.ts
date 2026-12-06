@@ -14,7 +14,7 @@ const SUMMARY_COLUMNS = `work_id, type, latest_record_id, latest_round, status, 
   editions(publisher, published_date, cover_url, palette)`;
 
 /** max_rows 를 넘는 결과를 페이지로 나눠 모두 받음 (순서가 고정되도록 order 필수) */
-async function fetchAllPages<T>(
+export async function fetchAllPages<T>(
   page: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: unknown }>,
   message: string,
 ): Promise<T[]> {
@@ -127,7 +127,7 @@ export async function fetchWorkList(): Promise<WorkListItem[]> {
 }
 
 /** 내가 바꿔 둔 표지 전부 (사진은 서명 URL 까지) */
-async function fetchMyCoverOverrides(): Promise<CoverOverride[]> {
+export async function fetchMyCoverOverrides(): Promise<CoverOverride[]> {
   const { data, error } = await getSupabase()
     .from('user_cover_overrides')
     .select('id, work_id, edition_id, cover_image_path, tmdb_poster_path')

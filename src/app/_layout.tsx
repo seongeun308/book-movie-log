@@ -138,11 +138,19 @@ function Navigation() {
                   headerShown: true,
                   headerTransparent: false,
                   title: '직접 등록',
+                  // 웹 W20: 하단 고정 바가 화면 폭 전체, 본문 960px 은 화면이 직접
+                  ...(isWeb && WEB_FULL),
                 }}
               />
               <Stack.Screen
                 name="work/[id]/index"
-                options={{ headerShown: true, title: '', headerBackButtonDisplayMode: 'minimal' }}
+                options={{
+                  headerShown: true,
+                  title: '',
+                  headerBackButtonDisplayMode: 'minimal',
+                  // 웹 W3: 히어로 띠가 화면 폭 전체라 본문 틀은 화면이 직접 (PageContainer)
+                  ...(isWeb && WEB_FULL),
+                }}
               />
               {/* 04-1 · 04-2 · 19 · 20 · 18 설정 · 계정 삭제 · 정보 */}
               {[

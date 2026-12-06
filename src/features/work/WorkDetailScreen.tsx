@@ -1,25 +1,22 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { Cover } from '@/components/Cover';
 import { SymbolView } from '@/components/Symbol';
 import { Text } from '@/components/Text';
-import { coverTarget, findOverride, resolveCover } from '@/domain/cover';
-import { editionLine } from '@/domain/detail';
 import { genreName } from '@/domain/genre';
-import { latestRound, REWATCH_LABEL } from '@/domain/status';
-import { showSaveError } from '@/lib/saveError';
-import { useResetCover, useSetCoverPhoto } from '@/queries/covers';
-import { useDeleteRecord, useWorkDetail, type WorkDetail } from '@/queries/records';
+import { REWATCH_LABEL } from '@/domain/status';
+import { Alert } from '@/lib/alert';
+import { useIsWideWeb } from '@/lib/responsive';
+import { useWorkDetail, type WorkDetail } from '@/queries/records';
 import { useTheme } from '@/theme/ThemeProvider';
 import { hitSize, radius, spacing } from '@/theme/tokens';
 
-import { pickCoverPhoto, showActions } from './coverActions';
 import { MyRecordCard } from './MyRecordCard';
 import { RoundQuotes, RoundReviews } from './RoundSections';
-import { Alert } from '@/lib/alert';
+import { useDetailModel } from './useDetailModel';
+import { WorkDetailWeb } from './WorkDetailWeb';
 
 /**
  * 04 작품 상세 — 상단 메타 + 내 기록(회차 선택·상태·날짜·평점) + 회차별 리뷰·문장 카드.
@@ -29,6 +26,7 @@ export function WorkDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { colors } = useTheme();
   const detail = useWorkDetail(id);
+  const wide = useIsWideWeb();
 
   if (detail.isPending) {
     return (
@@ -45,111 +43,24 @@ export function WorkDetailScreen() {
       </View>
     );
   }
-  return <Detail data={detail.data} />;
+  return wide ? <WorkDetailWeb data={detail.data} /> : <Detail data={detail.data} />;
 }
 
 function Detail({ data }: { data: WorkDetail }) {
   const { colors } = useTheme();
-  const { work, editions, records } = data;
-  const latest = latestRound(records);
-  // 고른 회차는 그때의 최신 회차와 함께 기억 — 새 회차가 생기거나 최신 회차가 지워지면 최신으로 (05-1)
-  const [pick, setPick] = useState<{ id: string; latestId: string | undefined } | null>(null);
-  const selected =
-    (pick?.latestId === latest?.id && records.find((r) => r.id === pick?.id)) || latest;
-  const setSelectedId = (id: string) => setPick({ id, latestId: latest?.id });
-  const remove = useDeleteRecord(work.id);
-  const setPhoto = useSetCoverPhoto(work.id);
-  const resetCover = useResetCover(work.id);
-
-  const edition = editions.find((e) => e.id === selected?.editionId) ?? null;
-  const target = coverTarget(work.type, work.id, edition?.id);
-  const cover = resolveCover(findOverride(data.covers, target), edition?.coverUrl, work.coverUrl);
-  const coverBusy = setPhoto.isPending || resetCover.isPending;
-  const year = (edition?.publishedDate ?? work.releaseDate)?.slice(0, 4);
-  const directors = work.creators.filter((c) => c.role === 'director').map((c) => c.name);
-  const authors = work.creators.filter((c) => c.role === 'author').map((c) => c.name);
-  const translator =
-    edition?.translator ??
-    (work.creators
-      .filter((c) => c.role === 'translator')
-      .map((c) => c.name)
-      .join(', ') ||
-      null);
-  const people =
-    work.type === 'movie'
-      ? directors.length
-        ? `감독 ${directors.join(', ')}`
-        : null
-      : [authors.join(', ') || null, translator ? `${translator} 옮김` : null]
-          .filter(Boolean)
-          .join(' · ') || null;
-  const facts =
-    work.type === 'movie'
-      ? [year, work.runtime ? `${work.runtime}분` : null, work.country]
-      : [edition?.publisher, year, edition?.pageCount ? `${edition.pageCount}쪽` : null];
-  const editionsText = editionLine(records, editions);
-
-  const confirmDelete = () => {
-    if (!selected) return;
-    const last = records.length === 1;
-    Alert.alert(
-      `${selected.round}회차 기록을 삭제할까요?`,
-      last
-        ? '이 작품의 마지막 기록이라 목록·서재·캘린더에서 사라져요.'
-        : '이 회차의 상태·날짜·평점이 사라져요. 다른 회차 기록은 그대로 남아요.',
-      [
-        { text: '취소', style: 'cancel' },
-        {
-          text: '삭제',
-          style: 'destructive',
-          onPress: () =>
-            remove.mutate(selected.id, {
-              onSuccess: () => {
-                if (last) router.back();
-              },
-              onError: (e) => Alert.alert('삭제하지 못했어요', e.message),
-            }),
-        },
-      ],
-    );
-  };
-
-  const changePhoto = async (source: 'camera' | 'library') => {
-    try {
-      const photo = await pickCoverPhoto(source);
-      if (!photo) return;
-      const upload = () =>
-        setPhoto.mutate(
-          { target, ...photo },
-          { onError: (e) => showSaveError(e, { retry: upload, what: '표지를 바꾸지' }) },
-        );
-      upload();
-    } catch {
-      Alert.alert(
-        source === 'camera' ? '카메라를 열 수 없어요' : '앨범을 열 수 없어요',
-        '잠시 후 다시 시도해 주세요.',
-      );
-    }
-  };
-  const restoreCover = (): void =>
-    resetCover.mutate(target, {
-      onError: (e) => showSaveError(e, { retry: restoreCover, what: '되돌리지' }),
-    });
-
-  const openCoverMenu = () => {
-    if (coverBusy) return;
-    if (work.type === 'movie') {
-      router.push({ pathname: '/sheets/poster', params: { workId: work.id } });
-      return;
-    }
-    showActions('표지 바꾸기', [
-      { label: '사진 찍기', onPress: () => changePhoto('camera') },
-      { label: '앨범에서 고르기', onPress: () => changePhoto('library') },
-      ...(cover.overridden
-        ? [{ label: '원래 표지로 되돌리기', destructive: true, onPress: restoreCover }]
-        : []),
-    ]);
-  };
+  const { work, records } = data;
+  const {
+    selected,
+    setSelectedId,
+    edition,
+    cover,
+    coverBusy,
+    people,
+    facts,
+    editionsText,
+    confirmDelete,
+    openCoverMenu,
+  } = useDetailModel(data);
 
   const openMenu = () =>
     Alert.alert(work.title, undefined, [
@@ -218,7 +129,7 @@ function Detail({ data }: { data: WorkDetail }) {
             ) : null}
             {people ? <Text variant="caption">{people}</Text> : null}
             <Text variant="caption" color="textSecondary">
-              {facts.filter(Boolean).join(' · ')}
+              {facts.join(' · ')}
             </Text>
             {work.commonGenres.length ? (
               <Text variant="caption" color="textSecondary">

@@ -11,10 +11,12 @@ import {
   filterByType,
   groupByDate,
   leadingBlanks,
+  matchPeriod,
   monthDays,
   periodDays,
   periodLabel,
   periodOf,
+  periodSummary,
   progressBar,
   progressCoverage,
   recordedDayCount,
@@ -283,5 +285,36 @@ describe('읽는 중 기간 막대', () => {
     expect(calendarEntries([done], '2026-11-01', '2026-11-30').map((e) => e.date)).toEqual([
       '2026-11-04',
     ]);
+  });
+});
+
+describe('웹 W2 요약 칩 · W17 머리 기간', () => {
+  type Row = RecordState & { type: 'movie' | 'book' };
+  const row = (over: Partial<Row>): Row => ({ ...rec({}), type: 'movie', ...over });
+
+  it('영화·책 수, 기록한 날, 평균 평점(평점 있는 회차만, 소수 첫째 자리)', () => {
+    const entries = calendarEntries(
+      [
+        row({ id: 'a', status: 'done', finishedDate: '2026-11-03', rating: 4 }),
+        row({ id: 'b', status: 'done', finishedDate: '2026-11-03', rating: 3.5 }),
+        row({ id: 'c', type: 'book', status: 'in_progress', startedDate: '2026-11-10' }),
+        row({ id: 'd', type: 'book', status: 'done', finishedDate: '2026-11-11', rating: 5 }),
+      ],
+      '2026-11-01',
+      '2026-11-30',
+    );
+    expect(periodSummary(entries)).toEqual({ movie: 2, book: 2, days: 3, avgRating: 4.2 });
+    expect(periodSummary([])).toEqual({ movie: 0, book: 0, days: 0, avgRating: null });
+  });
+
+  it('주·달·해와 꼭 같은 기간만 그 기간으로', () => {
+    expect(matchPeriod('2026-11-01', '2026-11-30')).toEqual(periodOf('month', '2026-11-01'));
+    expect(matchPeriod('2026-01-01', '2026-12-31')?.view).toBe('year');
+    expect(matchPeriod('2026-11-22', '2026-11-28')?.view).toBe('week');
+    // 일요일 시작이 아닌 7일, 최근 3개월, 한쪽만 있는 기간
+    expect(matchPeriod('2026-11-23', '2026-11-29')).toBeNull();
+    expect(matchPeriod('2026-09-01', '2026-11-30')).toBeNull();
+    expect(matchPeriod('2026-11-01', null)).toBeNull();
+    expect(matchPeriod(null, null)).toBeNull();
   });
 });

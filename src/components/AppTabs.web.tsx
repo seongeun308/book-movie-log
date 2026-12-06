@@ -4,7 +4,7 @@ import { StyleSheet } from 'react-native';
 import { PageContainer } from './PageContainer';
 
 /** 화면이 스스로 PageContainer 로 본문 폭을 정하는 탭 — 스크롤 막대가 창 가장자리에 오게 폭 전체를 줌 */
-const FULL_WIDTH_PATHS = ['/records'];
+const FULL_WIDTH_PATHS = ['/', '/records', '/library', '/stats', '/my'];
 
 /**
  * 웹 — 메뉴 5개(홈·기록·서재·통계·MY)는 루트의 WebTopBar 가 맡고(모든 웹 페이지 공통),

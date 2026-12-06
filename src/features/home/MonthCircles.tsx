@@ -22,16 +22,19 @@ export function MonthCircles({
   month,
   kinds,
   today,
+  circleSize,
 }: {
   year: number;
   month: number;
   kinds: ReadonlyMap<IsoDate, DayKind>;
   today: IsoDate;
+  /** 원 크기를 고정할 때 (웹 W1: 38px). 없으면 화면 폭에 맞춤 */
+  circleSize?: number;
 }) {
   const { colors } = useTheme();
   const { width } = useWindowDimensions();
-  const cell = Math.floor((width - INSET) / 7);
-  const size = Math.min(MAX_CIRCLE, cell - 8);
+  const cell = circleSize ? circleSize + 14 : Math.floor((width - INSET) / 7);
+  const size = circleSize ?? Math.min(MAX_CIRCLE, cell - 8);
   const cells: (IsoDate | null)[] = [
     ...Array<null>(leadingBlanks(year, month)).fill(null),
     ...monthDays(year, month),

@@ -1,0 +1,259 @@
+import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
+import {
+  ActivityIndicator,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  TextInput,
+  View,
+} from 'react-native';
+
+import { CardGrid } from '@/components/CardGrid';
+import { Chip } from '@/components/Chip';
+import { PageContainer } from '@/components/PageContainer';
+import { SymbolView } from '@/components/Symbol';
+import { Text } from '@/components/Text';
+import { groupSearchItems, type SearchGroup, type SearchScope } from '@/domain/search';
+import type { WebPressState } from '@/lib/responsive';
+import { useRecordedSummaries, useWorkSearch, type RecordedSummary } from '@/queries/works';
+import { useTheme } from '@/theme/ThemeProvider';
+import { fonts, radius, spacing } from '@/theme/tokens';
+
+import { EmptyState, ErrorState } from './SearchStates';
+import { goManual, useAddFromSearch } from './useAddFromSearch';
+import { WebSearchCard } from './WebSearchCard';
+
+const SCOPES: { value: SearchScope; label: string }[] = [
+  { value: 'all', label: '전체' },
+  { value: 'book', label: '책' },
+  { value: 'movie', label: '영화' },
+];
+
+/**
+ * W10 검색 결과 · 기록 추가 (웹 ≥768px) — 상단 메뉴 검색창의 검색어(?q=)로 결과 페이지.
+ * 전체/책/영화 칩 → 책 · 영화 묶음별 2열 카드 → 맨 아래 직접 등록. 결과 없음(25) · 실패(27).
+ */
+export function SearchResultsPage() {
+  const { colors } = useTheme();
+  const { q } = useLocalSearchParams<{ q?: string }>();
+  const query = (q ?? '').trim();
+  const [scope, setScope] = useState<SearchScope>('all');
+  const search = useWorkSearch(query, scope);
+  const add = useAddFromSearch();
+
+  const groups = search.data ? groupSearchItems(search.data.items) : [];
+  const recordedIds = groups.flatMap((g) =>
+    g.items.map((i) => i.recorded?.workId).filter((id): id is string => !!id),
+  );
+  const summaries = useRecordedSummaries(recordedIds);
+  const byWork = new Map((summaries.data ?? []).map((s) => [s.workId, s]));
+  const books = groups.filter((g) => g.items[0].type === 'book');
+  const movies = groups.filter((g) => g.items[0].type === 'movie');
+  const stale = search.isPlaceholderData;
+
+  const section = (title: string, list: SearchGroup[]) =>
+    list.length ? (
+      <Section title={title} count={list.length} groups={list} byWork={byWork} add={add} />
+    ) : null;
+
+  return (
+    <>
+      <Stack.Screen
+        options={{ headerShown: false, title: query ? `${query} 검색` : '기록 추가' }}
+      />
+      <ScrollView
+        style={{ backgroundColor: colors.background }}
+        contentContainerStyle={styles.scroll}>
+        <PageContainer style={styles.page}>
+          {query ? (
+            <View style={styles.head}>
+              <Text variant="title">
+                &ldquo;{query}&rdquo; 검색 결과
+                {search.data ? (
+                  <Text variant="title" color="textSecondary">
+                    {' '}
+                    {groups.length}
+                  </Text>
+                ) : null}
+              </Text>
+              <View accessibilityRole="tablist" style={styles.chips}>
+                {SCOPES.map((s) => (
+                  <Chip
+                    key={s.value}
+                    label={s.label}
+                    selected={scope === s.value}
+                    onPress={() => setScope(s.value)}
+                  />
+                ))}
+              </View>
+            </View>
+          ) : (
+            <StartBox />
+          )}
+
+          {!query ? null : search.isError && !search.data ? (
+            <ErrorState error={search.error} onRetry={() => search.refetch()} />
+          ) : search.isPending ? (
+            <ActivityIndicator style={styles.loading} color={colors.textSecondary} />
+          ) : (
+            <View style={[styles.results, stale && styles.stale]}>
+              {search.data?.failedSources.length ? (
+                <Text variant="caption" color="textSecondary">
+                  {search.data.failedSources.some((s) => s === 'kakao')
+                    ? '책 정보를 불러오지 못했어요. 영화 결과만 보여요.'
+                    : '영화 정보를 불러오지 못했어요. 책 결과만 보여요.'}
+                </Text>
+              ) : null}
+              {groups.length === 0 ? <EmptyState /> : null}
+              {section('책', books)}
+              {section('영화', movies)}
+            </View>
+          )}
+
+          {query && groups.length ? <ManualBlock /> : null}
+        </PageContainer>
+      </ScrollView>
+    </>
+  );
+}
+
+function Section({
+  title,
+  count,
+  groups,
+  byWork,
+  add,
+}: {
+  title: string;
+  count: number;
+  groups: SearchGroup[];
+  byWork: Map<string, RecordedSummary>;
+  add: ReturnType<typeof useAddFromSearch>;
+}) {
+  return (
+    <View style={styles.section}>
+      <Text variant="heading">
+        {title}{' '}
+        <Text variant="heading" color="textSecondary">
+          {count}
+        </Text>
+      </Text>
+      <CardGrid minItemWidth={440} maxColumns={2}>
+        {groups.map((g) => {
+          const workId = g.items.find((i) => i.recorded)?.recorded?.workId;
+          return (
+            <WebSearchCard
+              key={g.key}
+              group={g}
+              summary={workId ? byWork.get(workId) : undefined}
+              onStart={add.startWith}
+              busyId={add.importingId}
+              disabled={add.pending}
+            />
+          );
+        })}
+      </CardGrid>
+    </View>
+  );
+}
+
+/** 검색어 없이 "+ 기록 추가"로 들어왔을 때 — 큰 검색창 */
+function StartBox() {
+  const { colors } = useTheme();
+  const [text, setText] = useState('');
+  const submit = () => {
+    const q = text.trim();
+    if (q) router.setParams({ q });
+  };
+  return (
+    <View style={styles.start}>
+      <Text variant="title">무엇을 기록할까요?</Text>
+      <View
+        style={[
+          styles.startInput,
+          { backgroundColor: colors.card, borderColor: colors.borderStrong },
+        ]}>
+        <SymbolView name="magnifyingglass" tintColor={colors.textSecondary} size={18} />
+        <TextInput
+          value={text}
+          onChangeText={setText}
+          onSubmitEditing={submit}
+          autoFocus
+          placeholder="영화·책 제목, 감독, 저자"
+          placeholderTextColor={colors.textDisabled}
+          accessibilityLabel="검색어"
+          enterKeyHint="search"
+          style={[styles.input, { color: colors.text }]}
+        />
+      </View>
+      <Text variant="caption" color="textSecondary">
+        영화는 제목이나 원제로, 책은 제목·저자로 찾아보세요.
+      </Text>
+      <ManualBlock />
+    </View>
+  );
+}
+
+function ManualBlock() {
+  const { colors } = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="link"
+      onPress={goManual}
+      style={({ hovered }: WebPressState) => [
+        styles.manual,
+        { borderColor: hovered ? colors.borderStrong : colors.border },
+      ]}>
+      <View style={styles.flex}>
+        <Text variant="bodyMedium">찾는 작품이 없나요?</Text>
+        <Text variant="caption" color="textSecondary">
+          독립출판물·해외 원서·영화제 상영작은 직접 등록할 수 있어요.
+        </Text>
+      </View>
+      <Text variant="bodyMedium" style={styles.underline}>
+        직접 등록하기
+      </Text>
+      <SymbolView name="chevron.right" tintColor={colors.text} size={14} />
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  scroll: { paddingBottom: spacing.xxxl * 2 },
+  page: { paddingTop: spacing.xxl, gap: spacing.xxl },
+  head: { gap: spacing.lg },
+  chips: { flexDirection: 'row', gap: spacing.sm },
+  loading: { marginTop: spacing.xxl },
+  results: { gap: spacing.xxxl },
+  stale: { opacity: 0.6 },
+  section: { gap: spacing.lg },
+  start: {
+    gap: spacing.lg,
+    maxWidth: 640,
+    width: '100%',
+    alignSelf: 'center',
+    paddingTop: spacing.xxl,
+  },
+  startInput: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    height: 52,
+    paddingHorizontal: spacing.lg,
+    borderRadius: radius.button,
+    borderWidth: 1,
+  },
+  input: { flex: 1, height: '100%', fontFamily: fonts.sans, fontSize: 17 },
+  manual: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    padding: spacing.lg,
+    borderRadius: radius.card,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+  },
+  flex: { flex: 1 },
+  underline: { textDecorationLine: 'underline' },
+});

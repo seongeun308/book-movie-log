@@ -1,4 +1,4 @@
-import { Link, router, usePathname, type Href } from 'expo-router';
+import { Link, router, useGlobalSearchParams, usePathname, type Href } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import {
   Pressable,
@@ -127,15 +127,23 @@ function NavLink({
   );
 }
 
-/** 상단 검색창 — Enter 로 검색 결과(W10, 지금은 03 검색 화면)로 */
+/** 상단 검색창 — Enter 로 W10 검색 결과. 결과 페이지에 있는 동안은 그 검색어를 보여 줌 */
 function SearchBox() {
   const { colors } = useTheme();
-  const [text, setText] = useState('');
+  const pathname = usePathname();
+  const { q } = useGlobalSearchParams<{ q?: string }>();
+  const current = pathname === '/search' ? (q ?? '') : '';
+  const [text, setText] = useState(current);
+  const [shown, setShown] = useState(current);
+  if (current !== shown) {
+    setShown(current);
+    setText(current);
+  }
   const submit = () => {
-    const q = text.trim();
-    if (!q) return;
-    router.push({ pathname: '/search', params: { q } });
-    setText('');
+    const next = text.trim();
+    if (!next) return;
+    if (pathname === '/search') router.setParams({ q: next });
+    else router.push({ pathname: '/search', params: { q: next } });
   };
   return (
     <View style={[styles.search, { backgroundColor: colors.surface }]}>

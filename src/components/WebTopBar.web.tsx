@@ -34,6 +34,9 @@ export function WebTopBar() {
   const pathname = usePathname();
   const wide = useIsWideWeb();
 
+  // W13 리뷰 작성은 메뉴 대신 "‹ 작품으로 돌아가기" 줄을 화면이 직접 그림
+  if (wide && pathname.startsWith('/review/')) return null;
+
   return (
     <View
       role="banner"

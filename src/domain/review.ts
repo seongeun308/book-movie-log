@@ -214,3 +214,34 @@ export function ratingNote(type: WorkType, round: number, hasOtherReviews: boole
     ? `${round}회차 ${what}의 평점이에요. 이 회차의 다른 리뷰에도 같이 보여요.`
     : `${round}회차 ${what}의 평점이에요.`;
 }
+
+// ───────────────────────── 웹 W14 월별 묶음 ─────────────────────────
+
+/** 날짜순 정렬일 때만 월별로 묶음 (평점·회차 순은 한 줄로) */
+export function groupsByMonth(sort: ReviewSort): boolean {
+  return sort === 'latest' || sort === 'oldest';
+}
+
+/**
+ * 이미 정렬된 목록을 이어지는 같은 달끼리 묶음 — 순서는 그대로.
+ * monthOf: 항목 → "YYYY-MM" (작성 시각의 기기 시간대 달은 화면에서 계산)
+ */
+export function groupByMonth<T>(
+  items: readonly T[],
+  monthOf: (item: T) => string,
+): { month: string; items: T[] }[] {
+  const out: { month: string; items: T[] }[] = [];
+  for (const item of items) {
+    const month = monthOf(item);
+    const last = out[out.length - 1];
+    if (last && last.month === month) last.items.push(item);
+    else out.push({ month, items: [item] });
+  }
+  return out;
+}
+
+/** "2026-12" → "2026년 12월" */
+export function monthLabel(month: string): string {
+  const [y, m] = month.split('-');
+  return `${y}년 ${Number(m)}월`;
+}

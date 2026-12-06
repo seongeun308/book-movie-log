@@ -3,7 +3,10 @@ import { describe, expect, it } from 'vitest';
 import {
   charCount,
   EMPTY_DRAFT,
+  groupByMonth,
+  groupsByMonth,
   matchesQuery,
+  monthLabel,
   normalizeDraft,
   parseBold,
   plainBody,
@@ -120,5 +123,24 @@ describe('리뷰 목록', () => {
     expect(reviewEmptyText('done', 0)).toBe('이 회차에 남긴 리뷰가 없어요.');
     expect(reviewEmptyText('in_progress', 0)).toBe('완료 후 리뷰를 남길 수 있어요.');
     expect(reviewEmptyText('in_progress', 2)).toMatch(/숨겨진 리뷰 2개/);
+  });
+});
+
+describe('W14 월별 묶음', () => {
+  it('이어지는 같은 달끼리 묶고 순서 유지', () => {
+    const items = ['2026-12-05', '2026-12-01', '2026-11-30', '2026-12-10'];
+    expect(groupByMonth(items, (d) => d.slice(0, 7))).toEqual([
+      { month: '2026-12', items: ['2026-12-05', '2026-12-01'] },
+      { month: '2026-11', items: ['2026-11-30'] },
+      { month: '2026-12', items: ['2026-12-10'] },
+    ]);
+    expect(groupByMonth([], (d: string) => d)).toEqual([]);
+  });
+
+  it('날짜순 정렬일 때만 묶음 · 달 이름', () => {
+    expect(groupsByMonth('latest')).toBe(true);
+    expect(groupsByMonth('oldest')).toBe(true);
+    expect(groupsByMonth('ratingHigh')).toBe(false);
+    expect(monthLabel('2026-03')).toBe('2026년 3월');
   });
 });

@@ -14,9 +14,19 @@ import { Chip } from '@/components/Chip';
 import { PageContainer } from '@/components/PageContainer';
 import { SymbolView } from '@/components/Symbol';
 import { Text } from '@/components/Text';
-import { groupSearchItems, type SearchGroup, type SearchScope } from '@/domain/search';
+import {
+  groupSearchItems,
+  type SearchExtent,
+  type SearchGroup,
+  type SearchScope,
+} from '@/domain/search';
 import type { WebPressState } from '@/lib/responsive';
-import { useRecordedSummaries, useWorkSearch, type RecordedSummary } from '@/queries/works';
+import {
+  useRecordedSummaries,
+  useSearchExtents,
+  useWorkSearch,
+  type RecordedSummary,
+} from '@/queries/works';
 import { useTheme } from '@/theme/ThemeProvider';
 import { fonts, radius, spacing } from '@/theme/tokens';
 
@@ -47,6 +57,8 @@ export function SearchResultsPage() {
     g.items.map((i) => i.recorded?.workId).filter((id): id is string => !!id),
   );
   const summaries = useRecordedSummaries(recordedIds);
+  // 쪽수·러닝타임은 카드가 뜬 뒤 따로 (검색 API 에 없음)
+  const extents = useSearchExtents(search.data?.items).data;
   const byWork = new Map((summaries.data ?? []).map((s) => [s.workId, s]));
   const books = groups.filter((g) => g.items[0].type === 'book');
   const movies = groups.filter((g) => g.items[0].type === 'movie');
@@ -54,7 +66,14 @@ export function SearchResultsPage() {
 
   const section = (title: string, list: SearchGroup[]) =>
     list.length ? (
-      <Section title={title} count={list.length} groups={list} byWork={byWork} add={add} />
+      <Section
+        title={title}
+        count={list.length}
+        groups={list}
+        byWork={byWork}
+        extents={extents}
+        add={add}
+      />
     ) : null;
 
   return (
@@ -123,12 +142,14 @@ function Section({
   count,
   groups,
   byWork,
+  extents,
   add,
 }: {
   title: string;
   count: number;
   groups: SearchGroup[];
   byWork: Map<string, RecordedSummary>;
+  extents: Record<string, SearchExtent> | undefined;
   add: ReturnType<typeof useAddFromSearch>;
 }) {
   return (
@@ -147,6 +168,7 @@ function Section({
               key={g.key}
               group={g}
               summary={workId ? byWork.get(workId) : undefined}
+              extents={extents}
               onStart={add.startWith}
               busyId={add.importingId}
               disabled={add.pending}

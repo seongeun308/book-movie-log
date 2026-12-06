@@ -19,6 +19,7 @@ import {
   rowMeta,
   searchPeople,
   sortWorks,
+  defaultSortDir,
   statusTabLabel,
   toggleIn,
   type ListFilter,
@@ -241,6 +242,26 @@ describe('정렬', () => {
   it('숫자가 든 제목은 숫자 크기대로', () => {
     const nums = [item({ workId: '1', title: '해리 10' }), item({ workId: '2', title: '해리 2' })];
     expect(sortWorks(nums, 'title').map((i) => i.workId)).toEqual(['2', '1']);
+  });
+
+  it('W17 열 정렬: 방향을 뒤집어도 값 없는 작품은 맨 뒤', () => {
+    const dirOrder = (s: Parameters<typeof sortWorks>[1], d: 'asc' | 'desc') =>
+      sortWorks(items, s, d).map((i) => i.workId);
+    expect(dirOrder('date', 'asc')).toEqual(['a', 'c', 'b']);
+    expect(dirOrder('rating', 'asc')).toEqual(['a', 'c', 'b']);
+    expect(dirOrder('title', 'desc')).toEqual(['c', 'a', 'b']);
+    expect(defaultSortDir('title')).toBe('asc');
+    expect(defaultSortDir('date')).toBe('desc');
+  });
+
+  it('W17 회차 수 · 리뷰+문장 수', () => {
+    const rows = [
+      item({ workId: 'p', title: '가', roundCount: 1, reviewCount: 2, quoteCount: 3 }),
+      item({ workId: 'q', title: '나', roundCount: 3, reviewCount: 0, quoteCount: 1 }),
+    ];
+    expect(sortWorks(rows, 'rounds').map((i) => i.workId)).toEqual(['q', 'p']);
+    expect(sortWorks(rows, 'notes').map((i) => i.workId)).toEqual(['p', 'q']);
+    expect(sortWorks(rows, 'notes', 'asc').map((i) => i.workId)).toEqual(['q', 'p']);
   });
 });
 

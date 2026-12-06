@@ -5,6 +5,7 @@ import { ActivityIndicator, FlatList, StyleSheet, View } from 'react-native';
 import { Button } from '@/components/Button';
 import { MenuButton } from '@/components/MenuButton';
 import { Text } from '@/components/Text';
+import { WebPageHead } from '@/components/WebPageHead';
 import {
   REVIEW_SORT_LABEL,
   roundCounts,
@@ -39,7 +40,13 @@ export function WorkReviewsScreen() {
 
   return (
     <View style={[styles.root, { backgroundColor: colors.background }]}>
-      <Stack.Screen options={{ title: detail.data ? `${detail.data.work.title} 리뷰` : '리뷰' }} />
+      <Stack.Screen
+        options={{
+          title: detail.data ? `${detail.data.work.title} 리뷰` : '리뷰',
+          // 넓은 웹: 스택 헤더 대신 본문 틀 안의 머리 줄 (헤더 제목이 창 왼쪽 끝에 붙어서)
+          headerShown: !wide,
+        }}
+      />
       {reviews.isPending ? (
         <ActivityIndicator style={styles.loading} color={colors.textSecondary} />
       ) : reviews.isError ? (
@@ -54,26 +61,38 @@ export function WorkReviewsScreen() {
           contentInsetAdjustmentBehavior="automatic"
           contentContainerStyle={[styles.content, wide && styles.webContent]}
           ListHeaderComponent={
-            <View style={styles.toolbar}>
-              <MenuButton
-                title="회차"
-                label={round === 'all' ? '전체 회차' : `${round}회차`}
-                value={round}
-                onChange={setRound}
-                options={[
-                  { value: 'all' as const, label: `전체 회차 (${all.length})` },
-                  ...counts.map((c) => ({ value: c.round, label: `${c.round}회차 (${c.count})` })),
-                ]}
-              />
-              <View style={styles.flex} />
-              <MenuButton
-                title="정렬"
-                label={REVIEW_SORT_LABEL[sort]}
-                value={sort}
-                onChange={setSort}
-                options={SORTS.map((s) => ({ value: s, label: REVIEW_SORT_LABEL[s] }))}
-              />
-            </View>
+            <>
+              {wide ? (
+                <WebPageHead
+                  backLabel={detail.data?.work.title ?? '작품'}
+                  fallback={`/work/${id}`}
+                  title="리뷰"
+                />
+              ) : null}
+              <View style={styles.toolbar}>
+                <MenuButton
+                  title="회차"
+                  label={round === 'all' ? '전체 회차' : `${round}회차`}
+                  value={round}
+                  onChange={setRound}
+                  options={[
+                    { value: 'all' as const, label: `전체 회차 (${all.length})` },
+                    ...counts.map((c) => ({
+                      value: c.round,
+                      label: `${c.round}회차 (${c.count})`,
+                    })),
+                  ]}
+                />
+                <View style={styles.flex} />
+                <MenuButton
+                  title="정렬"
+                  label={REVIEW_SORT_LABEL[sort]}
+                  value={sort}
+                  onChange={setSort}
+                  options={SORTS.map((s) => ({ value: s, label: REVIEW_SORT_LABEL[s] }))}
+                />
+              </View>
+            </>
           }
           ListEmptyComponent={
             <Text color="textSecondary" style={styles.empty}>

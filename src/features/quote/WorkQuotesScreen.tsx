@@ -8,6 +8,7 @@ import { MenuButton } from '@/components/MenuButton';
 import { QuoteCard } from '@/components/QuoteCard';
 import { SymbolView } from '@/components/Symbol';
 import { Text } from '@/components/Text';
+import { WebPageHead } from '@/components/WebPageHead';
 import { quoteSortLabel, sortQuotes, type QuoteItem, type QuoteSort } from '@/domain/quote';
 import { roundCounts } from '@/domain/review';
 import { latestRound } from '@/domain/status';
@@ -55,6 +56,8 @@ export function WorkQuotesScreen() {
           title: detail.data
             ? `${detail.data.work.title} ${type === 'movie' ? '대사' : '문장'}`
             : '문장 카드',
+          // 넓은 웹: 스택 헤더 대신 본문 틀 안의 머리 줄 (헤더 제목이 창 왼쪽 끝에 붙어서)
+          headerShown: !wide,
         }}
       />
       {quotes.isPending ? (
@@ -74,37 +77,49 @@ export function WorkQuotesScreen() {
           contentContainerStyle={[styles.content, wide && !grid && styles.webList]}
           columnWrapperStyle={grid ? styles.columns : undefined}
           ListHeaderComponent={
-            <View style={styles.toolbar}>
-              <MenuButton
-                title="회차"
-                label={round === 'all' ? '전체 회차' : `${round}회차`}
-                value={round}
-                onChange={setRound}
-                options={[
-                  { value: 'all' as const, label: `전체 회차 (${all.length})` },
-                  ...counts.map((c) => ({ value: c.round, label: `${c.round}회차 (${c.count})` })),
-                ]}
-              />
-              <View style={styles.flex} />
-              <MenuButton
-                title="정렬"
-                label={quoteSortLabel(type, sort)}
-                value={sort}
-                onChange={setSort}
-                options={SORTS.map((s) => ({ value: s, label: quoteSortLabel(type, s) }))}
-              />
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={grid ? '리스트로 보기' : '격자로 보기'}
-                onPress={() => setGrid((v) => !v)}
-                style={styles.iconButton}>
-                <SymbolView
-                  name={grid ? 'list.bullet' : 'square.grid.2x2'}
-                  tintColor={colors.text}
-                  size={18}
+            <>
+              {wide ? (
+                <WebPageHead
+                  backLabel={detail.data?.work.title ?? '작품'}
+                  fallback={`/work/${id}`}
+                  title={type === 'movie' ? '대사' : '문장'}
                 />
-              </Pressable>
-            </View>
+              ) : null}
+              <View style={styles.toolbar}>
+                <MenuButton
+                  title="회차"
+                  label={round === 'all' ? '전체 회차' : `${round}회차`}
+                  value={round}
+                  onChange={setRound}
+                  options={[
+                    { value: 'all' as const, label: `전체 회차 (${all.length})` },
+                    ...counts.map((c) => ({
+                      value: c.round,
+                      label: `${c.round}회차 (${c.count})`,
+                    })),
+                  ]}
+                />
+                <View style={styles.flex} />
+                <MenuButton
+                  title="정렬"
+                  label={quoteSortLabel(type, sort)}
+                  value={sort}
+                  onChange={setSort}
+                  options={SORTS.map((s) => ({ value: s, label: quoteSortLabel(type, s) }))}
+                />
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={grid ? '리스트로 보기' : '격자로 보기'}
+                  onPress={() => setGrid((v) => !v)}
+                  style={styles.iconButton}>
+                  <SymbolView
+                    name={grid ? 'list.bullet' : 'square.grid.2x2'}
+                    tintColor={colors.text}
+                    size={18}
+                  />
+                </Pressable>
+              </View>
+            </>
           }
           ListEmptyComponent={
             <Text color="textSecondary" style={styles.empty}>

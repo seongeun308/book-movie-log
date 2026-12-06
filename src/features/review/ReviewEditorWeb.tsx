@@ -64,7 +64,8 @@ export function ReviewEditorWeb({
   const backToWork = () =>
     router.canGoBack()
       ? router.back()
-      : router.replace({ pathname: '/work/[id]', params: { id: work.id } });
+      : // 새로고침 등으로 뒤로 갈 곳이 없으면 쓰던 회차를 고른 상세로
+        router.replace({ pathname: '/work/[id]', params: { id: work.id, recordId: record.id } });
   const ed = useReviewEditor({ work, record, review, onClose: backToWork });
   const { draft, update } = ed;
   const doneLabel = statusLabel(work.type, 'done');

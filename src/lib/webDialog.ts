@@ -33,6 +33,11 @@ export function subscribeDialog(listener: Listener): () => void {
   return () => listeners.delete(listener);
 }
 
+/** 대화상자가 떠 있으면 그 아래 모달의 Esc 닫기는 쉼 */
+export function isDialogOpen(): boolean {
+  return current !== null;
+}
+
 export function closeDialog(id: number) {
   if (current?.id !== id) return;
   current = null;

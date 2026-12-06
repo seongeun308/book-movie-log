@@ -69,6 +69,15 @@ describe('defaultDateChoice', () => {
     });
   });
 
+  it('설정이 "날짜 없음"이면 없는 날짜는 비워 둠, 있는 날짜는 그대로', () => {
+    expect(defaultDateChoice(record, 'done', '2026-03-05', 'none')).toEqual({
+      choice: 'none',
+      date: '2026-03-05',
+    });
+    expect(defaultDateChoice(record, 'in_progress', '2026-03-05', 'none').choice).toBe('pick');
+    expect(defaultDateChoice(null, 'done', '2026-03-05', 'none').choice).toBe('none');
+  });
+
   it('없으면 오늘', () => {
     expect(defaultDateChoice(record, 'done', '2026-03-05')).toEqual({
       choice: 'today',

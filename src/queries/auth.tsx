@@ -14,7 +14,7 @@ import {
 import { queryClient } from './client';
 import { queryKeys } from './keys';
 
-export { AuthCancelledError, type AuthProvider } from '@/repositories/auth';
+export { AuthCancelledError, type AuthProvider, type Session } from '@/repositories/auth';
 
 type SessionState = { session: Session | null; loading: boolean };
 

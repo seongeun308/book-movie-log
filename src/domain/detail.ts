@@ -1,6 +1,7 @@
 /**
  * 04 작품 상세 · 05 상태 변경에 쓰는 표시 규칙 — SCREENS 04, 05
  */
+import type { DefaultDate } from './settings';
 import { DATE_FIELD, statusLabel } from './status';
 import type { IsoDate, RecordDates, RecordStatus, WorkType } from './types';
 
@@ -58,16 +59,18 @@ export type DateChoice = 'today' | 'pick' | 'none';
 
 /**
  * 상태 시트의 날짜 기본값. 고른 상태에 이미 날짜가 있으면 그 날짜(수정),
- * 없으면 오늘 (PLANNING §2.1 기본값 "오늘").
+ * 없으면 설정의 기본 날짜 — 오늘(PLANNING §2.1 기본값) 또는 날짜 없음 (18 설정).
  */
 export function defaultDateChoice(
   record: RecordDates | null,
   status: RecordStatus,
   today: IsoDate,
+  fallback: DefaultDate = 'today',
 ): { choice: DateChoice; date: IsoDate } {
   const existing = record?.[DATE_FIELD[status]] ?? null;
   if (existing && existing !== today) return { choice: 'pick', date: existing };
-  return { choice: 'today', date: today };
+  if (existing) return { choice: 'today', date: today };
+  return { choice: fallback, date: today };
 }
 
 export function resolveDate(choice: DateChoice, picked: IsoDate, today: IsoDate): IsoDate | null {

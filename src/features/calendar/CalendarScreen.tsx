@@ -33,7 +33,8 @@ import {
 import { formatMonthDay } from '@/domain/detail';
 import type { IsoDate, WorkType } from '@/domain/types';
 import { today as todayIso } from '@/lib/date';
-import { prefetchCalendarItems, useCalendarItems, useSettings } from '@/queries/calendar';
+import { prefetchCalendarItems, useCalendarItems } from '@/queries/calendar';
+import { useSettings } from '@/queries/settings';
 import { useWorkList } from '@/queries/workList';
 import { useTheme } from '@/theme/ThemeProvider';
 import { spacing } from '@/theme/tokens';

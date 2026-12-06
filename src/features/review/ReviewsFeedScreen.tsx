@@ -14,21 +14,26 @@ import {
   type ReviewSort,
 } from '@/domain/review';
 import type { SearchScope } from '@/domain/search';
+import { useIsWideWeb } from '@/lib/responsive';
 import { useAllReviews } from '@/queries/reviews';
 import { useTheme } from '@/theme/ThemeProvider';
 import { spacing } from '@/theme/tokens';
 
 import { ReviewFeedCard } from './ReviewCard';
+import { ReviewsFeedWeb } from './ReviewsFeedWeb';
+import { SCOPE_OPTIONS } from './scopeOptions';
 
 const SORTS: ReviewSort[] = ['latest', 'oldest', 'ratingHigh', 'ratingLow'];
-export const SCOPE_OPTIONS = [
-  { value: 'all', label: '전체' },
-  { value: 'movie', label: '영화' },
-  { value: 'book', label: '책' },
-] as const satisfies readonly { value: SearchScope; label: string }[];
+export { SCOPE_OPTIONS };
+
+/** 19 리뷰 모아보기 · 넓은 웹은 W14 */
+export function ReviewsFeedScreen() {
+  const wide = useIsWideWeb();
+  return wide ? <ReviewsFeedWeb /> : <ReviewsFeedMobile />;
+}
 
 /** 19 리뷰 모아보기 — 최신 등록순 피드, 전체/영화/책, 정렬, 리뷰 내용 검색 */
-export function ReviewsFeedScreen() {
+function ReviewsFeedMobile() {
   const { colors } = useTheme();
   const reviews = useAllReviews();
   const [scope, setScope] = useState<SearchScope>('all');
@@ -50,6 +55,8 @@ export function ReviewsFeedScreen() {
       <Stack.Screen
         options={{
           title: '리뷰 모아보기',
+          // 웹에서 넓게(W14, 헤더 숨김) 열었다 좁힌 경우에도 헤더가 돌아오게
+          headerShown: true,
           headerSearchBarOptions: {
             placeholder: '제목·리뷰 내용 검색',
             hideWhenScrolling: false,

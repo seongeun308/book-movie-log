@@ -165,7 +165,12 @@ function Navigation() {
                 <Stack.Screen
                   key={name}
                   name={name}
-                  options={{ headerShown: true, headerBackButtonDisplayMode: 'minimal' }}
+                  options={{
+                    headerShown: true,
+                    headerBackButtonDisplayMode: 'minimal',
+                    // 웹 W14 · W15: 화면이 PageContainer 로 폭을 정하고 스크롤 막대는 창 가장자리에
+                    ...(isWeb && (name === 'reviews' || name === 'quotes') && WEB_FULL),
+                  }}
                 />
               ))}
               {/* 06 리뷰 작성 — 취소/저장 헤더가 있는 모달. 웹 W13 은 화면 폭 전체 페이지(상단·하단 바를 화면이 그림) */}

@@ -1,4 +1,3 @@
-import { SymbolView } from 'expo-symbols';
 import { useMemo, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -7,6 +6,7 @@ import { Button } from '@/components/Button';
 import { Chip } from '@/components/Chip';
 import { MiniCalendar } from '@/components/MiniCalendar';
 import { RangeSlider } from '@/components/RangeSlider';
+import { SymbolView } from '@/components/Symbol';
 import { Text } from '@/components/Text';
 import { COMMON_GENRES, genreColor } from '@/domain/genre';
 import { RATING_MAX, RATING_MIN, RATING_STEP } from '@/domain/rating';

@@ -1,5 +1,4 @@
 import { router, Stack } from 'expo-router';
-import { SymbolView } from 'expo-symbols';
 import { useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, View } from 'react-native';
 
@@ -7,6 +6,7 @@ import { Button } from '@/components/Button';
 import { Cover } from '@/components/Cover';
 import { QuoteCard } from '@/components/QuoteCard';
 import { Segmented } from '@/components/Segmented';
+import { SymbolView } from '@/components/Symbol';
 import { Text } from '@/components/Text';
 import { groupByWork, shuffle } from '@/domain/quote';
 import { matchesQuery } from '@/domain/review';

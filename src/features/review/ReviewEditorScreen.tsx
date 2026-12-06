@@ -2,7 +2,6 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -40,6 +39,7 @@ import {
 } from '@/queries/reviews';
 import { useTheme } from '@/theme/ThemeProvider';
 import { fonts, hitSize, radius, spacing } from '@/theme/tokens';
+import { Alert } from '@/lib/alert';
 
 export type ReviewEditorParams = { recordId: string; workId: string; reviewId?: string };
 

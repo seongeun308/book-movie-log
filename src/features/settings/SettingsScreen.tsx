@@ -1,6 +1,6 @@
 import Constants from 'expo-constants';
 import { router, Stack } from 'expo-router';
-import { Alert, ScrollView, StyleSheet, Switch } from 'react-native';
+import { ScrollView, StyleSheet, Switch } from 'react-native';
 
 import { Segmented } from '@/components/Segmented';
 import { Text } from '@/components/Text';
@@ -13,6 +13,7 @@ import { spacing } from '@/theme/tokens';
 
 import { accountLabel } from './accountLabel';
 import { SettingsBlock, SettingsRow, SettingsSection } from './SettingsRows';
+import { Alert } from '@/lib/alert';
 
 /** 18 설정 — 아직 없는 기능(Phase 2)은 "준비 중"으로 자리만 */
 export function SettingsScreen() {

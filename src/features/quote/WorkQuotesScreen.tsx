@@ -1,5 +1,4 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { SymbolView } from 'expo-symbols';
 import { useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, View } from 'react-native';
 
@@ -7,6 +6,7 @@ import { AddButton } from '@/components/AddButton';
 import { Button } from '@/components/Button';
 import { MenuButton } from '@/components/MenuButton';
 import { QuoteCard } from '@/components/QuoteCard';
+import { SymbolView } from '@/components/Symbol';
 import { Text } from '@/components/Text';
 import { quoteSortLabel, sortQuotes, type QuoteItem, type QuoteSort } from '@/domain/quote';
 import { roundCounts } from '@/domain/review';

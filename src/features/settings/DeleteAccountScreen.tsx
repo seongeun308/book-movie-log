@@ -1,9 +1,9 @@
 import { Stack } from 'expo-router';
-import { SymbolView } from 'expo-symbols';
 import { useMemo, useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/Button';
+import { SymbolView } from '@/components/Symbol';
 import { Text } from '@/components/Text';
 import { toIsoDate } from '@/domain/date';
 import { summarizeMy } from '@/domain/my';
@@ -15,6 +15,7 @@ import { useTheme } from '@/theme/ThemeProvider';
 import { hitSize, radius, spacing } from '@/theme/tokens';
 
 import { accountLabel } from './accountLabel';
+import { Alert } from '@/lib/alert';
 
 const toLocalDate = (iso: string) => toIsoDate(new Date(iso));
 

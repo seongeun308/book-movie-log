@@ -1,5 +1,5 @@
 import * as ImagePicker from 'expo-image-picker';
-import { Alert } from 'react-native';
+import { Alert } from '@/lib/alert';
 
 export { showActions } from '@/lib/actionSheet';
 

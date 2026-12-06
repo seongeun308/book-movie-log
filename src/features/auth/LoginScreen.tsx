@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import {
-  Alert,
   ScrollView,
   StyleSheet,
   View,
@@ -22,6 +21,7 @@ import { radius, spacing, type Palette } from '@/theme/tokens';
 
 import { AppleSignInButton } from './AppleSignInButton';
 import { SocialButton } from './SocialButton';
+import { Alert } from '@/lib/alert';
 
 type Slide = {
   key: string;

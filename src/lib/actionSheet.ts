@@ -1,4 +1,5 @@
-import { ActionSheetIOS, Alert, Platform } from 'react-native';
+import { ActionSheetIOS, Platform } from 'react-native';
+import { Alert } from '@/lib/alert';
 
 const SHEET_DISMISS_MS = 400;
 

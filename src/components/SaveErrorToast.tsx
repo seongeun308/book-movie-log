@@ -1,10 +1,10 @@
-import { SymbolView } from 'expo-symbols';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import Animated, { FadeInUp, FadeOutUp } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FullWindowOverlay } from 'react-native-screens';
 
+import { SymbolView } from '@/components/Symbol';
 import { dismissSaveError, subscribeSaveError, type SaveErrorEntry } from '@/lib/saveError';
 import { useTheme } from '@/theme/ThemeProvider';
 import { fonts, hitSize, radius, spacing } from '@/theme/tokens';

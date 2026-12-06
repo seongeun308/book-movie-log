@@ -255,8 +255,18 @@ export function matchesText(
 
 // ───────────────────────── 정렬 ─────────────────────────
 
-export type ListSort = 'recent' | 'date' | 'title' | 'rating' | 'release' | 'created';
+export type ListSort =
+  | 'recent'
+  | 'date'
+  | 'title'
+  | 'rating'
+  | 'release'
+  | 'created'
+  /** W17 표 열 정렬만 — 회차 수 · 리뷰+문장 수 */
+  | 'rounds'
+  | 'notes';
 
+/** 08 정렬 메뉴 (모바일·웹 공통) — 'rounds'·'notes' 는 W17 열 제목으로만 */
 export const LIST_SORTS: readonly ListSort[] = [
   'recent',
   'date',
@@ -273,34 +283,59 @@ export const LIST_SORT_LABEL: Record<ListSort, string> = {
   rating: '평점순',
   release: '개봉·출간일순',
   created: '등록순',
+  rounds: '회차 많은 순',
+  notes: '리뷰·문장 많은 순',
 };
+
+/** 큰 값 먼저(desc) / 작은 값 먼저(asc) — 어느 쪽이든 없는 값은 맨 뒤 */
+export type SortDir = 'asc' | 'desc';
 
 const collator = new Intl.Collator('ko', { numeric: true, sensitivity: 'base' });
 
-/** 큰 값 먼저, 없는 값은 맨 뒤 */
-function descNullsLast<T extends string | number>(a: T | null, b: T | null): number {
+function compareNullsLast<T extends string | number>(
+  a: T | null,
+  b: T | null,
+  dir: SortDir,
+): number {
   if (a === b) return 0;
   if (a === null) return 1;
   if (b === null) return -1;
-  return a < b ? 1 : -1;
+  const asc = a < b ? -1 : 1;
+  return dir === 'asc' ? asc : -asc;
 }
 
 const byTitle = (a: WorkListItem, b: WorkListItem) =>
   collator.compare(a.title, b.title) || (a.workId < b.workId ? -1 : 1);
 
-const COMPARE: Record<ListSort, (a: WorkListItem, b: WorkListItem) => number> = {
-  recent: (a, b) => descNullsLast(a.lastActivityAt, b.lastActivityAt),
-  date: (a, b) => descNullsLast(a.statusDate, b.statusDate),
-  title: () => 0,
-  rating: (a, b) => descNullsLast(a.rating, b.rating),
-  release: (a, b) => descNullsLast(a.releaseDate, b.releaseDate),
-  created: (a, b) => descNullsLast(a.firstRecordedAt, b.firstRecordedAt),
+const KEY: Record<Exclude<ListSort, 'title'>, (w: WorkListItem) => string | number | null> = {
+  recent: (w) => w.lastActivityAt,
+  date: (w) => w.statusDate,
+  rating: (w) => w.rating,
+  release: (w) => w.releaseDate,
+  created: (w) => w.firstRecordedAt,
+  rounds: (w) => w.roundCount,
+  notes: (w) => w.reviewCount + w.quoteCount,
 };
 
-/** 정렬 — 같은 값이면 제목순 (원본은 그대로) */
-export function sortWorks<T extends WorkListItem>(items: readonly T[], sort: ListSort): T[] {
-  const cmp = COMPARE[sort];
-  return [...items].sort((a, b) => cmp(a, b) || byTitle(a, b));
+/** 정렬마다 처음 방향 — 제목은 가나다순, 나머지는 큰 값(최신·높은) 먼저 */
+export function defaultSortDir(sort: ListSort): SortDir {
+  return sort === 'title' ? 'asc' : 'desc';
+}
+
+/**
+ * 정렬 — 같은 값이면 제목순 (원본은 그대로). dir 을 주지 않으면 08 과 같은 처음 방향.
+ * 방향을 뒤집어도 값이 없는 작품(날짜 없음·평점 없음)은 맨 뒤.
+ */
+export function sortWorks<T extends WorkListItem>(
+  items: readonly T[],
+  sort: ListSort,
+  dir: SortDir = defaultSortDir(sort),
+): T[] {
+  if (sort === 'title') {
+    return [...items].sort((a, b) => (dir === 'asc' ? byTitle(a, b) : byTitle(b, a)));
+  }
+  const key = KEY[sort];
+  return [...items].sort((a, b) => compareNullsLast(key(a), key(b), dir) || byTitle(a, b));
 }
 
 // ───────────────────────── 한 번에 ─────────────────────────
@@ -309,6 +344,8 @@ export type ListQuery = {
   tabs: ListTabs;
   filter: ListFilter;
   sort: ListSort;
+  /** 없으면 정렬마다 처음 방향 (08) */
+  dir?: SortDir;
   text: string;
   serverMatches: ReadonlySet<string> | null;
 };
@@ -327,7 +364,7 @@ export function filterWorks(
 }
 
 export function applyListQuery(items: readonly WorkListItem[], q: ListQuery): WorkListItem[] {
-  return sortWorks(filterWorks(items, q), q.sort);
+  return sortWorks(filterWorks(items, q), q.sort, q.dir);
 }
 
 // ───────────────────────── 행 표시 ─────────────────────────

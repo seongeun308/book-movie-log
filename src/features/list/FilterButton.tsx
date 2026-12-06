@@ -1,0 +1,45 @@
+import { Pressable, StyleSheet } from 'react-native';
+
+import { SymbolView } from '@/components/Symbol';
+import { Text } from '@/components/Text';
+import type { WebPressState } from '@/lib/responsive';
+import { useTheme } from '@/theme/ThemeProvider';
+import { radius, spacing } from '@/theme/tokens';
+
+/** 필터 버튼 (웹 W17 · W2 아래 목록) — 적용한 조건 수를 함께 표시 */
+export function FilterButton({ count, onPress }: { count: number; onPress: () => void }) {
+  const { colors } = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={count ? `필터, ${count}개 적용됨` : '필터'}
+      onPress={onPress}
+      style={({ hovered }: WebPressState) => [
+        styles.button,
+        {
+          backgroundColor: count ? colors.primary : hovered ? colors.border : colors.surface,
+          opacity: count && hovered ? 0.85 : 1,
+        },
+      ]}>
+      <SymbolView
+        name="line.3.horizontal.decrease"
+        tintColor={count ? colors.onPrimary : colors.text}
+        size={16}
+      />
+      <Text variant="caption" color={count ? 'onPrimary' : 'text'}>
+        필터{count ? ` ${count}` : ''}
+      </Text>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  button: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    minHeight: 34,
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.pill,
+  },
+});

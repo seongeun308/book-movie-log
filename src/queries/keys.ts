@@ -18,6 +18,8 @@ export const queryKeys = {
     /** 08 리스트 — records.all 아래라 기록이 바뀌면 같이 새로 받음 */
     list: ['records', 'list'] as const,
     search: (query: string) => ['records', 'search', query] as const,
+    /** 09 통계 — 완료한 회차 전부 */
+    done: ['records', 'done'] as const,
   },
   reviews: {
     all: ['reviews'] as const,

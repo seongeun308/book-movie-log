@@ -1,6 +1,5 @@
-import { File } from 'expo-file-system';
-
 import { isTmdbPosterPath, type CoverOverride, type CoverTarget } from '@/domain/cover';
+import { readFileBytes } from '@/lib/fileBytes';
 import { newId } from '@/lib/id';
 import { getSupabase } from '@/lib/supabase';
 
@@ -101,7 +100,7 @@ export async function setPhotoCover(target: CoverTarget, jpegUri: string): Promi
   if (!userId) throw new ApiError('internal', '로그인이 필요해요.');
 
   const path = `${userId}/${newId()}.jpg`;
-  const bytes = await new File(jpegUri).arrayBuffer();
+  const bytes = await readFileBytes(jpegUri);
   const upload = await supabase.storage
     .from(BUCKET)
     .upload(path, bytes, { contentType: 'image/jpeg', upsert: false });

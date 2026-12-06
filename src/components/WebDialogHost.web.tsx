@@ -43,6 +43,8 @@ function Dialog({ entry }: { entry: DialogEntry }) {
         }
       }
       if (e.key === 'Escape') {
+        // 아래 모달(ModalFrame·FilterModal)은 defaultPrevented 를 보고 닫지 않음
+        e.preventDefault();
         e.stopPropagation();
         if (cancel) press(cancel);
         else closeDialog(entry.id);

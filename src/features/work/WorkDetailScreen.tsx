@@ -23,7 +23,7 @@ import { WorkDetailWeb } from './WorkDetailWeb';
  * 표지 길게 누르기 → 바꾸기 (책: 사진 찍기·앨범 / 영화: TMDB 포스터 목록)
  */
 export function WorkDetailScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, recordId } = useLocalSearchParams<{ id: string; recordId?: string }>();
   const { colors } = useTheme();
   const detail = useWorkDetail(id);
   const wide = useIsWideWeb();
@@ -43,10 +43,14 @@ export function WorkDetailScreen() {
       </View>
     );
   }
-  return wide ? <WorkDetailWeb data={detail.data} /> : <Detail data={detail.data} />;
+  return wide ? (
+    <WorkDetailWeb data={detail.data} initialRecordId={recordId} />
+  ) : (
+    <Detail data={detail.data} initialRecordId={recordId} />
+  );
 }
 
-function Detail({ data }: { data: WorkDetail }) {
+function Detail({ data, initialRecordId }: { data: WorkDetail; initialRecordId?: string }) {
   const { colors } = useTheme();
   const { work, records } = data;
   const {
@@ -60,7 +64,7 @@ function Detail({ data }: { data: WorkDetail }) {
     editionsText,
     confirmDelete,
     openCoverMenu,
-  } = useDetailModel(data);
+  } = useDetailModel(data, initialRecordId);
 
   const openMenu = () =>
     Alert.alert(work.title, undefined, [
@@ -73,6 +77,8 @@ function Detail({ data }: { data: WorkDetail }) {
       <Stack.Screen
         options={{
           title: '',
+          // 웹을 넓게 열었다 줄이면 WorkDetailWeb 의 headerShown:false 가 남으므로 다시 켬
+          headerShown: true,
           headerRight: selected
             ? () => (
                 <Pressable

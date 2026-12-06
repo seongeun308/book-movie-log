@@ -6,6 +6,7 @@ import { SymbolView } from '@/components/Symbol';
 import { Text } from '@/components/Text';
 import type { ListFilter, PersonOption } from '@/domain/workList';
 import type { WebPressState } from '@/lib/responsive';
+import { isDialogOpen } from '@/lib/webDialog';
 import { useTheme } from '@/theme/ThemeProvider';
 import { hitSize, radius, spacing } from '@/theme/tokens';
 
@@ -61,7 +62,8 @@ function Body({
   // 입력 칸(react-native-web TextInput)이 keydown 전파를 막으므로 캡처 단계에서 받음
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key !== 'Escape' || e.defaultPrevented || e.isComposing || isDialogOpen()) return;
+      onClose();
     };
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);

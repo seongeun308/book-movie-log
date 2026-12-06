@@ -122,7 +122,8 @@ export function RecordsTableWeb({ filter, onFilter, initialTabs }: Props) {
     (f: ListFilter) => filterWorks(all, { tabs, filter: f, text, serverMatches }).length,
     [all, tabs, text, serverMatches],
   );
-  const chips = filterChips(filter, genreName);
+  // 기간은 위 머리(주/월/년·직접 지정)가 이미 보여 주고 "전체"로 지움 → 칩으로 또 보이지 않음
+  const chips = filterChips(filter, genreName).filter((c) => c.key !== 'period');
   const filterCount = activeFilterCount(filter);
 
   // 조건이 바뀌면 첫 쪽부터 — 렌더 중에 맞춤

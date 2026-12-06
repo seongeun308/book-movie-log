@@ -16,11 +16,14 @@ import { pickCoverPhoto, showActions } from './coverActions';
  * 04 작품 상세 · W3 웹 상세가 같이 쓰는 상태와 동작 —
  * 회차 선택(기본 최신), 표지(오버라이드 → 판본 → 작품), 메타 줄, 회차 삭제, 표지 바꾸기.
  */
-export function useDetailModel(data: WorkDetail) {
+export function useDetailModel(data: WorkDetail, initialRecordId?: string) {
   const { work, editions, records } = data;
   const latest = latestRound(records);
   // 고른 회차는 그때의 최신 회차와 함께 기억 — 새 회차가 생기거나 최신 회차가 지워지면 최신으로 (05-1)
-  const [pick, setPick] = useState<{ id: string; latestId: string | undefined } | null>(null);
+  // 주소에 회차가 있으면(웹 W13 에서 새로고침 뒤 돌아올 때) 그 회차로 시작
+  const [pick, setPick] = useState<{ id: string; latestId: string | undefined } | null>(() =>
+    initialRecordId ? { id: initialRecordId, latestId: latest?.id } : null,
+  );
   const selected =
     (pick?.latestId === latest?.id && records.find((r) => r.id === pick?.id)) || latest;
   const setSelectedId = (id: string) => setPick({ id, latestId: latest?.id });

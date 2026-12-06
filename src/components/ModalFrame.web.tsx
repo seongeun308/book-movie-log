@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useEffect, type ComponentType, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
 
+import { isDialogOpen } from '@/lib/webDialog';
 import { useTheme } from '@/theme/ThemeProvider';
 import { radius, spacing } from '@/theme/tokens';
 
@@ -46,10 +47,13 @@ export function ModalFrame({
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') closeModal();
+      // 한글 조합 중 Esc 는 조합 취소, 대화상자가 떠 있으면 대화상자가 먼저 닫힘
+      if (e.key !== 'Escape' || e.defaultPrevented || e.isComposing || isDialogOpen()) return;
+      closeModal();
     };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    // 캡처 단계 — react-native-web TextInput 이 keydown 전파를 막아서 입력 칸 안에서도 받으려면 필요
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
   }, []);
 
   return (

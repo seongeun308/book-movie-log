@@ -1,4 +1,4 @@
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
 
@@ -57,6 +57,19 @@ function paramsToList(p: RecordsParams): { tabs: Partial<ListTabs>; filter: List
   };
 }
 
+const CALENDAR_VIEWS: readonly CalendarView[] = ['week', 'month', 'year'];
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+/** 주소의 캘린더 기간(view·date) — 새로고침해도 보던 주·달·해로. 없거나 틀리면 이번 달 */
+function periodFromParams(p: WebRecordsParams, today: IsoDate): Period {
+  const view = CALENDAR_VIEWS.find((v) => v === p.view);
+  const date = p.date && ISO_DATE.test(p.date) ? p.date : null;
+  return periodOf(view ?? 'month', date ?? today);
+}
+
+/** 웹만 쓰는 주소 값 — 캘린더 보기 단위와 기준일 */
+type WebRecordsParams = RecordsParams & { view?: string; date?: string };
+
 /** 입력 중이거나 모달(W11·필터)이 떠 있으면 ← → 를 기간 이동으로 쓰지 않음 */
 function arrowKeysFree(e: KeyboardEvent): boolean {
   if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return false;
@@ -74,13 +87,13 @@ export function RecordsWeb() {
   const { colors } = useTheme();
   const wide = useIsWideWeb();
   const scrollRef = useRef<ScrollViewInstance>(null);
-  const params = useLocalSearchParams<RecordsParams>();
+  const params = useLocalSearchParams<WebRecordsParams>();
   const today = todayIso();
   const settings = useSettings();
 
   const fromParams = params.mode === 'list' ? paramsToList(params) : null;
   const [mode, setMode] = useState<RecordsMode>(params.mode === 'list' ? 'list' : 'calendar');
-  const [period, setPeriod] = useState<Period>(() => periodOf('month', today));
+  const [period, setPeriod] = useState<Period>(() => periodFromParams(params, today));
   const [selected, setSelected] = useState<IsoDate | null>(null);
   const [typeFilter, setTypeFilter] = useState<TypeFilter>('all');
   const [listFilter, setListFilter] = useState<ListFilter>(
@@ -101,6 +114,29 @@ export function RecordsWeb() {
       setMode('calendar');
     }
   }
+
+  // 보는 상태를 주소에 남김 → 새로고침·링크 복사해도 같은 화면 (캘린더: 보기·기준일, 리스트: 기간)
+  useEffect(() => {
+    router.setParams(
+      mode === 'calendar'
+        ? {
+            mode: 'calendar',
+            view: period.view,
+            date: period.from,
+            from: undefined,
+            to: undefined,
+            scope: undefined,
+            status: undefined,
+          }
+        : {
+            mode: 'list',
+            view: undefined,
+            date: undefined,
+            from: listFilter.from ?? undefined,
+            to: listFilter.to ?? undefined,
+          },
+    );
+  }, [mode, period.view, period.from, listFilter.from, listFilter.to]);
 
   // 캘린더 ⇄ 리스트를 바꾸면 맨 위부터 (연간 맨 아래 "기록 전체 보기"에서 넘어올 때 등)
   useEffect(() => {

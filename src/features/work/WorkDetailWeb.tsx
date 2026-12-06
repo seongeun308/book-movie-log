@@ -44,10 +44,16 @@ const REVIEW_MAX_WIDTH = 720;
  * W3 작품 상세 (웹 ≥768px) — 기능은 04 와 같고 배치만 다름.
  * 표지를 흐리게 깐 히어로 → 내 기록(회차 카드 가로 나열 · 진행 단계 막대 · 평점) → 선택 회차 리뷰(펼침) → 문장 카드 3열.
  */
-export function WorkDetailWeb({ data }: { data: WorkDetail }) {
+export function WorkDetailWeb({
+  data,
+  initialRecordId,
+}: {
+  data: WorkDetail;
+  initialRecordId?: string;
+}) {
   const { colors } = useTheme();
   const { work, records } = data;
-  const model = useDetailModel(data);
+  const model = useDetailModel(data, initialRecordId);
   const { selected } = model;
 
   const openStatus = () =>

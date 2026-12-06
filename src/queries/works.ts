@@ -1,9 +1,14 @@
 import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
 
+import { coverTarget } from '@/domain/cover';
 import type { SearchScope } from '@/domain/search';
+import type { IsoDate, RecordStatus } from '@/domain/types';
+import { compressForUpload } from '@/lib/image';
+import { setPhotoCover } from '@/repositories/covers';
 import { createRecord, type CreateRecordInput } from '@/repositories/records';
 import {
   createManualWork,
+  fetchRecordedSummaries,
   importWork,
   searchWorks,
   type ImportInput,
@@ -14,7 +19,7 @@ import { queryClient } from './client';
 import { queryKeys } from './keys';
 
 export { ApiError } from '@/repositories/errors';
-export type { ImportResult } from '@/repositories/works';
+export type { ImportResult, RecordedSummary } from '@/repositories/works';
 
 /** 03 검색 — 검색어는 화면에서 300ms 디바운스한 값 */
 export function useWorkSearch(query: string, scope: SearchScope) {
@@ -46,6 +51,51 @@ export function useCreateRecord() {
       queryClient.invalidateQueries({ queryKey: queryKeys.searchAll });
       queryClient.invalidateQueries({ queryKey: queryKeys.records.all });
       queryClient.invalidateQueries({ queryKey: queryKeys.works.detail(input.workId) });
+    },
+  });
+}
+
+/** W10 — 검색 결과 중 이미 기록한 작품의 회차 수·대표 평점 (records.all 아래라 기록이 바뀌면 새로 받음) */
+export function useRecordedSummaries(workIds: string[]) {
+  const ids = [...new Set(workIds)].sort();
+  return useQuery({
+    queryKey: [...queryKeys.records.all, 'summaries', ...ids],
+    queryFn: () => fetchRecordedSummaries(ids),
+    enabled: ids.length > 0,
+    staleTime: 30_000,
+  });
+}
+
+export type ManualRegisterInput = ManualWorkInput & {
+  /** 고른 표지 사진 (웹 파일 선택) — 없으면 기본 표지 */
+  photo: { uri: string; width: number; height: number } | null;
+  status: RecordStatus;
+  date: IsoDate | null;
+};
+
+/**
+ * W20 직접 등록 — 작품(+판본) 저장 → 표지 사진 압축 업로드 → 첫 기록.
+ * 표지 업로드가 실패해도 작품·기록은 남기고 coverFailed 로 알림 (표지는 상세에서 다시 바꿀 수 있음)
+ */
+export function useManualRegister() {
+  return useMutation({
+    mutationFn: async ({ photo, status, date, ...work }: ManualRegisterInput) => {
+      const { workId, editionId } = await createManualWork(work);
+      let coverFailed = false;
+      if (photo) {
+        try {
+          const jpeg = await compressForUpload(photo.uri, photo.width, photo.height);
+          await setPhotoCover(coverTarget(work.type, workId, editionId ?? undefined), jpeg);
+        } catch {
+          coverFailed = true;
+        }
+      }
+      const record = await createRecord({ workId, editionId, status, date });
+      return { workId, editionId, recordId: record.id, coverFailed };
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.searchAll });
+      queryClient.invalidateQueries({ queryKey: queryKeys.records.all });
     },
   });
 }

@@ -161,12 +161,16 @@ describe('v_calendar_entries 와 같은 결과 (pgTAP calendar.test.sql 의 케�
 });
 
 describe('기간 (07 · 07-1 · 07-2)', () => {
-  it('주: 일~토, 두 달에 걸친 주는 목요일이 속한 달', () => {
+  it('주: 일~토, 두 달에 걸친 주는 수요일이 속한 달(4일 이상 걸친 달)', () => {
     const w = periodOf('week', '2026-11-25');
     expect(w).toEqual({ view: 'week', from: '2026-11-22', to: '2026-11-28' });
     expect(periodLabel(w)).toBe('11월 4주차 · 11.22 – 11.28');
-    // 11.29(일)~12.5(토): 목요일 12.3 → 12월 1주차
+    // 11.29(일)~12.5(토): 수요일 12.2 → 12월 1주차
     expect(periodLabel(periodOf('week', '2026-12-01'))).toBe('12월 1주차 · 11.29 – 12.5');
+    // 9.27(일)~10.3(토): 9월 4일·10월 3일 → 9월 5주차 (목요일 기준이면 10월이 됨)
+    expect(periodLabel(periodOf('week', '2026-10-01'))).toBe('9월 5주차 · 9.27 – 10.3');
+    // 6.28(일)~7.4(토): 6월 3일·7월 4일 → 7월 1주차
+    expect(periodLabel(periodOf('week', '2026-06-29'))).toBe('7월 1주차 · 6.28 – 7.4');
     expect(periodDays(w)).toHaveLength(7);
   });
 

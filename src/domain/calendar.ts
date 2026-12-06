@@ -127,9 +127,13 @@ export function shiftPeriod(period: Period, delta: number): Period {
   return periodOf(view, ymd(y + delta, 1, 1));
 }
 
-/** 그 주의 목요일이 속한 달·몇째 주 (주가 두 달에 걸칠 때 기준) */
+/**
+ * 그 주의 수요일이 속한 달·몇째 주 (주가 두 달에 걸칠 때 기준).
+ * 주는 일~토라 수요일이 가운데 날 → 7일 중 4일 이상이 들어간 달로 센다.
+ * (ISO 8601의 '목요일' 규칙은 월요일 시작 주 기준이라 여기서는 맞지 않음)
+ */
 export function weekOfMonth(weekStart: IsoDate): { year: number; month: number; week: number } {
-  const [y, m, d] = partsOf(addDays(weekStart, 4));
+  const [y, m, d] = partsOf(addDays(weekStart, 3));
   return { year: y, month: m, week: Math.ceil(d / 7) };
 }
 

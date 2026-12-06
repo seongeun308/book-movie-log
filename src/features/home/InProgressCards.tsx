@@ -8,6 +8,7 @@ import { formatMonthDay } from '@/domain/detail';
 import { dayCountLabel } from '@/domain/stats';
 import type { IsoDate } from '@/domain/types';
 import type { WorkListItem } from '@/domain/workList';
+import type { WebPressState } from '@/lib/responsive';
 import { useTheme } from '@/theme/ThemeProvider';
 import { radius, spacing } from '@/theme/tokens';
 
@@ -29,7 +30,7 @@ export function InProgressCards({ items, today }: { items: WorkListItem[]; today
       horizontal
       data={items}
       keyExtractor={(i) => i.workId}
-      renderItem={({ item }) => <Card item={item} width={cardWidth} today={today} />}
+      renderItem={({ item }) => <InProgressCard item={item} width={cardWidth} today={today} />}
       showsHorizontalScrollIndicator={false}
       snapToInterval={cardWidth + GAP}
       decelerationRate="fast"
@@ -46,7 +47,16 @@ function Separator() {
   return <View style={{ width: GAP }} />;
 }
 
-function Card({ item, width, today }: { item: WorkListItem; width: number; today: IsoDate }) {
+/** 진행 중 카드 한 장 — 폭을 주지 않으면 부모 폭(웹 W1 3열 그리드) */
+export function InProgressCard({
+  item,
+  width,
+  today,
+}: {
+  item: WorkListItem;
+  width?: number;
+  today: IsoDate;
+}) {
   const { colors } = useTheme();
   const days = dayCountLabel(item.statusDate, today);
   const since = item.statusDate ? `${formatMonthDay(item.statusDate)} 시작` : '시작일 없음';
@@ -55,10 +65,11 @@ function Card({ item, width, today }: { item: WorkListItem; width: number; today
       accessibilityRole="button"
       accessibilityHint="작품 상세로 가요"
       onPress={() => router.push(`/work/${item.workId}`)}
-      style={({ pressed }) => [
+      style={({ pressed, hovered }: WebPressState) => [
         styles.card,
         {
           width,
+          ...(hovered ? { borderColor: colors.borderStrong } : null),
           backgroundColor: colors.card,
           borderColor: colors.border,
           opacity: pressed ? 0.85 : 1,

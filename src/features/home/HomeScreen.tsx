@@ -1,25 +1,16 @@
 import { router } from 'expo-router';
-import { useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
 import { AddButton } from '@/components/AddButton';
 import { Button } from '@/components/Button';
 import { Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
-import {
-  calendarEntries,
-  countByType,
-  dayKinds,
-  periodOf,
-  type CalendarItem,
-} from '@/domain/calendar';
-import { dailyIndex, inProgressFirst, nextRandomIndex } from '@/domain/stats';
+import { inProgressFirst } from '@/domain/stats';
 import type { WorkListItem } from '@/domain/workList';
 import { openRecords } from '@/features/records/openRecords';
 import { ReviewFeedCard } from '@/features/review/ReviewCard';
 import { today as todayIso } from '@/lib/date';
-import { useCalendarItems } from '@/queries/calendar';
-import { useAllQuotes, useAllReviews } from '@/queries/reviews';
+import { useAllReviews } from '@/queries/reviews';
 import { useWorkList } from '@/queries/workList';
 import { useTheme } from '@/theme/ThemeProvider';
 import { radius, spacing } from '@/theme/tokens';
@@ -29,8 +20,7 @@ import { InProgressCards } from './InProgressCards';
 import { MonthCircles } from './MonthCircles';
 import { SectionHeader } from './SectionHeader';
 import { TodayQuote } from './TodayQuote';
-
-const NO_ITEMS: readonly CalendarItem[] = [];
+import { useThisMonth, useTodayQuote } from './useHomeModel';
 
 /**
  * 02 홈 — 지금 읽는 중·보는 중 / 이번 달 기록(날짜 원 달력) / 오늘의 문장 / 최근 리뷰 3개 / + 버튼.
@@ -104,15 +94,7 @@ function InProgressSection({ items, today }: { items: WorkListItem[]; today: str
 
 function ThisMonthSection({ today }: { today: string }) {
   const { colors } = useTheme();
-  const period = periodOf('month', today);
-  const query = useCalendarItems(period.from, period.to);
-  const items = query.data ?? NO_ITEMS;
-  const { kinds, counts } = useMemo(() => {
-    const entries = calendarEntries(items, period.from, period.to);
-    return { kinds: dayKinds(entries), counts: countByType(entries.map((e) => e.record)) };
-  }, [items, period.from, period.to]);
-  const year = Number(today.slice(0, 4));
-  const month = Number(today.slice(5, 7));
+  const { kinds, counts, year, month } = useThisMonth(today);
   const goCalendar = () => openRecords({ mode: 'calendar' });
 
   return (
@@ -165,22 +147,12 @@ function Count({
 }
 
 function QuoteSection({ today }: { today: string }) {
-  const quotes = useAllQuotes();
-  const data = quotes.data;
-  const count = data?.length ?? 0;
-  // 기본은 그날의 카드. 탭으로 고른 카드는 같은 날·같은 개수일 때만 유지
-  const key = `${today}:${count}`;
-  const [tapped, setTapped] = useState<{ key: string; index: number } | null>(null);
-  const index = tapped?.key === key ? tapped.index : dailyIndex(today, count);
-  const quote = data && index >= 0 ? data[index] : undefined;
+  const { quote, next } = useTodayQuote(today);
   if (!quote) return null;
   return (
     <View style={styles.section}>
       <SectionHeader title="오늘의 문장" link="모아보기" onLink={() => router.push('/quotes')} />
-      <TodayQuote
-        quote={quote}
-        onNext={() => setTapped({ key, index: nextRandomIndex(index, count) })}
-      />
+      <TodayQuote quote={quote} onNext={next} />
     </View>
   );
 }

@@ -10,7 +10,7 @@ import { queryKeys } from './keys';
 export type { TmdbPoster } from '@/repositories/covers';
 
 function invalidate(workId: string) {
-  // 상세만 — 서재·리스트 표지 반영은 해당 화면(M5)에서 같은 오버라이드를 읽음
+  queryClient.invalidateQueries({ queryKey: queryKeys.records.list });
   return queryClient.invalidateQueries({ queryKey: queryKeys.works.detail(workId) });
 }
 

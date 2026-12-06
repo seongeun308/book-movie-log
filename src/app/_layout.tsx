@@ -10,6 +10,7 @@ import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { SessionProvider, useSession } from '@/queries/auth';
 import { queryClient } from '@/queries/client';
@@ -29,13 +30,16 @@ export default function RootLayout() {
   if (!fontsLoaded && !fontError) return null;
 
   return (
-    <QueryClientProvider client={queryClient}>
-      <SessionProvider>
-        <AppThemeProvider>
-          <Navigation />
-        </AppThemeProvider>
-      </SessionProvider>
-    </QueryClientProvider>
+    // 08 리스트 행 밀기(ReanimatedSwipeable)에 필요
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <QueryClientProvider client={queryClient}>
+        <SessionProvider>
+          <AppThemeProvider>
+            <Navigation />
+          </AppThemeProvider>
+        </SessionProvider>
+      </QueryClientProvider>
+    </GestureHandlerRootView>
   );
 }
 
@@ -72,6 +76,10 @@ function Navigation() {
             <Stack.Screen
               name="dev/components"
               options={{ headerShown: true, title: '컴포넌트' }}
+            />
+            <Stack.Screen
+              name="dev/list-sample"
+              options={{ headerShown: true, headerBackButtonDisplayMode: 'minimal' }}
             />
             <Stack.Screen
               name="search"

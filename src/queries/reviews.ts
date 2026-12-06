@@ -80,16 +80,22 @@ export function useAllQuotes() {
   return useQuery({ queryKey: queryKeys.quotes.feed, queryFn: fetchAllQuotes });
 }
 
+/** 카드가 바뀌면 리스트(08)의 문장 수·검색도 새로 받음 */
+function invalidateQuotes() {
+  queryClient.invalidateQueries({ queryKey: queryKeys.quotes.all });
+  queryClient.invalidateQueries({ queryKey: queryKeys.records.list });
+}
+
 export function useSaveQuote(workId: string) {
   return useMutation({
     mutationFn: (input: Omit<SaveQuoteInput, 'workId'>) => saveQuote({ ...input, workId }),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: queryKeys.quotes.all }),
+    onSettled: invalidateQuotes,
   });
 }
 
 export function useDeleteQuote() {
   return useMutation({
     mutationFn: (quoteId: string) => deleteQuote(quoteId),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: queryKeys.quotes.all }),
+    onSettled: invalidateQuotes,
   });
 }

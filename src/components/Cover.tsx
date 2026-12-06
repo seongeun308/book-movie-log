@@ -35,9 +35,10 @@ export function Cover({
   dimmed,
 }: Props) {
   const { colors } = useTheme();
-  const [failed, setFailed] = useState(false);
+  // 실패를 주소별로 기억 — 긴 목록(FlashList)에서 칸이 다른 작품으로 재사용돼도 남지 않게
+  const [failedUri, setFailedUri] = useState<string | null>(null);
   const height = Math.round(width * aspect);
-  const showFallback = !uri || failed;
+  const showFallback = !uri || failedUri === uri;
   const bg = fallbackColor ?? colors[type];
 
   return (
@@ -61,11 +62,12 @@ export function Cover({
       ) : (
         <Image
           source={{ uri, cacheKey }}
+          recyclingKey={cacheKey ?? uri}
           style={StyleSheet.absoluteFill}
           contentFit="cover"
           transition={150}
           cachePolicy="disk"
-          onError={() => setFailed(true)}
+          onError={() => setFailedUri(uri ?? null)}
         />
       )}
     </View>

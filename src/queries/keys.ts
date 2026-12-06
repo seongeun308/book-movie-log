@@ -13,6 +13,9 @@ export const queryKeys = {
     all: ['records'] as const,
     byWork: (workId: string) => ['records', 'work', workId] as const,
     calendar: (from: string, to: string) => ['records', 'calendar', from, to] as const,
+    /** 08 리스트 — records.all 아래라 기록이 바뀌면 같이 새로 받음 */
+    list: ['records', 'list'] as const,
+    search: (query: string) => ['records', 'search', query] as const,
   },
   reviews: {
     all: ['reviews'] as const,

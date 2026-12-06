@@ -34,6 +34,8 @@ export type StatusSheetParams = {
    */
   mode: 'create' | 'newRound' | 'change';
   recordId?: string;
+  /** change: 처음부터 고른 채로 열 상태 (08 리스트 밀기 → 상태 빠른 변경) */
+  status?: RecordStatus;
 };
 
 /**
@@ -112,8 +114,10 @@ function NewRecordForm({ params }: { params: StatusSheetParams }) {
 function ChangeStatusForm({ params, record }: { params: StatusSheetParams; record: RoundRecord }) {
   const type: WorkType = params.type === 'movie' ? 'movie' : 'book';
   const today = getToday();
-  const [status, setStatusState] = useState<RecordStatus>(record.status);
-  const initial = defaultDateChoice(record, record.status, today);
+  const preset =
+    params.status && RECORD_STATUSES.includes(params.status) ? params.status : record.status;
+  const [status, setStatusState] = useState<RecordStatus>(preset);
+  const initial = defaultDateChoice(record, preset, today);
   const [choice, setChoice] = useState<DateChoice>(initial.choice);
   const [picked, setPicked] = useState<IsoDate>(initial.date);
   const change = useChangeStatus(params.workId);

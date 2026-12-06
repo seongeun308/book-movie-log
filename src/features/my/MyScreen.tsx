@@ -70,9 +70,14 @@ export function MyScreen() {
         />
       </View>
       {__DEV__ ? (
-        <Link href="/dev/components" asChild>
-          <Button label="컴포넌트 · 토큰 보기 (개발용)" variant="secondary" />
-        </Link>
+        <>
+          <Link href="/dev/components" asChild>
+            <Button label="컴포넌트 · 토큰 보기 (개발용)" variant="secondary" />
+          </Link>
+          <Link href="/dev/list-sample" asChild>
+            <Button label="리스트 1,000건 샘플 (개발용)" variant="secondary" />
+          </Link>
+        </>
       ) : null}
     </Screen>
   );

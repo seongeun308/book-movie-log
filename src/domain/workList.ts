@@ -159,7 +159,8 @@ export const PERSON_ROLE_LABEL: Record<PersonRole, string> = {
 };
 
 export function ratingLabel(r: RatingRange): string {
-  return r.min === r.max ? `★ ${r.min}` : `★ ${r.min}–${r.max}`;
+  const f = (v: number) => v.toFixed(1);
+  return r.min === r.max ? `★ ${f(r.min)}` : `★ ${f(r.min)}–${f(r.max)}`;
 }
 
 export function periodLabel(from: IsoDate | null, to: IsoDate | null): string {
@@ -350,4 +351,64 @@ export function rowMeta(
   const genre = item.genres[0] ? genreName(item.genres[0]) : null;
   const parts = item.type === 'movie' ? [creators, genre] : [creators, item.publisher, genre];
   return parts.filter(Boolean).join(' · ');
+}
+
+// ───────────────────────── 기간 빠른 선택 (16) ─────────────────────────
+
+export type PeriodPreset = 'thisYear' | 'lastYear' | 'last3Months' | 'thisMonth';
+
+export const PERIOD_PRESET_LABEL: Record<PeriodPreset, string> = {
+  thisMonth: '이번 달',
+  last3Months: '최근 3개월',
+  thisYear: '올해',
+  lastYear: '작년',
+};
+
+const pad = (n: number) => String(n).padStart(2, '0');
+const lastDayOfMonth = (y: number, m: number) => new Date(Date.UTC(y, m, 0)).getUTCDate();
+
+/** 오늘(기기 시간대 YYYY-MM-DD) 기준 기간 — 끝은 그 기간의 마지막 날 */
+export function periodPreset(preset: PeriodPreset, today: IsoDate): { from: IsoDate; to: IsoDate } {
+  const y = Number(today.slice(0, 4));
+  const m = Number(today.slice(5, 7));
+  switch (preset) {
+    case 'thisYear':
+      return { from: `${y}-01-01`, to: `${y}-12-31` };
+    case 'lastYear':
+      return { from: `${y - 1}-01-01`, to: `${y - 1}-12-31` };
+    case 'thisMonth':
+      return { from: `${y}-${pad(m)}-01`, to: `${y}-${pad(m)}-${pad(lastDayOfMonth(y, m))}` };
+    case 'last3Months': {
+      const start = new Date(Date.UTC(y, m - 3, 1));
+      return {
+        from: `${start.getUTCFullYear()}-${pad(start.getUTCMonth() + 1)}-01`,
+        to: `${y}-${pad(m)}-${pad(lastDayOfMonth(y, m))}`,
+      };
+    }
+  }
+}
+
+/** 지금 기간이 어느 빠른 선택과 같은지 (칩 선택 표시) */
+export function matchingPreset(
+  from: IsoDate | null,
+  to: IsoDate | null,
+  today: IsoDate,
+): PeriodPreset | null {
+  for (const p of Object.keys(PERIOD_PRESET_LABEL) as PeriodPreset[]) {
+    const r = periodPreset(p, today);
+    if (r.from === from && r.to === to) return p;
+  }
+  return null;
+}
+
+/** 시작·끝 중 하나를 고르면 순서가 뒤집히지 않게 맞춤 */
+export function setPeriodEnd(
+  current: { from: IsoDate | null; to: IsoDate | null },
+  end: 'from' | 'to',
+  date: IsoDate,
+): { from: IsoDate | null; to: IsoDate | null } {
+  if (end === 'from') {
+    return { from: date, to: current.to && current.to < date ? date : current.to };
+  }
+  return { from: current.from && current.from > date ? date : current.from, to: date };
 }

@@ -11,7 +11,7 @@ const BUCKET = 'covers';
 const SIGNED_URL_SECONDS = 60 * 60 * 24;
 
 // DB 행 → 도메인 타입 (photoUrl 은 서명 후 채움)
-function toOverride(r: any): CoverOverride {
+export function toOverride(r: any): CoverOverride {
   return {
     id: r.id,
     workId: r.work_id,
@@ -36,12 +36,17 @@ export async function fetchCoverOverrides(
     .or(targets.join(','))
     .is('deleted_at', null);
   if (error) throw new ApiError('internal', '표지 정보를 불러오지 못했어요.');
-  const overrides = (data ?? []).map(toOverride);
+  return signCoverPhotos((data ?? []).map(toOverride));
+}
 
+/** 사진 표지에 서명 URL 을 채움 (한 번에 여러 개) */
+export async function signCoverPhotos(overrides: CoverOverride[]): Promise<CoverOverride[]> {
   const paths = overrides.map((o) => o.photoPath).filter((p): p is string => !!p);
   if (paths.length) {
-    const signed = await supabase.storage.from(BUCKET).createSignedUrls(paths, SIGNED_URL_SECONDS);
-    // 서명에 실패해도 상세는 보여 줌 — 원래 표지로 대체 (resolveCover)
+    const signed = await getSupabase()
+      .storage.from(BUCKET)
+      .createSignedUrls(paths, SIGNED_URL_SECONDS);
+    // 서명에 실패해도 화면은 보여 줌 — 원래 표지로 대체 (resolveCover)
     const byPath = new Map((signed.data ?? []).map((s) => [s.path, s.signedUrl]));
     for (const o of overrides) if (o.photoPath) o.photoUrl = byPath.get(o.photoPath) ?? null;
   }

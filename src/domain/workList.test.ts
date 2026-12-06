@@ -11,6 +11,9 @@ import {
   filterWorks,
   matchesFilter,
   matchesText,
+  matchingPreset,
+  periodPreset,
+  setPeriodEnd,
   removeChip,
   rowDateLabel,
   rowMeta,
@@ -140,7 +143,7 @@ describe('필터', () => {
       '드라마',
       'SF',
       '한강',
-      '★ 4–5',
+      '★ 4.0–5.0',
       '2026.01.01 – 2026.12.31',
       '문장 있음',
     ]);
@@ -291,5 +294,47 @@ describe('행 표시', () => {
     expect(rowMeta({ type: 'movie', creators: [], publisher: null, genres: [] }, genreName)).toBe(
       '',
     );
+  });
+});
+
+describe('기간 빠른 선택', () => {
+  it('오늘 기준', () => {
+    expect(periodPreset('thisYear', '2026-12-06')).toEqual({
+      from: '2026-01-01',
+      to: '2026-12-31',
+    });
+    expect(periodPreset('lastYear', '2026-12-06')).toEqual({
+      from: '2025-01-01',
+      to: '2025-12-31',
+    });
+    expect(periodPreset('thisMonth', '2028-02-10')).toEqual({
+      from: '2028-02-01',
+      to: '2028-02-29',
+    });
+    expect(periodPreset('last3Months', '2026-02-10')).toEqual({
+      from: '2025-12-01',
+      to: '2026-02-28',
+    });
+  });
+
+  it('같은 기간이면 그 빠른 선택', () => {
+    expect(matchingPreset('2026-01-01', '2026-12-31', '2026-12-06')).toBe('thisYear');
+    expect(matchingPreset('2026-01-02', '2026-12-31', '2026-12-06')).toBeNull();
+    expect(matchingPreset(null, null, '2026-12-06')).toBeNull();
+  });
+
+  it('시작·끝 순서를 지킴', () => {
+    expect(setPeriodEnd({ from: null, to: '2026-03-01' }, 'from', '2026-05-01')).toEqual({
+      from: '2026-05-01',
+      to: '2026-05-01',
+    });
+    expect(setPeriodEnd({ from: '2026-05-01', to: null }, 'to', '2026-01-01')).toEqual({
+      from: '2026-01-01',
+      to: '2026-01-01',
+    });
+    expect(setPeriodEnd({ from: '2026-01-01', to: null }, 'to', '2026-02-01')).toEqual({
+      from: '2026-01-01',
+      to: '2026-02-01',
+    });
   });
 });

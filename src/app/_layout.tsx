@@ -131,6 +131,15 @@ function Navigation() {
                   title: '기록 추가',
                 }}
               />
+              {/* 03 검색 → 바코드로 찾기 (카메라) */}
+              <Stack.Screen
+                name="scan-barcode"
+                options={{
+                  presentation: 'fullScreenModal',
+                  headerShown: true,
+                  headerTransparent: false,
+                }}
+              />
               <Stack.Screen
                 name="manual-add"
                 options={{
@@ -212,6 +221,19 @@ function Navigation() {
                     : { presentation: 'modal', headerShown: true, headerTransparent: false }
                 }
               />
+              {/* 13 문장 발췌(사진) — 줄을 끌어 고르므로 아래로 쓸어 닫지 않게 전체 화면. 웹 W18 은 화면 폭 전체 페이지 */}
+              <Stack.Screen
+                name="quote/scan"
+                options={
+                  isWeb
+                    ? { headerShown: false, ...WEB_FULL }
+                    : {
+                        presentation: 'fullScreenModal',
+                        headerShown: true,
+                        headerTransparent: false,
+                      }
+                }
+              />
               <Stack.Screen
                 name="sheets/new-round"
                 options={sheet({
@@ -253,6 +275,16 @@ function Navigation() {
               {/* 17 · W7 · 23 → 올해 목표 */}
               <Stack.Screen
                 name="sheets/goals"
+                options={sheet({
+                  presentation: 'formSheet',
+                  sheetAllowedDetents: 'fitToContents',
+                  sheetGrabberVisible: true,
+                  sheetCornerRadius: 16,
+                })}
+              />
+              {/* 02 · 04 · W1 · W3 → 책 진행률 (현재 페이지) */}
+              <Stack.Screen
+                name="sheets/progress"
                 options={sheet({
                   presentation: 'formSheet',
                   sheetAllowedDetents: 'fitToContents',

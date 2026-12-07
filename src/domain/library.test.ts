@@ -33,9 +33,11 @@ describe('libraryRows', () => {
       true,
     );
     const rows = libraryRows(groups, 2);
-    expect(rows.map((r) => (r.kind === 'head' ? `H${r.label}:${r.count}` : r.items.map((i) => i.id).join('')))).toEqual(
-      ['H2026년:3', 'ab', 'c', 'H2025년:1', 'd'],
-    );
+    expect(
+      rows.map((r) =>
+        r.kind === 'head' ? `H${r.label}:${r.count}` : r.items.map((i) => i.id).join(''),
+      ),
+    ).toEqual(['H2026년:3', 'ab', 'c', 'H2025년:1', 'd']);
     expect(new Set(rows.map((r) => r.key)).size).toBe(rows.length);
   });
 

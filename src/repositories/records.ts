@@ -91,6 +91,15 @@ export async function setRecordMeta(recordId: string, meta: RecordMeta): Promise
   if (error) throw new ApiError('internal', '방식 · 태그를 저장하지 못했어요.');
 }
 
+/** 책 진행률 — 현재 페이지 (null = 지우기, DB check: records_current_page_check) */
+export async function setCurrentPage(recordId: string, page: number | null): Promise<void> {
+  const { error } = await getSupabase()
+    .from('records')
+    .update({ current_page: page })
+    .eq('id', recordId);
+  if (error) throw new ApiError('internal', '현재 페이지를 저장하지 못했어요.');
+}
+
 /** 회차 삭제 — 소프트 삭제. 회차 번호는 재사용하지 않음 */
 export async function deleteRecord(recordId: string): Promise<void> {
   const { error } = await getSupabase()

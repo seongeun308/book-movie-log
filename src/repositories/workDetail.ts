@@ -42,6 +42,8 @@ export type RoundRecord = RecordState & {
   /** 관람 · 독서 방식 (domain/medium) — 모르는 값이면 화면에서 null 로 봄 */
   medium: string | null;
   tags: string[];
+  /** 책 진행률 — 지금 읽고 있는 쪽 (domain/progress) */
+  currentPage: number | null;
 };
 
 export type WorkDetail = {
@@ -101,6 +103,7 @@ function toRecord(r: any): RoundRecord {
     createdAt: r.created_at,
     medium: r.medium ?? null,
     tags: r.tags ?? [],
+    currentPage: r.current_page ?? null,
   };
 }
 

@@ -38,7 +38,10 @@ export type LibraryRow<T> =
   | { kind: 'cells'; key: string; items: T[] };
 
 /** 가상 목록용 행 — 묶음마다 머리(라벨이 있을 때) + columns 칸씩 나눈 줄 */
-export function libraryRows<T>(groups: readonly LibraryGroup<T>[], columns: number): LibraryRow<T>[] {
+export function libraryRows<T>(
+  groups: readonly LibraryGroup<T>[],
+  columns: number,
+): LibraryRow<T>[] {
   const n = Math.max(1, Math.floor(columns));
   const rows: LibraryRow<T>[] = [];
   groups.forEach((g, gi) => {

@@ -2,7 +2,7 @@
 // 호출한 사용자의 기존 기록("이미 기록됨" / "다른 판본 기록 있음")을 붙여 돌려줌.
 import { TtlCache } from '../_shared/cache.ts';
 import { userClient } from '../_shared/clients.ts';
-import { normalizeTitle, pickIsbn13, splitEditionLabel, workGroupKey } from '../_shared/domain/edition.ts';
+import { isbnQuery, normalizeTitle, pickIsbn13, splitEditionLabel, workGroupKey } from '../_shared/domain/edition.ts';
 import type {
   RecordedInfo,
   SearchItem,
@@ -56,12 +56,16 @@ async function searchExternal(query: string, scope: SearchScope) {
     }
   };
 
-  const wantMovie = scope !== 'book';
+  // ISBN(바코드 스캔 · 직접 입력)이면 책만, 카카오도 ISBN 으로 찾음 — 정확한 판본 하나
+  const isbn = isbnQuery(query);
+  const wantMovie = scope !== 'book' && !isbn;
   const wantBook = scope !== 'movie';
   const [tmdb, kobis, kakao] = await Promise.all([
     guard('tmdb', wantMovie && hasTmdbToken(), () => searchTmdbMovies(query)),
     guard('kobis', wantMovie && hasKobisKey(), () => searchKobisMovies(query)),
-    guard('kakao', wantBook && hasKakaoKey(), () => searchKakaoBooks(query)),
+    guard('kakao', wantBook && hasKakaoKey(), () =>
+      isbn ? searchKakaoBooks(isbn, { target: 'isbn' }) : searchKakaoBooks(query),
+    ),
   ]);
   if (wantMovie && !hasTmdbToken() && !hasKobisKey()) failed.push('tmdb');
   if (wantBook && !hasKakaoKey()) failed.push('kakao');

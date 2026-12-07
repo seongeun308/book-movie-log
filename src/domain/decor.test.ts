@@ -108,7 +108,9 @@ describe('parseDecorTab', () => {
 
 describe('FRAME_BORDER', () => {
   it('흰 액자는 지금까지 치수 그대로, 없음은 테두리 0 — 포스터가 칸을 꽉 채움', () => {
-    expect(frameSize(120, FRAME_BORDER.white.ratio, FRAME_BORDER.white.min)).toEqual(frameSize(120));
+    expect(frameSize(120, FRAME_BORDER.white.ratio, FRAME_BORDER.white.min)).toEqual(
+      frameSize(120),
+    );
     const none = frameSize(120, FRAME_BORDER.none.ratio, FRAME_BORDER.none.min);
     expect(none.border).toBe(0);
     expect(none.posterWidth).toBe(120);

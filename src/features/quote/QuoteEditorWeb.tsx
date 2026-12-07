@@ -41,7 +41,7 @@ const isMac =
 
 /**
  * 웹 문장 남기기(직접 입력) — 가운데 모달. 규칙·저장은 13 과 같음(useQuoteEditor).
- * 작품 없이 열면(W15 "문장 남기기") 먼저 내 작품에서 고름. 사진·글자 인식(W18)은 Phase 2.
+ * 작품 없이 열면(W15 "문장 남기기") 먼저 내 작품에서 고름. 사진·글자 인식(W18)은 quote/scan — QuoteScanWeb.
  */
 export function QuoteEditorModal() {
   const { workId, recordId, quoteId } = useLocalSearchParams<QuoteEditorParams>();

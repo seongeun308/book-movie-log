@@ -60,7 +60,11 @@ describe('같은 작품 묶기 키', () => {
 
 describe('다른 판본으로 붙이기', () => {
   const key = workGroupKey('데미안 (100쇄 기념 리커버)', ['헤르만 헤세']);
-  const shared = { type: 'book', createdBy: null, normalizedKey: workGroupKey('데미안', ['헤르만 헤세']) };
+  const shared = {
+    type: 'book',
+    createdBy: null,
+    normalizedKey: workGroupKey('데미안', ['헤르만 헤세']),
+  };
 
   it('같은 작품(묶기 키 같음)의 공유 작품이면 붙임', () => {
     expect(canAttachEdition(shared, key)).toBe(true);

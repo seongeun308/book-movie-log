@@ -83,9 +83,7 @@ describe('눕힌 책', () => {
     expect(toStackBook(book('a', { status: 'in_progress' }), SHELF_SCALE_MOBILE, 0).reading).toBe(
       true,
     );
-    expect(toStackBook(book('a', { status: 'planned' }), SHELF_SCALE_MOBILE, 0).planned).toBe(
-      true,
-    );
+    expect(toStackBook(book('a', { status: 'planned' }), SHELF_SCALE_MOBILE, 0).planned).toBe(true);
   });
 
   it('제목 글자는 층 두께에 맞춰 9~14', () => {

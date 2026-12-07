@@ -1,5 +1,5 @@
 import { useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { Segmented } from '@/components/Segmented';
@@ -12,12 +12,13 @@ import {
   type SearchItem,
   type SearchScope,
 } from '@/domain/search';
-import { useIsWideWeb } from '@/lib/responsive';
+import { isWeb, useIsWideWeb } from '@/lib/responsive';
 import { useDebouncedValue } from '@/lib/useDebouncedValue';
 import { useWorkSearch } from '@/queries/works';
 import { useTheme } from '@/theme/ThemeProvider';
 import { fonts, radius, spacing } from '@/theme/tokens';
 
+import { goBarcode } from './goBarcode';
 import { SearchResultCard } from './SearchResultCard';
 import { EmptyState, ErrorState } from './SearchStates';
 import { SearchResultsPage } from './SearchResultsPage';
@@ -39,20 +40,42 @@ export function SearchScreen() {
 function MobileSearch() {
   const { colors } = useTheme();
   // 웹 상단 메뉴 검색창에서 넘어온 검색어 (W10)
-  const { q } = useLocalSearchParams<{ q?: string }>();
-  const [text, setText] = useState(q ?? '');
+  // 바코드 스캔(scan-barcode)에서 돌아오면 isbn — 책 범위로 그 판본을 찾고 하나면 바로 고름
+  const { q, isbn } = useLocalSearchParams<{ q?: string; isbn?: string }>();
+  const [text, setText] = useState(isbn ?? q ?? '');
+  const [scope, setScope] = useState<SearchScope>(isbn ? 'book' : 'all');
   const [lastQ, setLastQ] = useState(q);
   if (q !== lastQ) {
     setLastQ(q);
     if (q) setText(q);
   }
-  const [scope, setScope] = useState<SearchScope>('all');
+  const [lastIsbn, setLastIsbn] = useState(isbn);
+  if (isbn !== lastIsbn) {
+    setLastIsbn(isbn);
+    if (isbn) {
+      setText(isbn);
+      setScope('book');
+    }
+  }
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const query = useDebouncedValue(text.trim(), 300);
   const search = useWorkSearch(query, scope);
   const { choose, pending, importingId } = useAddFromSearch();
 
   const groups = search.data ? groupSearchItems(search.data.items) : [];
+
+  // 스캔한 ISBN 결과가 그 판본 하나면 바로 등록 흐름으로 (한 번만)
+  const autoChosen = useRef<string | null>(null);
+  const scanned =
+    isbn && query === isbn && !search.isPlaceholderData
+      ? search.data?.items.filter((i) => i.isbn13 === isbn)
+      : undefined;
+  const single = scanned?.length === 1 ? scanned[0] : undefined;
+  useEffect(() => {
+    if (!single || !isbn || autoChosen.current === isbn) return;
+    autoChosen.current = isbn;
+    choose(single);
+  }, [single, isbn, choose]);
   const showingStale = search.isPlaceholderData || query !== text.trim();
 
   const toggle = (key: string) =>
@@ -126,6 +149,16 @@ function MobileSearch() {
             accessibilityLabel="검색어"
             style={[styles.input, { color: colors.text }]}
           />
+          {isWeb ? null : (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="바코드로 찾기"
+              hitSlop={8}
+              onPress={goBarcode}
+              style={styles.barcode}>
+              <SymbolView name="barcode.viewfinder" tintColor={colors.text} size={22} />
+            </Pressable>
+          )}
         </View>
         <Segmented<SearchScope> options={SCOPES} value={scope} onChange={setScope} />
       </View>
@@ -163,11 +196,20 @@ function MobileSearch() {
 }
 
 function Hint() {
+  const { colors } = useTheme();
   return (
     <View style={styles.center}>
       <Text color="textSecondary" style={styles.centerText}>
-        영화는 제목이나 원제로,{'\n'}책은 제목·저자로 찾아보세요.
+        영화는 제목이나 원제로,{'\n'}책은 제목·저자나 ISBN으로 찾아보세요.
       </Text>
+      {isWeb ? null : (
+        <Pressable accessibilityRole="button" onPress={goBarcode} style={styles.hintBarcode}>
+          <SymbolView name="barcode.viewfinder" tintColor={colors.textSecondary} size={18} />
+          <Text variant="caption" color="textSecondary" style={styles.underline}>
+            책 뒷면 바코드로 찾기
+          </Text>
+        </Pressable>
+      )}
     </View>
   );
 }
@@ -197,6 +239,8 @@ const styles = StyleSheet.create({
     minHeight: 44,
   },
   input: { flex: 1, fontFamily: fonts.sans, fontSize: 16, paddingVertical: spacing.sm },
+  barcode: { minWidth: 32, minHeight: 32, alignItems: 'center', justifyContent: 'center' },
+  hintBarcode: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, padding: spacing.sm },
   list: { paddingBottom: spacing.xxxl },
   stale: { opacity: 0.6 },
   loading: { marginTop: spacing.xxl },

@@ -11,6 +11,7 @@ import { averageRating, formatRating } from '@/domain/rating';
 import { currentStatusDate, durationDays, REWATCH_LABEL, statusLabel } from '@/domain/status';
 import { showSaveError } from '@/lib/saveError';
 import { useSetRating, type RoundRecord, type WorkInfo } from '@/queries/records';
+import { RoundProgress } from '@/features/progress/RoundProgress';
 import { useTheme } from '@/theme/ThemeProvider';
 import { radius, spacing } from '@/theme/tokens';
 
@@ -186,6 +187,7 @@ export function MyRecordCard({ work, records, selected, onSelect, onAddRound }: 
       )}
 
       <RoundMeta type={type} medium={selected.medium} tags={selected.tags} onEdit={openStatus} />
+      <RoundProgress workId={work.id} type={type} record={selected} />
 
       <View style={[styles.divider, { backgroundColor: colors.border }]} />
 

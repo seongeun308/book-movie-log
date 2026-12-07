@@ -21,11 +21,14 @@ export function useQuoteEditor({
   quote,
   initialRecordId,
   onClose,
+  dirtyFromStart = false,
 }: {
   detail: WorkDetail;
   quote: QuoteItem | undefined;
   initialRecordId: string | null;
   onClose: () => void;
+  /** 13 · W18 사진에서 고른 경우 — 아직 글자를 안 고쳤어도 닫을 때 버릴지 물음 */
+  dirtyFromStart?: boolean;
 }) {
   const { work, records } = detail;
   const type = work.type;
@@ -47,6 +50,7 @@ export function useQuoteEditor({
   const remove = useDeleteQuote();
   const isNew = !quote;
   const dirty =
+    dirtyFromStart ||
     recordId !== initialRecordId ||
     (Object.keys(initial) as (keyof QuoteDraft)[]).some((k) => initial[k] !== draft[k]);
   const update = (patch: Partial<QuoteDraft>) => setDraft((d) => ({ ...d, ...patch }));

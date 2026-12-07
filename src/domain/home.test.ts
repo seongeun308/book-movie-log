@@ -10,7 +10,11 @@ describe('monthGreeting', () => {
 });
 
 describe('recentDone', () => {
-  const it_ = (id: string, status: 'done' | 'in_progress' | 'planned', statusDate: string | null) => ({
+  const it_ = (
+    id: string,
+    status: 'done' | 'in_progress' | 'planned',
+    statusDate: string | null,
+  ) => ({
     id,
     status,
     statusDate,

@@ -20,6 +20,7 @@ import { useTheme } from '@/theme/ThemeProvider';
 import { hitSize, spacing } from '@/theme/tokens';
 
 import { quoteFooter } from './quoteFooter';
+import { openNewQuote } from './openNewQuote';
 
 const SORTS: QuoteSort[] = ['latest', 'oldest', 'position', 'round'];
 
@@ -44,8 +45,7 @@ export function WorkQuotesScreen() {
   const list = sortQuotes(round === 'all' ? all : all.filter((q) => q.round === round), sort);
   const latest = detail.data ? latestRound(detail.data.records) : null;
 
-  const add = () =>
-    router.push({ pathname: '/quote/new', params: { workId: id, recordId: latest?.id ?? '' } });
+  const add = () => detail.data && openNewQuote(id, detail.data.work.type, latest?.id);
   const edit = (q: QuoteItem) =>
     router.push({ pathname: '/quote/new', params: { workId: id, quoteId: q.id } });
 

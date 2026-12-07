@@ -1,19 +1,19 @@
-import { Pressable, ScrollView, StyleSheet, View, type ViewStyle } from 'react-native';
+import { ScrollView, StyleSheet, View, type ViewStyle } from 'react-native';
 
 import { Text } from '@/components/Text';
 import { Alert } from '@/lib/alert';
-import { useIsWideWeb, type WebPressState } from '@/lib/responsive';
+import { useIsWideWeb } from '@/lib/responsive';
 import {
   AuthCancelledError,
   isDevSampleSignInAvailable,
   useAppleSignInAvailable,
-  useDevSampleSignIn,
   useSignIn,
   type AuthProvider,
 } from '@/queries/auth';
 import { useTheme } from '@/theme/ThemeProvider';
 import { palettes, radius, spacing } from '@/theme/tokens';
 
+import { DevSampleSignIn } from './DevSampleSignIn';
 import { SocialButton } from './SocialButton';
 
 /** 소개 그림은 테마와 상관없이 라이트 브랜드 색 (그라데이션 위라서) */
@@ -121,34 +121,6 @@ export function LoginScreen() {
   );
 }
 
-/** 개발 모드 + 로컬 Supabase 에서만 — 소셜 로그인 없이 샘플 계정(npm run db:sample)으로 들어감 */
-function DevSampleSignIn() {
-  const { colors } = useTheme();
-  const signIn = useDevSampleSignIn();
-  return (
-    <Pressable
-      accessibilityRole="button"
-      disabled={signIn.isPending}
-      onPress={() =>
-        signIn.mutate(undefined, {
-          onError: (error) => Alert.alert('샘플 계정으로 들어가지 못했어요', error.message),
-        })
-      }
-      style={({ hovered }: WebPressState) => [
-        styles.devSample,
-        { borderColor: colors.borderStrong },
-        hovered && { backgroundColor: colors.surface },
-      ]}>
-      <Text variant="bodyMedium">
-        {signIn.isPending ? '들어가는 중…' : '샘플 계정으로 들어가기'}
-      </Text>
-      <Text variant="caption" color="textSecondary">
-        개발용 · 로컬 Supabase 에서만 보여요
-      </Text>
-    </Pressable>
-  );
-}
-
 /** 포스터 세 장 + 책등 — 실제 이미지 대신 토큰 색 도형 */
 function HeroArt() {
   return (
@@ -216,14 +188,6 @@ const styles = StyleSheet.create({
   form: { width: '100%', maxWidth: 380, gap: spacing.xl },
   formHead: { gap: spacing.sm },
   buttons: { gap: spacing.sm },
-  devSample: {
-    alignItems: 'center',
-    gap: spacing.xxs,
-    padding: spacing.md,
-    borderRadius: radius.button,
-    borderWidth: 1,
-    borderStyle: 'dashed',
-  },
   install: {
     flexDirection: 'row',
     alignItems: 'center',

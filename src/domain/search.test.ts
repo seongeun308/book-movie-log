@@ -4,6 +4,7 @@ import {
   extentLabel,
   extentRequests,
   groupSearchItems,
+  isMovieSourceId,
   MAX_EXTENT_ITEMS,
   representative,
   type SearchItem,
@@ -78,5 +79,22 @@ describe('쪽수 · 러닝타임 (W10)', () => {
     expect(extentLabel('movie', { pageCount: null, runtime: 137 })).toBe('137분');
     expect(extentLabel('movie', { pageCount: 328, runtime: null })).toBeNull();
     expect(extentLabel('book', undefined)).toBeNull();
+  });
+});
+
+describe('영화 출처 확인 (import-work)', () => {
+  it('tmdb 는 숫자 id, kobis 는 영숫자 코드만', () => {
+    expect(isMovieSourceId('tmdb', '550')).toBe(true);
+    expect(isMovieSourceId('kobis', '20124079')).toBe(true);
+    expect(isMovieSourceId('tmdb', '550/videos')).toBe(false);
+    expect(isMovieSourceId('kobis', '2012-4079')).toBe(false);
+    expect(isMovieSourceId('tmdb', '')).toBe(false);
+    expect(isMovieSourceId('tmdb', 550)).toBe(false);
+  });
+
+  it('다른 출처는 거절 — 공유 캐시에 엉뚱한 출처로 저장되지 않게', () => {
+    expect(isMovieSourceId('kakao', '20124079')).toBe(false);
+    expect(isMovieSourceId('manual', '20124079')).toBe(false);
+    expect(isMovieSourceId(undefined, '550')).toBe(false);
   });
 });

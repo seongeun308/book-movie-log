@@ -4,6 +4,7 @@
 import { TtlCache } from '../_shared/cache.ts';
 import { userClient } from '../_shared/clients.ts';
 import {
+  isMovieSourceId,
   MAX_EXTENT_ITEMS,
   type ExtentRequest,
   type SearchExtent,
@@ -59,10 +60,7 @@ function isRequest(x: unknown): x is ExtentRequest {
   const r = x as Record<string, unknown>;
   if (typeof r.key !== 'string' || typeof r.sourceId !== 'string') return false;
   if (r.type === 'book') return r.source === 'kakao' && /^\d{13}$/.test(r.sourceId);
-  if (r.type === 'movie') {
-    if (r.source === 'tmdb') return /^\d+$/.test(r.sourceId);
-    if (r.source === 'kobis') return /^[0-9A-Za-z]{1,20}$/.test(r.sourceId);
-  }
+  if (r.type === 'movie') return isMovieSourceId(r.source, r.sourceId);
   return false;
 }
 

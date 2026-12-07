@@ -39,6 +39,9 @@ export type EditionDetail = {
 export type RoundRecord = RecordState & {
   status: RecordStatus;
   createdAt: string;
+  /** 관람 · 독서 방식 (domain/medium) — 모르는 값이면 화면에서 null 로 봄 */
+  medium: string | null;
+  tags: string[];
 };
 
 export type WorkDetail = {
@@ -96,6 +99,8 @@ function toRecord(r: any): RoundRecord {
     rating: r.rating === null ? null : Number(r.rating),
     deletedAt: r.deleted_at,
     createdAt: r.created_at,
+    medium: r.medium ?? null,
+    tags: r.tags ?? [],
   };
 }
 

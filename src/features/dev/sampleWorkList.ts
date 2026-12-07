@@ -54,6 +54,7 @@ export function makeSampleWorkList(n = 1000): WorkListItem[] {
       firstRecordedAt: created,
       lastActivityAt: created,
       roundDates,
+      tags: rand() < 0.1 ? [pick(words)] : [],
     };
   });
 }

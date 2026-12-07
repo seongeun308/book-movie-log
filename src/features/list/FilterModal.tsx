@@ -4,6 +4,7 @@ import { Modal, Pressable, ScrollView, StyleSheet, View, type ViewStyle } from '
 import { Button } from '@/components/Button';
 import { SymbolView } from '@/components/Symbol';
 import { Text } from '@/components/Text';
+import type { TagOption } from '@/domain/tags';
 import type { ListFilter, PersonOption } from '@/domain/workList';
 import type { WebPressState } from '@/lib/responsive';
 import { isDialogOpen } from '@/lib/webDialog';
@@ -17,6 +18,8 @@ type Props = {
   /** 열 때의 필터 — 모달 안에서는 사본을 고치다가 "결과 N개 보기"로 적용 */
   value: ListFilter;
   people: readonly PersonOption[];
+  /** 내가 쓴 태그 — 없으면 태그 칸을 숨김 */
+  tags?: readonly TagOption[];
   /** 이 조건이면 몇 개인지 — 조건을 바꿀 때마다 다시 셈 */
   countFor: (filter: ListFilter) => number;
   onApply: (filter: ListFilter) => void;
@@ -50,6 +53,7 @@ export function FilterModal({ visible, onClose, ...rest }: Props) {
 function Body({
   value,
   people,
+  tags,
   countFor,
   onApply,
   onClose,
@@ -109,7 +113,7 @@ function Body({
         style={styles.body}
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled">
-        <FilterFields state={state} people={people} showPeriod={showPeriod} />
+        <FilterFields state={state} people={people} tags={tags} showPeriod={showPeriod} />
       </ScrollView>
       <View style={[styles.footer, { borderTopColor: colors.border }]}>
         <Button label="취소" variant="secondary" onPress={onClose} />

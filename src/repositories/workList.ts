@@ -34,6 +34,7 @@ type RoundRow = {
   started_date: string | null;
   finished_date: string | null;
   updated_at: string;
+  tags: string[] | null;
 };
 
 /**
@@ -52,7 +53,7 @@ export async function fetchWorkList(): Promise<WorkListItem[]> {
       (from, to) =>
         supabase
           .from('records')
-          .select('work_id, status, planned_date, started_date, finished_date, updated_at')
+          .select('work_id, status, planned_date, started_date, finished_date, updated_at, tags')
           .is('deleted_at', null)
           .order('id')
           .range(from, to),
@@ -61,9 +62,17 @@ export async function fetchWorkList(): Promise<WorkListItem[]> {
     fetchMyCoverOverrides().catch(() => [] as CoverOverride[]),
   ]);
 
-  const roundsByWork = new Map<string, { dates: string[]; lastActivityAt: string }>();
+  const roundsByWork = new Map<
+    string,
+    { dates: string[]; lastActivityAt: string; tags: Set<string> }
+  >();
   for (const r of rounds) {
-    const cur = roundsByWork.get(r.work_id) ?? { dates: [], lastActivityAt: r.updated_at };
+    const cur = roundsByWork.get(r.work_id) ?? {
+      dates: [],
+      lastActivityAt: r.updated_at,
+      tags: new Set<string>(),
+    };
+    for (const t of r.tags ?? []) cur.tags.add(t);
     const date = roundStatusDate({
       status: r.status,
       plannedDate: r.planned_date,
@@ -133,6 +142,7 @@ export async function fetchWorkList(): Promise<WorkListItem[]> {
       firstRecordedAt: s.first_recorded_at,
       lastActivityAt: extra?.lastActivityAt ?? s.first_recorded_at,
       roundDates: extra?.dates ?? [],
+      tags: extra ? [...extra.tags] : [],
     };
   });
 }

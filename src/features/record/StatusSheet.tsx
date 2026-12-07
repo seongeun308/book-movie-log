@@ -23,6 +23,7 @@ import { useTheme } from '@/theme/ThemeProvider';
 import { spacing } from '@/theme/tokens';
 
 import { DateSection } from './DateSection';
+import { RecordMetaFields, useRecordMetaDraft } from './RecordMetaFields';
 import { StatusOptions } from './StatusOptions';
 
 export type StatusSheetParams = {
@@ -70,6 +71,7 @@ function NewRecordForm({ params }: { params: StatusSheetParams }) {
   const [choice, setChoice] = useState<DateChoice>(defaultDate);
   const [picked, setPicked] = useState<IsoDate>(today);
   const create = useCreateRecord();
+  const meta = useRecordMetaDraft(type, params.workId);
 
   const save = (thenReview: boolean) => {
     create.mutate(
@@ -78,6 +80,8 @@ function NewRecordForm({ params }: { params: StatusSheetParams }) {
         editionId: params.editionId || null,
         status,
         date: resolveDate(choice, picked, today),
+        medium: meta.value.medium,
+        tags: meta.value.tags,
       },
       {
         onSuccess: ({ id }) => (thenReview ? openReviewEditor(id, params.workId) : router.back()),
@@ -106,6 +110,7 @@ function NewRecordForm({ params }: { params: StatusSheetParams }) {
         onPick={setPicked}
         today={today}
       />
+      <RecordMetaFields type={type} value={meta.value} onChange={meta.setValue} />
       <SaveButtons
         done={canWriteReview(status)}
         loading={create.isPending}
@@ -140,6 +145,7 @@ function ChangeStatusForm({ params, record }: { params: StatusSheetParams; recor
   const [choice, setChoice] = useState<DateChoice>(initial.choice);
   const [picked, setPicked] = useState<IsoDate>(initial.date);
   const change = useChangeStatus(params.workId);
+  const meta = useRecordMetaDraft(type, params.workId, record);
 
   const setStatus = (s: RecordStatus) => {
     setStatusState(s);
@@ -169,12 +175,14 @@ function ChangeStatusForm({ params, record }: { params: StatusSheetParams; recor
       change.mutateAsync(input).catch((e: unknown) => showSaveError(e, { retry: submit }));
     };
     submit();
+    meta.submit();
     // 상세 캐시는 바로 바뀌므로(낙관적 갱신) 기다리지 않고 닫음
     router.back();
   };
 
   // 리뷰는 서버에서 완료 회차인지 확인하므로, 상태 저장이 끝난 뒤 리뷰 작성으로
   const saveAndReview = () => {
+    meta.submit();
     change.mutate(
       { recordId: record.id, status, date: resolveDate(choice, picked, today) },
       {
@@ -200,6 +208,7 @@ function ChangeStatusForm({ params, record }: { params: StatusSheetParams; recor
         marks={marks}
         note={notes.join('\n') || null}
       />
+      <RecordMetaFields type={type} value={meta.value} onChange={meta.setValue} />
       <SaveButtons
         done={canWriteReview(status)}
         loading={change.isPending}

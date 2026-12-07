@@ -48,6 +48,7 @@ const item = (over: Partial<WorkListItem>): WorkListItem => ({
   firstRecordedAt: '2026-01-01T00:00:00Z',
   lastActivityAt: '2026-01-01T00:00:00Z',
   roundDates: [],
+  tags: [],
   ...over,
 });
 
@@ -357,5 +358,24 @@ describe('기간 빠른 선택', () => {
       from: '2026-01-01',
       to: '2026-02-01',
     });
+  });
+});
+
+describe('태그 필터', () => {
+  const a = item({ workId: 'a', tags: ['인생책', 'SF'] });
+  const b = item({ workId: 'b', tags: [] });
+  it('고른 태그 중 하나라도 붙은 작품만', () => {
+    expect(matchesFilter(a, f({ tags: ['SF'] }))).toBe(true);
+    expect(matchesFilter(b, f({ tags: ['SF'] }))).toBe(false);
+    expect(matchesFilter(b, f({ tags: [] }))).toBe(true);
+  });
+  it('칩은 #태그, 지우면 그 태그만 빠짐 (태그 안의 : 도 그대로)', () => {
+    const filter = f({ tags: ['a:b', 'SF'] });
+    expect(filterChips(filter, (g) => g)).toEqual([
+      { key: 'tag:a:b', label: '#a:b' },
+      { key: 'tag:SF', label: '#SF' },
+    ]);
+    expect(removeChip(filter, 'tag:a:b').tags).toEqual(['SF']);
+    expect(activeFilterCount(filter)).toBe(1);
   });
 });

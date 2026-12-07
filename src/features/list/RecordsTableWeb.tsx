@@ -14,6 +14,7 @@ import { Text } from '@/components/Text';
 import { genreName } from '@/domain/genre';
 import { formatRating } from '@/domain/rating';
 import type { SearchScope } from '@/domain/search';
+import { collectTags } from '@/domain/tags';
 import {
   activeFilterCount,
   applyListQuery,
@@ -118,6 +119,7 @@ export function RecordsTableWeb({ filter, onFilter, initialTabs }: Props) {
     [all, tabs, filter, sort, dir, text, serverMatches],
   );
   const people = useMemo(() => collectPeople(all), [all]);
+  const tags = useMemo(() => collectTags(all.map((i) => i.tags)), [all]);
   const countFor = useCallback(
     (f: ListFilter) => filterWorks(all, { tabs, filter: f, text, serverMatches }).length,
     [all, tabs, text, serverMatches],
@@ -273,6 +275,7 @@ export function RecordsTableWeb({ filter, onFilter, initialTabs }: Props) {
         visible={filterOpen}
         value={filter}
         people={people}
+        tags={tags}
         countFor={countFor}
         onClose={() => setFilterOpen(false)}
         onApply={(f) => {

@@ -35,6 +35,7 @@ import { useWorkQuotes, useWorkReviews } from '@/queries/reviews';
 import { useTheme } from '@/theme/ThemeProvider';
 import { radius, spacing } from '@/theme/tokens';
 
+import { RoundMeta } from './RoundMeta';
 import { useDetailModel } from './useDetailModel';
 
 /** 리뷰 한 줄 길이 제한 (46자 안팎, SCREENS W3) */
@@ -405,6 +406,7 @@ function MyRecords({
             {type === 'movie' ? '관람' : '완독'} 기간 {days}일
           </Text>
         ) : null}
+        <RoundMeta type={type} medium={selected.medium} tags={selected.tags} onEdit={onEdit} />
         <View style={[styles.divider, { backgroundColor: colors.border }]} />
         <View style={styles.row}>
           <Text variant="bodyMedium">이 회차 평점</Text>

@@ -9,7 +9,8 @@ import { Text } from '@/components/Text';
 import { CalendarScreen, type ListPreset } from '@/features/calendar/CalendarScreen';
 import type { WorkListInitial } from '@/features/list/WorkListView';
 import { WorkListScreen } from '@/features/list/WorkListScreen';
-import type { StatusTab } from '@/domain/workList';
+import { COMMON_GENRES, type CommonGenre } from '@/domain/genre';
+import type { ListFilter, PersonRole, StatusTab } from '@/domain/workList';
 import type { SearchScope } from '@/domain/search';
 import { useTheme } from '@/theme/ThemeProvider';
 import { spacing } from '@/theme/tokens';
@@ -36,13 +37,31 @@ export type RecordsParams = {
   status?: StatusTab;
   from?: string;
   to?: string;
+  /** 09 통계 장르 · 감독/작가에서 넘어올 때 — 리스트 필터로 */
+  genre?: string;
+  person?: string;
+  role?: string;
   k?: string;
 };
+
+const GENRE_IDS = new Set<string>(COMMON_GENRES.map((g) => g.id));
+const PERSON_ROLES = new Set<string>(['director', 'author', 'publisher']);
+
+/** 주소의 장르 · 사람 → 리스트 필터 (모르는 값은 버림) */
+export function paramsFilter(p: RecordsParams): Pick<ListFilter, 'genres' | 'people'> {
+  return {
+    genres: p.genre && GENRE_IDS.has(p.genre) ? [p.genre as CommonGenre] : [],
+    people:
+      p.person && p.role && PERSON_ROLES.has(p.role)
+        ? [{ role: p.role as PersonRole, name: p.person }]
+        : [],
+  };
+}
 
 function paramsToInitial(p: RecordsParams): WorkListInitial {
   return {
     tabs: { ...(p.scope ? { scope: p.scope } : {}), ...(p.status ? { status: p.status } : {}) },
-    filter: { from: p.from || null, to: p.to || null },
+    filter: { from: p.from || null, to: p.to || null, ...paramsFilter(p) },
   };
 }
 

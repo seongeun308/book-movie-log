@@ -1,36 +1,48 @@
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { CardGrid } from '@/components/CardGrid';
 import { PageContainer } from '@/components/PageContainer';
 import { Segmented } from '@/components/Segmented';
 import { Text } from '@/components/Text';
-import { periodLabel, type TypeFilter } from '@/domain/calendar';
-import { allPeriodLabel, canGoNext, countFor, unitFor } from '@/domain/stats';
-import type { WorkType } from '@/domain/types';
-import type { WebPressState } from '@/lib/responsive';
+import { periodLabel } from '@/domain/calendar';
+import { canGoNext } from '@/domain/stats';
+import { firstRecordLong } from '@/domain/statsCharts';
+import { useIsWideWeb } from '@/lib/responsive';
 import { useTheme } from '@/theme/ThemeProvider';
-import { radius, spacing } from '@/theme/tokens';
+import { spacing } from '@/theme/tokens';
 
 import { NavButton, PERIODS, SCOPES } from './StatsScreen';
+import {
+  FiveStarPanel,
+  GenreMixPanel,
+  GenrePanels,
+  MomentsPanel,
+  RatingPanel,
+  SummaryTile,
+  summaryTiles,
+  TastePanels,
+  TrendPanel,
+  YearBarsPanel,
+} from './StatsParts';
 import { useStatsModel } from './useStatsModel';
 
-const TITLE: Record<TypeFilter, string> = {
-  all: '완료한 기록',
-  movie: '본 영화',
-  book: '읽은 책',
-};
-
 /**
- * W6 통계 (웹 MVP · 숫자만) — 기간 이동 · 주/월/년/전체 · 전체/영화/책 → 요약 카드.
- * 숫자·규칙은 09 와 같음(회차마다 셈, 이전 기간 대비). 카드를 누르면 같은 조건의 W17 리스트.
- * 꺾은선 · 도넛 · 취향 · 평점 분포 · W16 전체 기간 화면은 Phase 2.
+ * W6 통계(연간) · W16 전체 기간 — 1120px 본문, 섹션 사이 넉넉히.
+ * W6: 요약 카드 4개 → 기록 추이 꺾은선을 폭 전체로(오른쪽에 고른 달 요약) → 영화 도넛 · 책 도넛 ·
+ *     같이 있는 장르 한 줄 → 취향 키워드 · 자주 본 감독 · 자주 읽은 작가 3단 → 평점 분포 | ★5.0 작품 →
+ *     "전체 기간 통계 보기"
+ * W16: "2019년 8월 1일 첫 기록부터 · 7년 3개월" → 요약 4개(영화·총 시간 / 책·총 쪽수 / 리뷰 / 문장) →
+ *     연도별 쌓은 막대 폭 전체(누르면 그해 W6) → 평점 분포 | 장르별 영화/책 비율 →
+ *     감독 · 작가 · 여러 번 찾은 작품 3단 → 기록의 순간들
+ * 좁은 창에서는 줄이 접힘 (useIsWideWeb).
  */
 export function StatsWeb() {
   const { colors } = useTheme();
   const m = useStatsModel();
-  const { period, scope, current, previous } = m;
-  const types: WorkType[] = scope === 'all' ? ['movie', 'book'] : [];
+  const wide = useIsWideWeb();
+  const { period } = m;
+  const all = period.view === 'all';
 
   return (
     <ScrollView
@@ -39,11 +51,13 @@ export function StatsWeb() {
       <PageContainer style={styles.page}>
         <View style={styles.head}>
           <Text variant="title" accessibilityRole="header">
-            통계
+            {all ? '통계 · 전체 기간' : '통계'}
           </Text>
           <View style={styles.nav}>
-            {period.view === 'all' ? (
-              <Text variant="heading">{allPeriodLabel(m.first, m.today)}</Text>
+            {all ? (
+              <Text variant="heading">
+                {firstRecordLong(m.allTime.data?.firstDate ?? m.first, m.today)}
+              </Text>
             ) : (
               <>
                 <NavButton label="이전 기간" icon="chevron.left" onPress={() => m.shift(-1)} />
@@ -64,7 +78,7 @@ export function StatsWeb() {
               <Segmented options={PERIODS} value={period.view} onChange={m.changeKind} />
             </View>
             <View style={styles.scopes}>
-              <Segmented options={SCOPES} value={scope} onChange={m.setScope} />
+              <Segmented options={SCOPES} value={m.scope} onChange={m.setScope} />
             </View>
           </View>
         </View>
@@ -77,109 +91,67 @@ export function StatsWeb() {
             <Button label="다시 시도" variant="secondary" onPress={() => m.query.refetch()} />
           </View>
         ) : (
-          <View style={styles.section}>
-            <CardGrid minItemWidth={260} maxColumns={3}>
-              {[
-                <SummaryCard
-                  key={scope}
-                  title={TITLE[scope]}
-                  value={m.total}
-                  unit={unitFor(scope)}
-                  note={
-                    m.comparison(
-                      m.total,
-                      previous ? countFor(previous, scope) : 0,
-                      unitFor(scope),
-                    )?.text
-                  }
-                  dot={scope === 'all' ? undefined : scope}
-                  onPress={() => m.openList(scope)}
-                />,
-                ...types.map((t) => (
-                  <SummaryCard
-                    key={t}
-                    title={TITLE[t]}
-                    value={current[t]}
-                    unit={unitFor(t)}
-                    dot={t}
-                    note={m.comparison(current[t], previous?.[t] ?? 0, unitFor(t))?.text}
-                    onPress={() => m.openList(t)}
-                  />
-                )),
-              ]}
+          <>
+            <CardGrid minItemWidth={220} maxColumns={4}>
+              {summaryTiles(m).map((t) => (
+                <SummaryTile key={t.key} tile={t} big />
+              ))}
             </CardGrid>
-            <Text variant="caption" color="textSecondary">
-              {period.view === 'all'
-                ? '날짜를 넣지 않은 완료 기록도 함께 셌어요.'
-                : '완료한 날짜 기준으로, 다시 보거나 읽은 것은 회차마다 셌어요. 카드를 누르면 그 기록 리스트로 가요.'}
-            </Text>
-          </View>
-        )}
 
-        <View style={[styles.soon, { borderColor: colors.border }]}>
-          <Text variant="bodyMedium" color="textSecondary">
-            월별 그래프 · 장르 · 평점 분포
-          </Text>
-          <Text variant="caption" color="textSecondary">
-            준비 중이에요.
-          </Text>
-        </View>
+            {m.overview.error && !m.overview.data ? (
+              <View style={styles.error}>
+                <Text color="textSecondary">그래프를 불러오지 못했어요.</Text>
+                <Button
+                  label="다시 시도"
+                  variant="secondary"
+                  onPress={() => m.overview.refetch()}
+                />
+              </View>
+            ) : !m.overview.data ? (
+              <ActivityIndicator style={styles.loading} color={colors.textSecondary} />
+            ) : all ? (
+              <>
+                <YearBarsPanel m={m} wide />
+                <View style={[styles.row, !wide && styles.column]}>
+                  <RatingPanel m={m} style={wide && styles.flex} />
+                  <GenreMixPanel m={m} style={wide && styles.flex} />
+                </View>
+                <TastePanels m={m} wide={wide} />
+                <MomentsPanel m={m} wide={wide} />
+              </>
+            ) : (
+              <>
+                <TrendPanel m={m} wide={wide} />
+                <GenrePanels m={m} wide={wide} />
+                <TastePanels m={m} wide={wide} />
+                <View style={[styles.row, !wide && styles.column]}>
+                  <RatingPanel m={m} style={wide && styles.flex} />
+                  <FiveStarPanel m={m} style={wide && styles.flex} />
+                </View>
+                <View style={styles.more}>
+                  <Button
+                    label="전체 기간 통계 보기"
+                    variant="secondary"
+                    onPress={() => m.changeKind('all')}
+                  />
+                </View>
+              </>
+            )}
+            <Text variant="caption" color="textSecondary">
+              {all
+                ? '날짜를 넣지 않은 완료 기록도 함께 셌어요. 카드를 누르면 그 기록 리스트로 가요.'
+                : '완료한 날짜 기준으로, 다시 보거나 읽은 것은 회차마다 셌어요. 장르·감독·작가·평점은 작품마다 한 번. 카드를 누르면 그 기록 리스트로 가요.'}
+            </Text>
+          </>
+        )}
       </PageContainer>
     </ScrollView>
   );
 }
 
-function SummaryCard({
-  title,
-  value,
-  unit,
-  note,
-  dot,
-  onPress,
-}: {
-  title: string;
-  value: number;
-  unit: string;
-  note?: string | null;
-  dot?: WorkType;
-  onPress: () => void;
-}) {
-  const { colors } = useTheme();
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`${title} ${value}${unit}${note ? `, ${note}` : ''}`}
-      accessibilityHint="이 조건의 기록 리스트로 가요"
-      onPress={onPress}
-      style={({ hovered }: WebPressState) => [
-        styles.card,
-        {
-          backgroundColor: colors.card,
-          borderColor: hovered ? colors.borderStrong : colors.border,
-        },
-      ]}>
-      <View style={styles.cardHead}>
-        {dot ? <View style={[styles.dot, { backgroundColor: colors[dot] }]} /> : null}
-        <Text variant="caption" color="textSecondary">
-          {title}
-        </Text>
-      </View>
-      <Text variant="title" style={styles.big}>
-        {value.toLocaleString()}
-        <Text variant="body" color="textSecondary">
-          {` ${unit}`}
-        </Text>
-      </Text>
-      <Text variant="small" color="textSecondary">
-        {note ?? ' '}
-      </Text>
-    </Pressable>
-  );
-}
-
 const styles = StyleSheet.create({
   scroll: { paddingTop: spacing.xxl, paddingBottom: 80 },
-  page: { gap: spacing.xxl },
+  page: { gap: spacing.xxxl },
   head: { gap: spacing.lg },
   nav: { flexDirection: 'row', alignItems: 'center', minHeight: 44 },
   navLabel: { minWidth: 160, textAlign: 'center' },
@@ -188,21 +160,8 @@ const styles = StyleSheet.create({
   scopes: { width: 220 },
   loading: { marginTop: spacing.xl },
   error: { gap: spacing.md, alignItems: 'flex-start' },
-  section: { gap: spacing.md },
-  card: {
-    borderRadius: radius.card,
-    borderWidth: StyleSheet.hairlineWidth,
-    padding: spacing.xl,
-    gap: spacing.xs,
-  },
-  cardHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
-  dot: { width: 8, height: 8, borderRadius: 4 },
-  big: { fontSize: 40, lineHeight: 50 },
-  soon: {
-    borderWidth: 1,
-    borderStyle: 'dashed',
-    borderRadius: radius.card,
-    padding: spacing.xl,
-    gap: spacing.xxs,
-  },
+  row: { flexDirection: 'row', gap: spacing.lg, alignItems: 'stretch' },
+  column: { flexDirection: 'column' },
+  flex: { flex: 1 },
+  more: { alignItems: 'flex-start' },
 });

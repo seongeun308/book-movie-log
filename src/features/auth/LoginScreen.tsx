@@ -12,6 +12,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Text } from '@/components/Text';
 import {
   AuthCancelledError,
+  isDevSampleSignInAvailable,
   useAppleSignInAvailable,
   useSignIn,
   type AuthProvider,
@@ -20,6 +21,7 @@ import { useTheme } from '@/theme/ThemeProvider';
 import { radius, spacing, type Palette } from '@/theme/tokens';
 
 import { AppleSignInButton } from './AppleSignInButton';
+import { DevSampleSignIn } from './DevSampleSignIn';
 import { SocialButton } from './SocialButton';
 import { Alert } from '@/lib/alert';
 
@@ -123,6 +125,7 @@ export function LoginScreen() {
           loading={pending === 'google'}
           disabled={signIn.isPending}
         />
+        {isDevSampleSignInAvailable && <DevSampleSignIn />}
         <Text variant="caption" color="textSecondary" style={styles.center}>
           계속하면 서비스 이용약관과 개인정보 처리방침에 동의하게 됩니다.
         </Text>

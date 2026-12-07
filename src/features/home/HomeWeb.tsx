@@ -19,10 +19,13 @@ import { recentDone, monthGreeting } from '@/domain/home';
 import { gridColumns } from '@/domain/layout';
 import { inProgressFirst } from '@/domain/stats';
 import type { WorkListItem } from '@/domain/workList';
+import { GoalBar } from '@/features/goals/GoalBars';
+import { openGoals } from '@/features/goals/openGoals';
 import { openRecords } from '@/features/records/openRecords';
 import { ReviewFeedCard } from '@/features/review/ReviewCard';
 import { today as todayIso } from '@/lib/date';
 import type { WebPressState } from '@/lib/responsive';
+import { useGoalProgress } from '@/queries/goals';
 import { useProfile } from '@/queries/profile';
 import { useAllReviews } from '@/queries/reviews';
 import { useWorkList } from '@/queries/workList';
@@ -47,7 +50,8 @@ const IN_PROGRESS_MAX = 6;
 /**
  * W1 홈 (웹) — 인사 문구 → 지금 읽는 중·보는 중(3열) → 오늘의 문장 띠(화면 폭 전체)
  * → 이번 달 날짜 원 달력 | 최근 리뷰 2단 → 최근 완료 표지 한 줄. 기록이 없으면 23 빈 상태.
- * 데이터·규칙은 02 와 같음. 올해 목표는 Phase 2 라 뺌. + 버튼은 상단 메뉴의 "기록 추가".
+ * 인사 문구 아래 올해 목표 카드 2개(목표가 있을 때, 없으면 "올해 목표 정하기" 링크).
+ * 데이터·규칙은 02 와 같음. + 버튼은 상단 메뉴의 "기록 추가".
  */
 export function HomeWeb() {
   const { colors } = useTheme();
@@ -102,6 +106,7 @@ function Dashboard({ items }: { items: WorkListItem[] }) {
         <Text variant="title" style={styles.greetingText} accessibilityRole="header">
           {month.loaded ? monthGreeting(month.counts) : ' '}
         </Text>
+        <YearGoals today={today} />
       </PageContainer>
 
       <PageContainer>
@@ -122,6 +127,49 @@ function Dashboard({ items }: { items: WorkListItem[] }) {
       <PageContainer>
         <RecentShelf items={items} />
       </PageContainer>
+    </View>
+  );
+}
+
+/** W1 올해 목표 카드 2개 — 누르면 목표 고치기 */
+function YearGoals({ today }: { today: string }) {
+  const { colors } = useTheme();
+  const year = Number(today.slice(0, 4));
+  const { progress, loaded, hasGoal } = useGoalProgress(year);
+  if (!loaded) return null;
+  if (!hasGoal) {
+    return (
+      <Pressable
+        accessibilityRole="button"
+        onPress={openGoals}
+        style={({ hovered }: WebPressState) => [styles.goalLink, { opacity: hovered ? 0.7 : 1 }]}>
+        <Text variant="caption" color="textSecondary" style={styles.underline}>
+          {year}년 목표 정하기
+        </Text>
+      </Pressable>
+    );
+  }
+  return (
+    <View style={styles.goals}>
+      <CardGrid minItemWidth={260} maxColumns={2}>
+        {progress.map((p) => (
+          <Pressable
+            key={p.type}
+            accessibilityRole="button"
+            accessibilityHint="올해 목표를 고쳐요"
+            onPress={openGoals}
+            style={({ hovered }: WebPressState) => [
+              styles.card,
+              styles.goalCard,
+              {
+                backgroundColor: colors.card,
+                borderColor: hovered ? colors.borderStrong : colors.border,
+              },
+            ]}>
+            <GoalBar item={p} today={today} year={year} thick />
+          </Pressable>
+        ))}
+      </CardGrid>
     </View>
   );
 }
@@ -164,13 +212,7 @@ function QuoteSection({ today }: { today: string }) {
   );
 }
 
-function MonthSection({
-  today,
-  month,
-}: {
-  today: string;
-  month: ReturnType<typeof useThisMonth>;
-}) {
+function MonthSection({ today, month }: { today: string; month: ReturnType<typeof useThisMonth> }) {
   const { colors } = useTheme();
   const goCalendar = () => openRecords({ mode: 'calendar' });
   return (
@@ -270,7 +312,11 @@ function RecentShelf({ items }: { items: WorkListItem[] }) {
 
   return (
     <View style={styles.section}>
-      <SectionHeader title="최근에 본 것 · 읽은 것" link="서재 보기" onLink={() => router.push('/library')} />
+      <SectionHeader
+        title="최근에 본 것 · 읽은 것"
+        link="서재 보기"
+        onLink={() => router.push('/library')}
+      />
       <View onLayout={onLayout} style={styles.shelf}>
         {width > 0
           ? shown.map((it) => (
@@ -311,6 +357,10 @@ const styles = StyleSheet.create({
   sections: { gap: SECTION_GAP },
   greeting: { gap: spacing.xxs },
   greetingText: { fontSize: 28, lineHeight: 38 },
+  goals: { marginTop: spacing.lg },
+  goalCard: { padding: spacing.lg },
+  goalLink: { alignSelf: 'flex-start', minHeight: 32, justifyContent: 'center' },
+  underline: { textDecorationLine: 'underline' },
   section: { gap: spacing.md },
   split: { flexDirection: 'row', gap: spacing.xxl, alignItems: 'flex-start' },
   stack: { flexDirection: 'column', alignItems: 'stretch', gap: SECTION_GAP },

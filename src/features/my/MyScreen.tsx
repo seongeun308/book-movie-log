@@ -1,6 +1,6 @@
 import { Link, router } from 'expo-router';
 import { useMemo } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { Screen } from '@/components/Screen';
@@ -8,7 +8,9 @@ import { SymbolView } from '@/components/Symbol';
 import { Text } from '@/components/Text';
 import { toIsoDate } from '@/domain/date';
 import { sinceLabel, summarizeMy } from '@/domain/my';
+import { useBackupExport } from '@/features/backup/useBackupExport';
 import { openDecor } from '@/features/decor/openDecor';
+import { GoalsCard } from '@/features/goals/GoalsCard';
 import { SettingsRow, SettingsSection } from '@/features/settings/SettingsRows';
 import { useProfile } from '@/queries/profile';
 import { useWorkList } from '@/queries/workList';
@@ -19,13 +21,14 @@ import { EditNicknameButton } from './EditNicknameButton';
 
 const toLocalDate = (iso: string) => toIsoDate(new Date(iso));
 
-/** 17 MY — 프로필 · 누적 수 · 메뉴. 아직 없는 기능(Phase 2)은 "준비 중" */
+/** 17 MY — 프로필 · 누적 수 · 올해 목표 · 메뉴. 아직 없는 기능(위젯 · 가져오기)은 "준비 중" */
 export function MyScreen() {
   const { colors } = useTheme();
   const profile = useProfile();
   const list = useWorkList();
   const summary = useMemo(() => summarizeMy(list.data ?? [], toLocalDate), [list.data]);
   const nickname = profile.data?.nickname ?? null;
+  const backup = useBackupExport();
 
   return (
     <Screen scroll>
@@ -73,9 +76,7 @@ export function MyScreen() {
         </View>
       </View>
 
-      <SettingsSection title="올해 목표">
-        <SettingsRow label="책 · 영화 목표" icon="target" comingSoon />
-      </SettingsSection>
+      <GoalsCard />
 
       <SettingsSection>
         <SettingsRow
@@ -90,7 +91,13 @@ export function MyScreen() {
         />
         <SettingsRow label="서재 꾸미기" icon="paintbrush" onPress={() => openDecor('wall')} />
         <SettingsRow label="홈 화면 위젯" icon="square.grid.2x2" comingSoon />
-        <SettingsRow label="데이터 백업 · 내보내기" icon="square.and.arrow.up" comingSoon />
+        <SettingsRow
+          label="데이터 백업 · 내보내기"
+          description={backup.pending ? '파일을 만드는 중…' : 'JSON · CSV'}
+          icon="square.and.arrow.up"
+          onPress={backup.pending ? undefined : backup.choose}
+          trailing={backup.pending ? <ActivityIndicator /> : undefined}
+        />
         <SettingsRow label="다른 앱에서 가져오기" icon="square.and.arrow.down" comingSoon />
       </SettingsSection>
 

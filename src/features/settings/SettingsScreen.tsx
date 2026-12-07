@@ -1,12 +1,14 @@
 import Constants from 'expo-constants';
 import { router, Stack } from 'expo-router';
-import { ScrollView, StyleSheet, Switch } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, Switch } from 'react-native';
 
 import { Segmented } from '@/components/Segmented';
 import { Text } from '@/components/Text';
 import type { DefaultDate } from '@/domain/settings';
 import { useTheme, type ThemePreference } from '@/theme/ThemeProvider';
 import { spacing } from '@/theme/tokens';
+
+import { FORMAT_DESC, useBackupExport } from '@/features/backup/useBackupExport';
 
 import { accountLabel } from './accountLabel';
 import { SettingsBlock, SettingsRow, SettingsSection } from './SettingsRows';
@@ -16,6 +18,7 @@ import { useSettingsModel } from './useSettingsModel';
 export function SettingsScreen() {
   const { colors, preference, setPreference } = useTheme();
   const { settings, session, change, confirmSignOut } = useSettingsModel();
+  const backup = useBackupExport();
 
   return (
     <ScrollView
@@ -72,7 +75,22 @@ export function SettingsScreen() {
       </SettingsSection>
 
       <SettingsSection title="데이터">
-        <SettingsRow label="백업 · 내보내기 (CSV · JSON)" comingSoon />
+        <SettingsRow
+          label="백업 · 내보내기 (JSON)"
+          description={FORMAT_DESC.json}
+          onPress={backup.pending ? undefined : () => backup.run('json')}
+          trailing={
+            backup.pendingFormat === 'json' && backup.pending ? <ActivityIndicator /> : undefined
+          }
+        />
+        <SettingsRow
+          label="기록 표 내보내기 (CSV)"
+          description={FORMAT_DESC.csv}
+          onPress={backup.pending ? undefined : () => backup.run('csv')}
+          trailing={
+            backup.pendingFormat === 'csv' && backup.pending ? <ActivityIndicator /> : undefined
+          }
+        />
         <SettingsRow label="다른 앱에서 가져오기" comingSoon />
       </SettingsSection>
 

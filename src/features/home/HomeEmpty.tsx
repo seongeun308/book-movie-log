@@ -6,6 +6,7 @@ import { Text } from '@/components/Text';
 import { useTheme } from '@/theme/ThemeProvider';
 import { radius, spacing } from '@/theme/tokens';
 import { Alert } from '@/lib/alert';
+import { openGoals } from '@/features/goals/openGoals';
 
 const comingSoon = (what: string) => Alert.alert(what, '준비 중이에요.');
 
@@ -18,7 +19,7 @@ const GUIDE = [
   {
     title: '올해 목표 정하기',
     desc: '책 몇 권, 영화 몇 편',
-    onPress: () => comingSoon('올해 목표'),
+    onPress: openGoals,
   },
   {
     title: '다른 앱에서 가져오기',

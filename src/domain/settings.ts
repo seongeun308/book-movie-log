@@ -13,12 +13,15 @@ export type AppSettings = {
   defaultDate: DefaultDate;
   /** 21 서재 꾸미기 — 벽지 · 액자 · 책장 재질 */
   libraryDecor: LibraryDecor;
+  /** 내보내기 이미지에 앱 이름 워터마크 (PLANNING §12 #9, 기본 켬) — 내보내기 화면에서 한 번씩 끌 수도 있음 */
+  exportWatermark: boolean;
 };
 
 export const DEFAULT_SETTINGS: AppSettings = {
   progressBar: false,
   defaultDate: 'today',
   libraryDecor: DEFAULT_LIBRARY_DECOR,
+  exportWatermark: true,
 };
 
 export function parseSettings(raw: unknown): AppSettings {
@@ -30,5 +33,7 @@ export function parseSettings(raw: unknown): AppSettings {
         ? o.defaultDate
         : DEFAULT_SETTINGS.defaultDate,
     libraryDecor: parseLibraryDecor(o.libraryDecor),
+    exportWatermark:
+      typeof o.exportWatermark === 'boolean' ? o.exportWatermark : DEFAULT_SETTINGS.exportWatermark,
   };
 }

@@ -17,14 +17,18 @@ describe('parseSettings', () => {
       progressBar: false,
       defaultDate: 'today',
       libraryDecor: DEFAULT_LIBRARY_DECOR,
+      exportWatermark: true,
     });
   });
 
   it('저장된 값을 읽음', () => {
-    expect(parseSettings({ progressBar: true, defaultDate: 'none', other: 1 })).toEqual({
+    expect(
+      parseSettings({ progressBar: true, defaultDate: 'none', exportWatermark: false, other: 1 }),
+    ).toEqual({
       progressBar: true,
       defaultDate: 'none',
       libraryDecor: DEFAULT_LIBRARY_DECOR,
+      exportWatermark: false,
     });
   });
 

@@ -269,6 +269,19 @@ function Editor({
               loading={ed.remove.isPending}
             />
           ) : null}
+          {quote && !ed.dirty ? (
+            <Button
+              label="이미지로 저장"
+              variant="ghost"
+              onPress={() => {
+                // 모달 위에 모달을 겹치지 않고 바꿔 띄움
+                router.replace({
+                  pathname: '/export',
+                  params: { workId: quote.workId, kind: 'quote', quoteId: quote.id },
+                });
+              }}
+            />
+          ) : null}
           <Text variant="caption" color="textSecondary" style={styles.flex}>
             {isMac ? '⌘' : 'Ctrl'} + Enter 로 저장
           </Text>

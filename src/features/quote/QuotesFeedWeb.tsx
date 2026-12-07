@@ -21,6 +21,7 @@ import { gridColumns } from '@/domain/layout';
 import { masonryColumns, quoteCardWeight, shuffle, sortQuotes } from '@/domain/quote';
 import { matchesQuery } from '@/domain/review';
 import type { SearchScope } from '@/domain/search';
+import { openExport } from '@/features/export/openExport';
 import { Alert } from '@/lib/alert';
 import { showActions } from '@/lib/actionSheet';
 import type { WebPressState } from '@/lib/responsive';
@@ -94,6 +95,10 @@ export function QuotesFeedWeb() {
     showActions(
       q.work.title,
       [
+        {
+          label: '이미지로 저장',
+          onPress: () => openExport(q.work.id, 'quote', { quoteId: q.id }),
+        },
         {
           label: '수정',
           onPress: () =>

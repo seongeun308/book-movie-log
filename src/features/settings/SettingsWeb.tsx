@@ -20,6 +20,8 @@ import type { WebPressState } from '@/lib/responsive';
 import { useTheme, type ThemePreference } from '@/theme/ThemeProvider';
 import { radius, spacing } from '@/theme/tokens';
 
+import { FORMAT_DESC, useBackupExport } from '@/features/backup/useBackupExport';
+
 import { TmdbMark, TMDB_NOTICE } from './AboutScreen';
 import { accountLabel } from './accountLabel';
 import { useSettingsModel } from './useSettingsModel';
@@ -31,6 +33,7 @@ const WITH_TOC = 800;
 const SECTIONS = [
   { id: 'settings-record', label: '기록' },
   { id: 'settings-display', label: '화면' },
+  { id: 'settings-data', label: '데이터' },
   { id: 'settings-account', label: '계정' },
   { id: 'settings-info', label: '정보' },
 ] as const;
@@ -42,13 +45,14 @@ function scrollToSection(id: string) {
 
 /**
  * W8 설정 (웹) — 별도 페이지, 본문 960px. "‹ MY" + 제목 → 왼쪽 따라오는 목차 + 오른쪽 묶음별 카드.
- * 항목은 18 의 MVP 것만 (기간 막대 · 기본 날짜 · 테마 · 로그인 계정 · 로그아웃 · 계정 삭제 · 정보/TMDB).
- * 알림 · 데이터 · 웹 브라우저 알림 등은 Phase 2 라 뺌. 계정 삭제는 확인 단계 화면으로.
+ * 항목: 기간 막대 · 기본 날짜 · 테마 · 데이터(백업 JSON · CSV, 가져오기는 준비 중) · 로그인 계정 · 로그아웃 ·
+ * 계정 삭제 · 정보/TMDB. 알림 · 웹 브라우저 알림 등은 아직 없어 뺌. 계정 삭제는 확인 단계 화면으로.
  */
 export function SettingsWeb() {
   const { colors, preference, setPreference } = useTheme();
   const { width } = useWindowDimensions();
   const { settings, session, change, confirmSignOut } = useSettingsModel();
+  const backup = useBackupExport();
   const [active, setActive] = useState<string>(SECTIONS[0].id);
   const toc = width >= WITH_TOC;
   const version = Constants.expoConfig?.version ?? '-';
@@ -138,6 +142,32 @@ export function SettingsWeb() {
                     onChange={setPreference}
                   />
                 </View>
+              </Item>
+            </Group>
+
+            <Group id="settings-data" title="데이터">
+              <Item label="백업 · 내보내기 (JSON)" description={FORMAT_DESC.json}>
+                <ActionButton
+                  label={
+                    backup.pending && backup.pendingFormat === 'json' ? '만드는 중…' : '내려받기'
+                  }
+                  disabled={backup.pending}
+                  onPress={() => backup.run('json')}
+                />
+              </Item>
+              <Item label="기록 표 내보내기 (CSV)" description={FORMAT_DESC.csv}>
+                <ActionButton
+                  label={
+                    backup.pending && backup.pendingFormat === 'csv' ? '만드는 중…' : '내려받기'
+                  }
+                  disabled={backup.pending}
+                  onPress={() => backup.run('csv')}
+                />
+              </Item>
+              <Item label="다른 앱에서 가져오기" description="쓰던 기록 앱의 CSV 옮기기">
+                <Text variant="caption" color="textSecondary">
+                  준비 중
+                </Text>
               </Item>
             </Group>
 
@@ -231,22 +261,32 @@ function Item({
 function ActionButton({
   label,
   danger,
+  disabled,
   onPress,
 }: {
   label: string;
   danger?: boolean;
+  disabled?: boolean;
   onPress: () => void;
 }) {
   const { colors } = useTheme();
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityState={{ disabled: !!disabled }}
+      disabled={disabled}
       onPress={onPress}
       style={({ hovered }: WebPressState) => [
         styles.action,
         danger
-          ? { borderColor: colors.danger, backgroundColor: hovered ? colors.surface : 'transparent' }
-          : { borderColor: 'transparent', backgroundColor: hovered ? colors.border : colors.surface },
+          ? {
+              borderColor: colors.danger,
+              backgroundColor: hovered ? colors.surface : 'transparent',
+            }
+          : {
+              borderColor: 'transparent',
+              backgroundColor: hovered ? colors.border : colors.surface,
+            },
       ]}>
       <Text variant="bodyMedium" color={danger ? 'danger' : 'text'}>
         {label}
@@ -259,7 +299,13 @@ const styles = StyleSheet.create({
   scroll: { paddingTop: spacing.xl, paddingBottom: 80 },
   page: { gap: spacing.xl },
   head: { gap: spacing.sm },
-  back: { flexDirection: 'row', alignItems: 'center', gap: 2, alignSelf: 'flex-start', minHeight: 32 },
+  back: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
+    alignSelf: 'flex-start',
+    minHeight: 32,
+  },
   title: { fontSize: 28, lineHeight: 38 },
   body: { flexDirection: 'row', gap: spacing.xxl, alignItems: 'flex-start' },
   toc: { width: 160, gap: spacing.xxs },

@@ -241,6 +241,16 @@ function Navigation() {
                   sheetCornerRadius: 16,
                 })}
               />
+              {/* 17 · W7 · 23 → 올해 목표 */}
+              <Stack.Screen
+                name="sheets/goals"
+                options={sheet({
+                  presentation: 'formSheet',
+                  sheetAllowedDetents: 'fitToContents',
+                  sheetGrabberVisible: true,
+                  sheetCornerRadius: 16,
+                })}
+              />
               <Stack.Screen
                 name="sheets/status"
                 options={sheet({

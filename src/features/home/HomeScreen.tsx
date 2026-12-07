@@ -7,9 +7,12 @@ import { Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
 import { inProgressFirst } from '@/domain/stats';
 import type { WorkListItem } from '@/domain/workList';
+import { GoalBar } from '@/features/goals/GoalBars';
+import { openGoals } from '@/features/goals/openGoals';
 import { openRecords } from '@/features/records/openRecords';
 import { ReviewFeedCard } from '@/features/review/ReviewCard';
 import { today as todayIso } from '@/lib/date';
+import { useGoalProgress } from '@/queries/goals';
 import { useAllReviews } from '@/queries/reviews';
 import { useWorkList } from '@/queries/workList';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -24,7 +27,7 @@ import { useThisMonth, useTodayQuote } from './useHomeModel';
 
 /**
  * 02 홈 — 지금 읽는 중·보는 중 / 이번 달 기록(날짜 원 달력) / 오늘의 문장 / 최근 리뷰 3개 / + 버튼.
- * 기록이 하나도 없으면 23 첫 가입 빈 상태. 올해 목표 진행률은 목표 기능(Phase 2)과 함께.
+ * 이번 달 기록 카드 아래에 올해 목표 진행률(목표가 있을 때). 기록이 하나도 없으면 23 첫 가입 빈 상태.
  */
 export function HomeScreen() {
   const today = todayIso();
@@ -113,7 +116,36 @@ function ThisMonthSection({ today }: { today: string }) {
         </View>
         <MonthCircles year={year} month={month} kinds={kinds} today={today} />
       </Pressable>
+      <YearGoals today={today} />
     </View>
+  );
+}
+
+/** 올해 목표 진행률 — 목표가 없으면 그리지 않음 (정하기는 MY · 시작 가이드) */
+function YearGoals({ today }: { today: string }) {
+  const { colors } = useTheme();
+  const year = Number(today.slice(0, 4));
+  const { progress, hasGoal } = useGoalProgress(year);
+  if (!hasGoal) return null;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityHint="올해 목표를 고쳐요"
+      onPress={openGoals}
+      style={[
+        styles.card,
+        styles.goals,
+        { backgroundColor: colors.card, borderColor: colors.border },
+      ]}>
+      <Text variant="caption" color="textSecondary">
+        {year}년 목표
+      </Text>
+      {progress
+        .filter((p) => p.target !== null)
+        .map((p) => (
+          <GoalBar key={p.type} item={p} today={today} year={year} />
+        ))}
+    </Pressable>
   );
 }
 
@@ -183,6 +215,7 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
     gap: spacing.md,
   },
+  goals: { gap: spacing.sm },
   counts: { flexDirection: 'row', alignItems: 'center' },
   count: { flex: 1, gap: spacing.xxs },
   countHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },

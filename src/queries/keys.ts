@@ -28,6 +28,11 @@ export const queryKeys = {
     byWork: (workId: string) => ['reviews', 'work', workId] as const,
     feed: ['reviews', 'feed'] as const,
   },
+  /** 올해 목표 (17 · 02 · W1 · W7) */
+  goals: {
+    all: ['goals'] as const,
+    year: (year: number) => ['goals', year] as const,
+  },
   quotes: {
     all: ['quotes'] as const,
     byWork: (workId: string) => ['quotes', 'work', workId] as const,

@@ -9,11 +9,16 @@ import { SymbolView, type SFSymbol } from '@/components/Symbol';
 import { Text } from '@/components/Text';
 import { toIsoDate } from '@/domain/date';
 import { sinceLabel, summarizeMy } from '@/domain/my';
+import { FORMAT_LABEL, useBackupExport } from '@/features/backup/useBackupExport';
 import { openDecor } from '@/features/decor/openDecor';
+import { GoalBar } from '@/features/goals/GoalBars';
+import { openGoals } from '@/features/goals/openGoals';
 import { quoteFooter } from '@/features/quote/quoteFooter';
 import { ReviewFeedCard } from '@/features/review/ReviewCard';
 import { SectionHeader } from '@/features/home/SectionHeader';
+import { today as todayIso } from '@/lib/date';
 import type { WebPressState } from '@/lib/responsive';
+import { useGoalProgress } from '@/queries/goals';
 import { useProfile } from '@/queries/profile';
 import { useAllQuotes, useAllReviews } from '@/queries/reviews';
 import { useWorkList } from '@/queries/workList';
@@ -26,17 +31,20 @@ const toLocalDate = (iso: string) => toIsoDate(new Date(iso));
 const SECTION_GAP = 52;
 const TWO_COLUMN = 960;
 
-/** 아직 없는 메뉴 (Phase 2) — "준비 중" */
+/** 아직 없는 메뉴 — "준비 중" */
 const COMING: { label: string; desc: string; icon: SFSymbol }[] = [
-  { label: '올해 목표', desc: '책 · 영화 목표와 진행 막대', icon: 'target' },
   { label: '홈 화면 위젯', desc: '앱에서 설정해요', icon: 'square.grid.2x2' },
-  { label: '데이터 백업 · 내보내기', desc: 'CSV · JSON', icon: 'square.and.arrow.up' },
-  { label: '다른 앱에서 가져오기', desc: '쓰던 기록 앱의 기록 옮기기', icon: 'square.and.arrow.down' },
+  {
+    label: '다른 앱에서 가져오기',
+    desc: '쓰던 기록 앱의 기록 옮기기',
+    icon: 'square.and.arrow.down',
+  },
 ];
 
 /**
  * W7 MY (웹) — 프로필 띠(아바타 · 닉네임 · 기록 기간 · 프로필 수정 · 설정 → W8) + 누적 수 4개
- * → 리뷰 모아보기 최근 3개 | 문장 카드 최근 3장 → 서재 꾸미기(21 모달) · 아직 없는 메뉴는 "준비 중". 숫자는 17 과 같음.
+ * → 올해 목표 카드 2개(남은 기간에 필요한 양) → 리뷰 모아보기 최근 3개 | 문장 카드 최근 3장
+ * → 서재 꾸미기(21 모달) · 백업 · 내보내기(JSON · CSV 내려받기) · 아직 없는 메뉴는 "준비 중". 숫자는 17 과 같음.
  */
 export function MyWeb() {
   const { colors } = useTheme();
@@ -102,15 +110,11 @@ export function MyWeb() {
               loading={loading}
               href="/reviews"
             />
-            <Count
-              label="문장"
-              value={summary.quotes}
-              unit="장"
-              loading={loading}
-              href="/quotes"
-            />
+            <Count label="문장" value={summary.quotes} unit="장" loading={loading} href="/quotes" />
           </View>
         </View>
+
+        <GoalsSection />
 
         <View style={[styles.split, !twoColumn && styles.stack]}>
           <View style={styles.flex}>
@@ -131,7 +135,10 @@ export function MyWeb() {
               style={({ hovered }: WebPressState) => [
                 styles.soon,
                 styles.ready,
-                { borderColor: colors.border, backgroundColor: hovered ? colors.surface : 'transparent' },
+                {
+                  borderColor: colors.border,
+                  backgroundColor: hovered ? colors.surface : 'transparent',
+                },
               ]}>
               <SymbolView name="paintbrush" tintColor={colors.text} size={20} />
               <View style={styles.flex}>
@@ -142,6 +149,7 @@ export function MyWeb() {
               </View>
               <SymbolView name="chevron.right" tintColor={colors.textSecondary} size={12} />
             </Pressable>
+            <BackupCard />
             {COMING.map((c) => (
               <View
                 key={c.label}
@@ -203,12 +211,103 @@ function Count({
   );
 }
 
+/** W7 올해 목표 카드 2개 — 책 · 영화 진행 + 남은 기간에 필요한 양. 목표가 없으면 정하기 */
+function GoalsSection() {
+  const { colors } = useTheme();
+  const today = todayIso();
+  const year = Number(today.slice(0, 4));
+  const { progress, loaded, hasGoal } = useGoalProgress(year);
+  return (
+    <View style={styles.section}>
+      <SectionHeader
+        title={`${year}년 목표`}
+        link={hasGoal ? '수정' : '정하기'}
+        onLink={openGoals}
+      />
+      {!loaded ? (
+        <View style={styles.goalPlaceholder} />
+      ) : hasGoal ? (
+        <CardGrid minItemWidth={300} maxColumns={2}>
+          {progress.map((p) => (
+            <View
+              key={p.type}
+              style={[
+                styles.goalCard,
+                { backgroundColor: colors.card, borderColor: colors.border },
+              ]}>
+              <GoalBar item={p} today={today} year={year} showPace thick />
+            </View>
+          ))}
+        </CardGrid>
+      ) : (
+        <Pressable
+          accessibilityRole="button"
+          onPress={openGoals}
+          style={({ hovered }: WebPressState) => [
+            styles.soon,
+            {
+              borderColor: colors.border,
+              backgroundColor: hovered ? colors.surface : 'transparent',
+            },
+          ]}>
+          <SymbolView name="target" tintColor={colors.text} size={20} />
+          <View style={styles.flex}>
+            <Text>올해 책 몇 권, 영화 몇 편?</Text>
+            <Text variant="caption" color="textSecondary">
+              목표를 정하면 진행 막대와 남은 기간에 필요한 양을 알려 줘요.
+            </Text>
+          </View>
+          <SymbolView name="chevron.right" tintColor={colors.textSecondary} size={12} />
+        </Pressable>
+      )}
+    </View>
+  );
+}
+
+/** 데이터 백업 · 내보내기 — JSON · CSV 바로 내려받기 */
+function BackupCard() {
+  const { colors } = useTheme();
+  const backup = useBackupExport();
+  return (
+    <View style={[styles.soon, styles.ready, { borderColor: colors.border }]}>
+      <SymbolView name="square.and.arrow.up" tintColor={colors.text} size={20} />
+      <View style={styles.flex}>
+        <Text>데이터 백업 · 내보내기</Text>
+        <Text variant="caption" color="textSecondary">
+          {backup.pending ? '파일을 만드는 중…' : '내려받기'}
+        </Text>
+      </View>
+      {(['json', 'csv'] as const).map((f) => (
+        <Pressable
+          key={f}
+          accessibilityRole="button"
+          accessibilityLabel={`${FORMAT_LABEL[f]} 내려받기`}
+          disabled={backup.pending}
+          onPress={() => backup.run(f)}
+          style={({ hovered }: WebPressState) => [
+            styles.fileButton,
+            {
+              backgroundColor: hovered ? colors.border : colors.surface,
+              opacity: backup.pending ? 0.5 : 1,
+            },
+          ]}>
+          <Text variant="caption">{f.toUpperCase()}</Text>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
 function RecentReviews() {
   const reviews = useAllReviews();
   const recent = reviews.data?.slice(0, 3) ?? [];
   return (
     <View style={styles.section}>
-      <SectionHeader title="리뷰 모아보기" link="전체 보기" onLink={() => router.push('/reviews')} />
+      <SectionHeader
+        title="리뷰 모아보기"
+        link="전체 보기"
+        onLink={() => router.push('/reviews')}
+      />
       {recent.length ? (
         recent.map((r) => (
           <ReviewFeedCard
@@ -302,4 +401,16 @@ const styles = StyleSheet.create({
   },
   // 열린 메뉴 (서재 꾸미기) — 준비 중 칸과 같은 모양, 실선
   ready: { borderStyle: 'solid' },
+  goalCard: {
+    borderRadius: radius.card,
+    borderWidth: StyleSheet.hairlineWidth,
+    padding: spacing.xl,
+  },
+  goalPlaceholder: { height: 96 },
+  fileButton: {
+    minHeight: 36,
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.button,
+    justifyContent: 'center',
+  },
 });

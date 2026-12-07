@@ -5,7 +5,7 @@
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2';
 
 import { adminClient, userClient } from '../_shared/clients.ts';
-import { estimateThicknessMm, parseBookSize } from '../_shared/domain/bookSize.ts';
+import { type EditionExtent, estimateThicknessMm, extentBackfill, parseBookSize } from '../_shared/domain/bookSize.ts';
 import { canAttachEdition, isValidIsbn13, splitEditionLabel, workGroupKey } from '../_shared/domain/edition.ts';
 import { mapKdc, mapKobisGenres, mapTmdbGenres } from '../_shared/domain/genreMap.ts';
 import { isMovieSourceId } from '../_shared/domain/search.ts';
@@ -58,6 +58,17 @@ async function backfillPalette(
   const patch = table === 'editions' ? { palette, spine_color: palette[0] } : { palette };
   const { error } = await db.from(table).update(patch).eq('id', row.id);
   if (error) console.warn('backfill palette', error);
+}
+
+/** 쪽수 없이 저장된 판본(국립중앙도서관 키 전·조회 실패)은 다시 고를 때 쪽수·판형을 채움 */
+async function backfillExtent(db: SupabaseClient, isbn13: string, row: { id: string } & EditionExtent) {
+  if (row.page_count != null || !hasNlKey()) return;
+  const nl = await findNlBook(isbn13).catch((e) => (console.warn('nl', e), null));
+  if (!nl) return;
+  const patch = extentBackfill(row, { pageCount: nlPageCount(nl.PAGE), ...parseBookSize(nl.BOOK_SIZE) });
+  if (!patch) return;
+  const { error } = await db.from('editions').update(patch).eq('id', row.id);
+  if (error) console.warn('backfill extent', error);
 }
 
 /** unique 충돌(동시에 같은 작품을 등록) — 이미 저장된 행을 다시 읽음 */
@@ -138,11 +149,12 @@ async function importBook(
   // 이미 있는 판본 — 판본은 작품 하나에만 속하므로 attach 요청은 무시하고 기존 작품을 돌려줌
   const existing = await db
     .from('editions')
-    .select('id, work_id, cover_url, palette')
+    .select('id, work_id, cover_url, palette, page_count, height_mm, width_mm, thickness_mm')
     .eq('isbn13', isbn13)
     .maybeSingle();
   if (existing.data) {
     await backfillPalette(db, 'editions', existing.data);
+    await backfillExtent(db, isbn13, existing.data);
     return { workId: existing.data.work_id, editionId: existing.data.id };
   }
 

@@ -42,7 +42,7 @@ import { useTheme } from '@/theme/ThemeProvider';
 import { spacing } from '@/theme/tokens';
 
 import { RecordsHeadWeb, SummaryChip, type HeadView, type RecordsMode } from './RecordsHeadWeb';
-import type { RecordsParams } from './RecordsScreen';
+import { paramsFilter, type RecordsParams } from './RecordsScreen';
 
 const NO_ITEMS: readonly CalendarItem[] = [];
 const NO_BARS: ReadonlyMap<IsoDate, WorkType[]> = new Map();
@@ -53,7 +53,7 @@ type ListState = { key: number; tabs?: Partial<ListTabs> };
 function paramsToList(p: RecordsParams): { tabs: Partial<ListTabs>; filter: ListFilter } {
   return {
     tabs: { ...(p.scope ? { scope: p.scope } : {}), ...(p.status ? { status: p.status } : {}) },
-    filter: { ...EMPTY_FILTER, from: p.from || null, to: p.to || null },
+    filter: { ...EMPTY_FILTER, from: p.from || null, to: p.to || null, ...paramsFilter(p) },
   };
 }
 

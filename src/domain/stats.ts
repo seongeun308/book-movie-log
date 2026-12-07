@@ -78,17 +78,22 @@ export function unitFor(scope: TypeFilter): string {
   return scope === 'movie' ? '편' : scope === 'book' ? '권' : '개';
 }
 
-/** 09-1 기간 자리 — "2019.08 첫 기록부터 · 7년 3개월" (한 달이 안 되면 기간 생략) */
-export function allPeriodLabel(firstDate: IsoDate | null, today: IsoDate): string {
-  if (!firstDate) return '전체 기간';
+/** 첫 기록부터 오늘까지 — "7년 3개월" (한 달이 안 되면 빈 문자열) */
+export function recordSpan(firstDate: IsoDate, today: IsoDate): string {
   const [fy, fm, fd] = firstDate.split('-').map(Number) as [number, number, number];
   const [ty, tm, td] = today.split('-').map(Number) as [number, number, number];
   let months = (ty - fy) * 12 + (tm - fm) - (td < fd ? 1 : 0);
   if (months < 0) months = 0;
-  const head = `${fy}.${String(fm).padStart(2, '0')} 첫 기록부터`;
   const y = Math.floor(months / 12);
   const m = months % 12;
-  const span = [y ? `${y}년` : '', m ? `${m}개월` : ''].filter(Boolean).join(' ');
+  return [y ? `${y}년` : '', m ? `${m}개월` : ''].filter(Boolean).join(' ');
+}
+
+/** 09-1 기간 자리 — "2019.08 첫 기록부터 · 7년 3개월" (한 달이 안 되면 기간 생략) */
+export function allPeriodLabel(firstDate: IsoDate | null, today: IsoDate): string {
+  if (!firstDate) return '전체 기간';
+  const head = `${firstDate.slice(0, 4)}.${firstDate.slice(5, 7)} 첫 기록부터`;
+  const span = recordSpan(firstDate, today);
   return span ? `${head} · ${span}` : head;
 }
 

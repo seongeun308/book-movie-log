@@ -317,12 +317,14 @@ function trimPlaque<B>(rows: ShelfRow<B>[]): ShelfRow<B>[] {
   return rows;
 }
 
-/** 끝 문구 — "86권 중 24권" / 다 보였으면 "86권" */
-export function shelfCountLabel(shown: number, total: number): string {
+/** 끝 문구 — "86권 중 24권" / 다 보였으면 "86권". 포스터 벽은 unit '편' */
+export function countLabel(shown: number, total: number, unit: string): string {
   return shown >= total
-    ? `${total.toLocaleString()}권`
-    : `${total.toLocaleString()}권 중 ${shown.toLocaleString()}권`;
+    ? `${total.toLocaleString()}${unit}`
+    : `${total.toLocaleString()}${unit} 중 ${shown.toLocaleString()}${unit}`;
 }
+
+export const shelfCountLabel = (shown: number, total: number) => countLabel(shown, total, '권');
 
 // ───────────────────────── 정렬 ─────────────────────────
 
@@ -354,21 +356,24 @@ type Sortable = Pick<
   'workId' | 'title' | 'creators' | 'publisher' | 'releaseDate' | 'statusDate'
 > & { spine?: SpineInfo | null };
 
-function compareText(a: string | null | undefined, b: string | null | undefined): number {
+/** 가나다순, 없는 값은 맨 뒤 (포스터 벽 정렬도 씀) */
+export function compareText(a: string | null | undefined, b: string | null | undefined): number {
   if (a === b) return 0;
   if (!a) return 1; // 없는 값은 맨 뒤
   if (!b) return -1;
   return collator.compare(a, b);
 }
 
-function compareDesc(a: string | number | null, b: string | number | null): number {
+/** 큰 값(최근) 먼저, 없는 값은 맨 뒤 */
+export function compareDesc(a: string | number | null, b: string | number | null): number {
   if (a === b) return 0;
   if (a === null) return 1;
   if (b === null) return -1;
   return a < b ? 1 : -1;
 }
 
-const byTitle = (a: Sortable, b: Sortable) =>
+/** 제목 가나다순 → 같으면 id (정렬 끝 기준) */
+export const byTitle = (a: Pick<Sortable, 'title' | 'workId'>, b: Pick<Sortable, 'title' | 'workId'>) =>
   collator.compare(a.title, b.title) || (a.workId < b.workId ? -1 : a.workId > b.workId ? 1 : 0);
 
 /**

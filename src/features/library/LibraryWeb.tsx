@@ -19,6 +19,7 @@ import { gridColumns } from '@/domain/layout';
 import { libraryGroups, libraryRows, type LibraryRow } from '@/domain/library';
 import { WALL_SORT_LABEL, WALL_SORTS, type WallSort } from '@/domain/posterWall';
 import { SHELF_SORT_LABEL, SHELF_SORTS, type ShelfSort } from '@/domain/shelf';
+import { STACK_SORT_LABEL, STACK_SORTS, type StackSort } from '@/domain/stack';
 import type { WorkType } from '@/domain/types';
 import {
   activeFilterCount,
@@ -45,6 +46,7 @@ import { spacing } from '@/theme/tokens';
 import { LibraryCell } from './LibraryCell';
 import { LibraryEmpty } from './LibraryEmpty';
 import { BookshelfWeb } from './shelf/BookshelfWeb';
+import { BookStackWeb } from './stack/BookStackWeb';
 import { PosterWallWeb } from './wall/PosterWallWeb';
 
 const TYPES = [
@@ -52,10 +54,11 @@ const TYPES = [
   { value: 'book', label: '책' },
 ] as const satisfies readonly { value: WorkType; label: string }[];
 
-/** 책 탭 보기 — W5 책장 / 목록형 대체 보기(접근성, 표지 그리드). 쌓아보기(12)는 다음 단계 */
-type BookView = 'shelf' | 'grid';
+/** 책 탭 보기 — W5 책장 / 쌓아보기(12) / 목록형 대체 보기(접근성, 표지 그리드) */
+type BookView = 'shelf' | 'stack' | 'grid';
 const BOOK_VIEWS = [
   { value: 'shelf', label: '책장' },
+  { value: 'stack', label: '쌓아보기' },
   { value: 'grid', label: '목록' },
 ] as const satisfies readonly { value: BookView; label: string }[];
 
@@ -83,9 +86,10 @@ const changeStatus = (item: WorkListItem) =>
 
 /**
  * W4 · W5 서재 (웹) — 제목 · 개수 · 영화/책 탭 · 필터(16 모달)·정렬.
- * 영화: W4 포스터 벽(기본, wall/PosterWallWeb) ⇄ 목록. 책: W5 책장(기본, shelf/BookshelfWeb) ⇄ 목록.
+ * 영화: W4 포스터 벽(기본, wall/PosterWallWeb) ⇄ 목록.
+ * 책: W5 책장(기본, shelf/BookshelfWeb) ⇄ 쌓아보기(stack/BookStackWeb) ⇄ 목록.
  * 목록: 단순 표지 그리드, 날짜순이면 연도 머리로 나눔. 회차 배지 · '예정' 반투명은 10 · 11 칸과 같음. 비면 24.
- * 쌓아보기·꾸미기는 다음 단계.
+ * 꾸미기는 다음 단계.
  * MY 의 영화·책 수에서 `?type=book` 으로 바로 책 탭을 열 수 있음.
  */
 export function LibraryWeb() {
@@ -97,6 +101,8 @@ export function LibraryWeb() {
   const [sort, setSort] = useState<ListSort>('date');
   const [bookView, setBookView] = useState<BookView>('shelf');
   const [shelfSort, setShelfSort] = useState<ShelfSort>('date');
+  const [stackSort, setStackSort] = useState<StackSort>('date');
+  const [byYear, setByYear] = useState(true);
   const [movieView, setMovieView] = useState<MovieView>('wall');
   const [wallSort, setWallSort] = useState<WallSort>('date');
   const [showPlanned, setShowPlanned] = useState(true);
@@ -142,6 +148,7 @@ export function LibraryWeb() {
   const chips = filterChips(filter, genreName);
   const unit = type === 'movie' ? '편' : '권';
   const shelfMode = type === 'book' && bookView === 'shelf';
+  const stackMode = type === 'book' && bookView === 'stack';
   const wallMode = type === 'movie' && movieView === 'wall';
 
   const onLayout = (e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width);
@@ -170,7 +177,7 @@ export function LibraryWeb() {
           </View>
         ) : null}
         {type === 'book' ? (
-          <View style={styles.types}>
+          <View style={styles.bookViews}>
             <Segmented options={BOOK_VIEWS} value={bookView} onChange={setBookView} />
           </View>
         ) : null}
@@ -183,6 +190,9 @@ export function LibraryWeb() {
             onPress={() => setFilter(removeChip(filter, c.key))}
           />
         ))}
+        {stackMode ? (
+          <Chip label="연도별 더미" selected={byYear} onPress={() => setByYear((v) => !v)} />
+        ) : null}
         {wallMode ? (
           <Chip
             label="볼 예정도 걸기"
@@ -206,6 +216,14 @@ export function LibraryWeb() {
             value={shelfSort}
             onChange={setShelfSort}
             options={SHELF_SORTS.map((s) => ({ value: s, label: SHELF_SORT_LABEL[s] }))}
+          />
+        ) : stackMode ? (
+          <MenuButton
+            title="정렬"
+            label={STACK_SORT_LABEL[stackSort]}
+            value={stackSort}
+            onChange={setStackSort}
+            options={STACK_SORTS.map((s) => ({ value: s, label: STACK_SORT_LABEL[s] }))}
           />
         ) : (
           <MenuButton
@@ -319,6 +337,21 @@ export function LibraryWeb() {
     );
   }
 
+  if (stackMode && width > 0 && items.length) {
+    return (
+      <View style={[styles.root, { backgroundColor: colors.background }]}>
+        <BookStackWeb
+          items={items}
+          sort={stackSort}
+          byYear={byYear}
+          width={width}
+          header={header}
+        />
+        {filterModal}
+      </View>
+    );
+  }
+
   return (
     <View style={[styles.root, { backgroundColor: colors.background }]}>
       <FlatList
@@ -345,6 +378,7 @@ const styles = StyleSheet.create({
   toolbar: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: spacing.sm },
   types: { width: 160 },
   views: { width: 200 },
+  bookViews: { width: 270 },
   flex: { flexGrow: 1 },
   measure: { width: '100%', height: 0 },
   loading: { marginTop: spacing.xxl },

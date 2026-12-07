@@ -11,6 +11,7 @@ import { Segmented } from '@/components/Segmented';
 import { Text } from '@/components/Text';
 import { WALL_SORT_LABEL, WALL_SORTS, type WallSort } from '@/domain/posterWall';
 import { SHELF_SORT_LABEL, SHELF_SORTS, type ShelfSort } from '@/domain/shelf';
+import { STACK_SORT_LABEL, STACK_SORTS, type StackSort } from '@/domain/stack';
 import { libraryOrder } from '@/domain/stats';
 import type { WorkType } from '@/domain/types';
 import type { WorkListItem } from '@/domain/workList';
@@ -21,6 +22,7 @@ import { spacing } from '@/theme/tokens';
 import { LibraryCell } from './LibraryCell';
 import { LibraryEmpty } from './LibraryEmpty';
 import { Bookshelf } from './shelf/Bookshelf';
+import { BookStack } from './stack/BookStack';
 import { PosterWall } from './wall/PosterWall';
 
 const COLUMNS = 3;
@@ -32,10 +34,11 @@ const TYPES = [
   { value: 'book', label: '책' },
 ] as const satisfies readonly { value: WorkType; label: string }[];
 
-/** 책 탭 보기 — 책장(11) / 목록형 대체 보기(접근성, 표지 그리드). 쌓아보기(12)는 다음 단계 */
-type BookView = 'shelf' | 'grid';
+/** 책 탭 보기 — 책장(11) / 쌓아보기(12) / 목록형 대체 보기(접근성, 표지 그리드) */
+type BookView = 'shelf' | 'stack' | 'grid';
 const BOOK_VIEWS = [
   { value: 'shelf', label: '책장' },
+  { value: 'stack', label: '쌓아보기' },
   { value: 'grid', label: '목록' },
 ] as const satisfies readonly { value: BookView; label: string }[];
 
@@ -48,8 +51,8 @@ const MOVIE_VIEWS = [
 
 /**
  * 서재 탭 — 작품당 1칸(최신 회차 기준, §2.3). 데이터는 08 리스트와 같은 캐시(useWorkList).
- * 영화: 10 포스터 벽(기본) ⇄ 목록. 책: 11 책장(기본) ⇄ 목록형 대체 보기(표지 그리드).
- * 쌓아보기(12)·꾸미기(21)는 다음 단계.
+ * 영화: 10 포스터 벽(기본) ⇄ 목록. 책: 11 책장(기본) ⇄ 12 쌓아보기 ⇄ 목록형 대체 보기(표지 그리드).
+ * 꾸미기(21)는 다음 단계.
  */
 export function LibraryScreen() {
   const { colors } = useTheme();
@@ -57,6 +60,8 @@ export function LibraryScreen() {
   const [type, setType] = useState<WorkType>('movie');
   const [bookView, setBookView] = useState<BookView>('shelf');
   const [sort, setSort] = useState<ShelfSort>('date');
+  const [stackSort, setStackSort] = useState<StackSort>('date');
+  const [byYear, setByYear] = useState(true);
   const [movieView, setMovieView] = useState<MovieView>('wall');
   const [wallSort, setWallSort] = useState<WallSort>('date');
   const [showPlanned, setShowPlanned] = useState(true);
@@ -141,9 +146,24 @@ export function LibraryScreen() {
               options={SHELF_SORTS.map((s) => ({ value: s, label: SHELF_SORT_LABEL[s] }))}
             />
           ) : null}
+          {bookView === 'stack' && items.length ? (
+            <MenuButton
+              title="정렬"
+              label={STACK_SORT_LABEL[stackSort]}
+              value={stackSort}
+              onChange={setStackSort}
+              options={STACK_SORTS.map((s) => ({ value: s, label: STACK_SORT_LABEL[s] }))}
+            />
+          ) : null}
         </View>
       ) : null}
-      {items.length ? (
+      {type === 'book' && bookView === 'stack' && items.length ? (
+        <View style={styles.tools}>
+          <Chip label="연도별 더미" selected={byYear} onPress={() => setByYear((v) => !v)} />
+        </View>
+      ) : null}
+      {/* 쌓아보기는 "더미 N개 · N권"을 따로 보여 줌 */}
+      {items.length && !(type === 'book' && bookView === 'stack') ? (
         <Text variant="caption" color="textSecondary">
           {type === 'movie' ? `${items.length}편` : `${items.length}권`}
         </Text>
@@ -193,6 +213,14 @@ export function LibraryScreen() {
     );
   }
 
+  if (type === 'book' && bookView === 'stack' && items.length) {
+    return (
+      <SafeAreaView edges={['top']} style={styles.root}>
+        <BookStack items={items} sort={stackSort} byYear={byYear} header={header} />
+      </SafeAreaView>
+    );
+  }
+
   return (
     <SafeAreaView edges={['top']} style={[styles.root, { backgroundColor: colors.background }]}>
       <FlashList
@@ -216,7 +244,7 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: GUTTER, paddingBottom: spacing.xl },
   head: { gap: spacing.md, paddingTop: spacing.lg, paddingBottom: spacing.lg },
   tools: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  views: { width: 180 },
+  views: { width: 240 },
   slot: { flex: 1 },
   loading: { marginTop: spacing.xl },
   error: { gap: spacing.md },

@@ -6,7 +6,11 @@ import { SHELF_SCALE_WEB } from '@/domain/shelf';
 import { pileRows, stackPiles, stackSummary, type StackSort } from '@/domain/stack';
 import type { WorkListItem } from '@/domain/workList';
 import { useTheme } from '@/theme/ThemeProvider';
-import { fonts, shelfPalettes, spacing } from '@/theme/tokens';
+import { DEFAULT_SHELF_DECOR, type ShelfDecor } from '@/domain/decor';
+import { shelfPalette } from '@/theme/decor';
+import { fonts, spacing } from '@/theme/tokens';
+
+import { WallBackdrop } from '../WallBackdrop';
 
 import { LAYER_GAP, openPile, PileCaption, PileView, RIBBON_OUT, type BookPile } from './PileView';
 
@@ -27,6 +31,8 @@ type Props = {
   /** 본문 폭 (PageContainer 안쪽) */
   width: number;
   header: ReactElement;
+  /** 21 서재 꾸미기 — 벽지 · 바닥(책장 재질 색) */
+  decor?: ShelfDecor;
 };
 
 type PileRow = { key: string; piles: { pile: BookPile; index: number }[]; area: number };
@@ -36,9 +42,16 @@ type PileRow = { key: string; piles: { pile: BookPile; index: number }[]; area: 
  * 줄마다 바닥 선이 화면 폭 전체로 이어지고, 더미 아래 "2026 · 12권".
  * 더미를 누르면 가운데 모달로 그 더미의 책 목록(시트 라우트 /sheets/stack — 웹은 ModalFrame).
  */
-export function BookStackWeb({ items, sort, byYear, width, header }: Props) {
-  const { scheme } = useTheme();
-  const shelf = shelfPalettes[scheme];
+export function BookStackWeb({
+  items,
+  sort,
+  byYear,
+  width,
+  header,
+  decor = DEFAULT_SHELF_DECOR,
+}: Props) {
+  const { scheme, colors } = useTheme();
+  const shelf = shelfPalette(decor.wallpaper, decor.material, scheme);
 
   const piles = useMemo(
     () =>
@@ -63,10 +76,17 @@ export function BookStackWeb({ items, sort, byYear, width, header }: Props) {
   }, [piles, width]);
 
   const renderItem = ({ item: row }: { item: PileRow }) => (
-    <View style={[styles.band, { backgroundColor: shelf.wall }]}>
+    <View style={styles.band}>
       <View
         pointerEvents="none"
-        style={[styles.floor, { top: BAND_TOP + row.area, backgroundColor: shelf.boardFront }]}
+        style={[
+          styles.floor,
+          {
+            top: BAND_TOP + row.area,
+            backgroundColor: shelf.boardFront,
+            backgroundImage: shelf.boardImage ?? undefined,
+          },
+        ]}
       />
       <View
         pointerEvents="none"
@@ -100,30 +120,34 @@ export function BookStackWeb({ items, sort, byYear, width, header }: Props) {
   );
 
   return (
+    <View style={[styles.root, { backgroundColor: shelf.wall }]}>
+    <WallBackdrop backdrop={shelf.backdrop} />
     <FlatList
       data={rows}
       keyExtractor={(r) => r.key}
       renderItem={renderItem}
       ListHeaderComponent={
         <View>
-          {header}
+          {/* 머리는 화면 바탕 위, 벽지는 그 아래부터 */}
+          <View style={[styles.head, { backgroundColor: colors.background }]}>{header}</View>
           <PageContainer style={styles.summaryWrap}>
             <Text style={[styles.summary, { color: shelf.muted }]}>{stackSummary(piles)}</Text>
           </PageContainer>
         </View>
       }
-      ListFooterComponent={<View style={[styles.footer, { backgroundColor: shelf.wall }]} />}
+      ListFooterComponent={<View style={styles.footer} />}
       initialNumToRender={4}
       windowSize={7}
-      contentContainerStyle={styles.content}
     />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { paddingTop: spacing.xxl },
+  root: { flex: 1 },
+  head: { paddingTop: spacing.xxl },
   band: { width: '100%', paddingTop: BAND_TOP },
-  summaryWrap: { paddingBottom: spacing.md },
+  summaryWrap: { paddingTop: spacing.lg, paddingBottom: spacing.md },
   summary: { fontFamily: fonts.sans, fontSize: 14, lineHeight: 20 },
   row: { flexDirection: 'row', alignItems: 'flex-start', gap: PILE_GAP },
   slot: { alignItems: 'center' },

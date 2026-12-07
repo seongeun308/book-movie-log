@@ -6,7 +6,8 @@ import { POSTER_ASPECT, posterLook, type FrameSize } from '@/domain/posterWall';
 import { statusLabel } from '@/domain/status';
 import type { WorkListItem } from '@/domain/workList';
 import { isWeb, type WebPressState } from '@/lib/responsive';
-import { fonts, type WallPalette } from '@/theme/tokens';
+import type { WallPalette } from '@/theme/decor';
+import { fonts } from '@/theme/tokens';
 
 type Props = {
   item: WorkListItem;
@@ -19,7 +20,7 @@ type Props = {
 };
 
 /**
- * 흰 액자에 넣은 포스터 한 장 — 위쪽 조명이 액자 위로 번지고, 아래로 그림자.
+ * 액자에 넣은 포스터 한 장(액자 색 · 질감 · 두께는 꾸미기 21) — 위쪽 조명이 액자 위로 번지고, 아래로 그림자.
  * 두 번 이상 본 작품은 "N회차" 배지, '볼 예정'은 반투명 + "볼 예정" 스티커 (§4.5).
  */
 export const PosterFrame = memo(function PosterFrame({
@@ -65,6 +66,7 @@ export const PosterFrame = memo(function PosterFrame({
               height: size.height,
               padding: size.border,
               backgroundColor: wall.frame,
+              backgroundImage: wall.frameImage ?? undefined,
               borderColor: wall.frameEdge,
               boxShadow: lifted ? `0 14px 26px ${wall.shadow}` : `0 6px 12px ${wall.shadow}`,
               transform: [{ translateY: lifted ? -4 : 0 }, { scale: s.pressed ? 0.98 : 1 }],

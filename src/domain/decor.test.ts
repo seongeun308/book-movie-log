@@ -1,0 +1,124 @@
+import { describe, expect, it } from 'vitest';
+
+import {
+  decorChanged,
+  DEFAULT_LIBRARY_DECOR,
+  effectiveWallDecor,
+  FRAME_BORDER,
+  FRAME_STYLE_LABEL,
+  FRAME_STYLES,
+  parseDecorTab,
+  parseLibraryDecor,
+  SHELF_MATERIAL_LABEL,
+  SHELF_MATERIALS,
+  SHELF_PAPER_LABEL,
+  SHELF_PAPERS,
+  WALL_LAYOUT_LABEL,
+  WALL_LAYOUTS,
+  WALL_PAPER_LABEL,
+  WALL_PAPERS,
+} from './decor';
+import { frameSize } from './posterWall';
+
+describe('선택지', () => {
+  it('SCREENS 21 — 벽지 5종 · 액자 · 배치 · 책장 벽지 5종 · 재질 3종', () => {
+    expect(WALL_PAPERS).toEqual(['concrete', 'gallery', 'brick', 'wood', 'cinema']);
+    expect(FRAME_STYLES).toEqual(['white', 'black', 'wood', 'metal', 'none']);
+    expect(WALL_LAYOUTS).toEqual(['grid', 'salon']);
+    expect(SHELF_PAPERS).toEqual(['light', 'white', 'sage', 'charcoal', 'linen']);
+    expect(SHELF_MATERIALS).toEqual(['oak', 'white', 'steel']);
+  });
+
+  it('모든 선택지에 이름이 있음', () => {
+    for (const v of WALL_PAPERS) expect(WALL_PAPER_LABEL[v]).toBeTruthy();
+    for (const v of FRAME_STYLES) expect(FRAME_STYLE_LABEL[v]).toBeTruthy();
+    for (const v of WALL_LAYOUTS) expect(WALL_LAYOUT_LABEL[v]).toBeTruthy();
+    for (const v of SHELF_PAPERS) expect(SHELF_PAPER_LABEL[v]).toBeTruthy();
+    for (const v of SHELF_MATERIALS) expect(SHELF_MATERIAL_LABEL[v]).toBeTruthy();
+    expect(SHELF_MATERIAL_LABEL.steel).toBe('블랙 철제');
+  });
+
+  it('기본값은 지금까지의 모습 — 갤러리 벽 · 흰 액자 · 정렬 그리드 · 라이트 벽 · 원목', () => {
+    expect(DEFAULT_LIBRARY_DECOR).toEqual({
+      wall: { wallpaper: 'gallery', frame: 'white', layout: 'grid', bigFrames: false },
+      shelf: { wallpaper: 'light', material: 'oak' },
+    });
+  });
+});
+
+describe('parseLibraryDecor', () => {
+  it('없거나 모양이 틀리면 기본값', () => {
+    expect(parseLibraryDecor(undefined)).toEqual(DEFAULT_LIBRARY_DECOR);
+    expect(parseLibraryDecor(null)).toEqual(DEFAULT_LIBRARY_DECOR);
+    expect(parseLibraryDecor('brick')).toEqual(DEFAULT_LIBRARY_DECOR);
+    expect(parseLibraryDecor([1, 2])).toEqual(DEFAULT_LIBRARY_DECOR);
+    expect(parseLibraryDecor({ wall: 'brick', shelf: [] })).toEqual(DEFAULT_LIBRARY_DECOR);
+  });
+
+  it('모르는 값은 그 항목만 기본값', () => {
+    expect(
+      parseLibraryDecor({
+        wall: { wallpaper: 'marble', frame: 'gold', layout: 'salon', bigFrames: 'yes' },
+        shelf: { wallpaper: 'charcoal', material: 'glass' },
+      }),
+    ).toEqual({
+      wall: { wallpaper: 'gallery', frame: 'white', layout: 'salon', bigFrames: false },
+      shelf: { wallpaper: 'charcoal', material: 'oak' },
+    });
+  });
+
+  it('저장된 값을 그대로 읽고 모르는 키는 버림', () => {
+    const v = {
+      wall: { wallpaper: 'cinema', frame: 'none', layout: 'grid', bigFrames: true, x: 1 },
+      shelf: { wallpaper: 'linen', material: 'steel', props: ['plant'] },
+      extra: true,
+    };
+    expect(parseLibraryDecor(v)).toEqual({
+      wall: { wallpaper: 'cinema', frame: 'none', layout: 'grid', bigFrames: true },
+      shelf: { wallpaper: 'linen', material: 'steel' },
+    });
+  });
+});
+
+describe('effectiveWallDecor', () => {
+  it('준비 중인 살롱 배치 · 큰 액자는 그리지 않음', () => {
+    expect(
+      effectiveWallDecor({ wallpaper: 'brick', frame: 'wood', layout: 'salon', bigFrames: true }),
+    ).toEqual({ wallpaper: 'brick', frame: 'wood', layout: 'grid', bigFrames: false });
+  });
+});
+
+describe('decorChanged', () => {
+  it('한 항목이라도 다르면 바뀜', () => {
+    const d = DEFAULT_LIBRARY_DECOR;
+    expect(decorChanged(d, parseLibraryDecor({}))).toBe(false);
+    expect(decorChanged(d, { ...d, wall: { ...d.wall, frame: 'metal' } })).toBe(true);
+    expect(decorChanged(d, { ...d, shelf: { ...d.shelf, material: 'white' } })).toBe(true);
+  });
+});
+
+describe('parseDecorTab', () => {
+  it('shelf 가 아니면 영화 벽', () => {
+    expect(parseDecorTab('shelf')).toBe('shelf');
+    expect(parseDecorTab('wall')).toBe('wall');
+    expect(parseDecorTab(undefined)).toBe('wall');
+    expect(parseDecorTab('x')).toBe('wall');
+  });
+});
+
+describe('FRAME_BORDER', () => {
+  it('흰 액자는 지금까지 치수 그대로, 없음은 테두리 0 — 포스터가 칸을 꽉 채움', () => {
+    expect(frameSize(120, FRAME_BORDER.white.ratio, FRAME_BORDER.white.min)).toEqual(frameSize(120));
+    const none = frameSize(120, FRAME_BORDER.none.ratio, FRAME_BORDER.none.min);
+    expect(none.border).toBe(0);
+    expect(none.posterWidth).toBe(120);
+  });
+
+  it('메탈 < 블랙 < 화이트 < 우드 순으로 두꺼움', () => {
+    const b = (f: keyof typeof FRAME_BORDER) =>
+      frameSize(200, FRAME_BORDER[f].ratio, FRAME_BORDER[f].min).border;
+    expect(b('metal')).toBeLessThan(b('black'));
+    expect(b('black')).toBeLessThan(b('white'));
+    expect(b('white')).toBeLessThan(b('wood'));
+  });
+});

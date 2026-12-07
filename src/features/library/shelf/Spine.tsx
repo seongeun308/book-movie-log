@@ -5,7 +5,8 @@ import { verticalChars, type ShelfBook } from '@/domain/shelf';
 import { statusLabel } from '@/domain/status';
 import type { WorkListItem } from '@/domain/workList';
 import { isWeb, type WebPressState } from '@/lib/responsive';
-import { fonts, type ShelfPalette } from '@/theme/tokens';
+import type { ShelfPalette } from '@/theme/decor';
+import { fonts } from '@/theme/tokens';
 
 type Props = {
   book: ShelfBook<WorkListItem>;

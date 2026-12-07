@@ -5,7 +5,8 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { layerFontSize, type Pile, type StackBook } from '@/domain/stack';
 import type { WorkListItem } from '@/domain/workList';
 import type { WebPressState } from '@/lib/responsive';
-import { fonts, type ShelfPalette } from '@/theme/tokens';
+import type { ShelfPalette } from '@/theme/decor';
+import { fonts } from '@/theme/tokens';
 
 export type LyingBook = StackBook<WorkListItem>;
 export type BookPile = Pile<LyingBook>;

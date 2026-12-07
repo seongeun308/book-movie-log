@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { DEFAULT_LIBRARY_DECOR } from './decor';
 import { DEFAULT_SETTINGS, parseSettings } from './settings';
 
 describe('parseSettings', () => {
@@ -12,13 +13,24 @@ describe('parseSettings', () => {
   });
 
   it('기본값: 기간 막대 끔, 기본 날짜 오늘', () => {
-    expect(DEFAULT_SETTINGS).toEqual({ progressBar: false, defaultDate: 'today' });
+    expect(DEFAULT_SETTINGS).toEqual({
+      progressBar: false,
+      defaultDate: 'today',
+      libraryDecor: DEFAULT_LIBRARY_DECOR,
+    });
   });
 
   it('저장된 값을 읽음', () => {
     expect(parseSettings({ progressBar: true, defaultDate: 'none', other: 1 })).toEqual({
       progressBar: true,
       defaultDate: 'none',
+      libraryDecor: DEFAULT_LIBRARY_DECOR,
     });
+  });
+
+  it('서재 꾸미기를 같이 읽음', () => {
+    const s = parseSettings({ libraryDecor: { wall: { wallpaper: 'brick' } } });
+    expect(s.libraryDecor.wall.wallpaper).toBe('brick');
+    expect(s.libraryDecor.shelf).toEqual(DEFAULT_LIBRARY_DECOR.shelf);
   });
 });

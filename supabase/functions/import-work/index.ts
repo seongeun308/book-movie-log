@@ -8,6 +8,7 @@ import { adminClient, userClient } from '../_shared/clients.ts';
 import { estimateThicknessMm, parseBookSize } from '../_shared/domain/bookSize.ts';
 import { canAttachEdition, isValidIsbn13, splitEditionLabel, workGroupKey } from '../_shared/domain/edition.ts';
 import { mapKdc, mapKobisGenres, mapTmdbGenres } from '../_shared/domain/genreMap.ts';
+import { isMovieSourceId } from '../_shared/domain/search.ts';
 import { handle, HttpError, json, readBody } from '../_shared/http.ts';
 import { paletteFromUrl } from '../_shared/palette.ts';
 import { findKakaoBookByIsbn, hasKakaoKey, kakaoDate } from '../_shared/sources/kakao.ts';
@@ -30,7 +31,13 @@ Deno.serve(
   handle(async (req) => {
     const body = await readBody<Body>(req);
     const db = adminClient();
-    if (body.type === 'movie') return json(await importMovie(db, body.source, String(body.sourceId)));
+    if (body.type === 'movie') {
+      // service role 로 출처를 그대로 저장하므로 tmdb·kobis 와 그 id 형식만 받음
+      if (!isMovieSourceId(body.source, body.sourceId)) {
+        throw new HttpError(400, 'bad_request', '영화 정보가 올바르지 않아요.');
+      }
+      return json(await importMovie(db, body.source, body.sourceId));
+    }
     if (body.type === 'book') return json(await importBook(req, db, body.isbn13, body.attachToWorkId ?? null));
     throw new HttpError(400, 'bad_request', '종류가 올바르지 않아요.');
   }),

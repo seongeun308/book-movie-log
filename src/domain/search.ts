@@ -78,6 +78,19 @@ export function representative(group: SearchGroup): SearchItem {
 
 // ───────────────────────── 쪽수 · 러닝타임 (W10) ─────────────────────────
 
+export type MovieSource = 'tmdb' | 'kobis';
+
+/**
+ * 요청으로 들어온 영화 출처·id 가 올바른지 — Edge Function 이 service role 로
+ * 공유 캐시에 쓰기 전에 확인 (출처를 그대로 저장하므로 tmdb·kobis 외는 거절)
+ */
+export function isMovieSourceId(source: unknown, sourceId: unknown): source is MovieSource {
+  if (typeof sourceId !== 'string') return false;
+  if (source === 'tmdb') return /^\d{1,12}$/.test(sourceId);
+  if (source === 'kobis') return /^[0-9A-Za-z]{1,20}$/.test(sourceId);
+  return false;
+}
+
 /** 검색 API 에는 쪽수·러닝타임이 없어 카드가 뜬 뒤 search-extents 함수로 따로 받음 */
 export type SearchExtent = { pageCount: number | null; runtime: number | null };
 

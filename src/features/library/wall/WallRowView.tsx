@@ -3,7 +3,8 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import type { FrameSize, WallRow } from '@/domain/posterWall';
 import type { WorkListItem } from '@/domain/workList';
-import { fonts, spacing, type WallPalette } from '@/theme/tokens';
+import type { WallPalette } from '@/theme/decor';
+import { fonts, spacing } from '@/theme/tokens';
 
 import { PosterFrame } from './PosterFrame';
 

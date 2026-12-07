@@ -36,9 +36,11 @@ import {
   type ListSort,
   type WorkListItem,
 } from '@/domain/workList';
+import { openDecor } from '@/features/decor/openDecor';
 import { FilterButton } from '@/features/list/FilterButton';
 import { FilterModal } from '@/features/list/FilterModal';
 import { openStatusModal } from '@/features/records/openStatusModal';
+import { useLibraryDecor } from '@/queries/settings';
 import { useWorkList } from '@/queries/workList';
 import { useTheme } from '@/theme/ThemeProvider';
 import { spacing } from '@/theme/tokens';
@@ -89,12 +91,13 @@ const changeStatus = (item: WorkListItem) =>
  * 영화: W4 포스터 벽(기본, wall/PosterWallWeb) ⇄ 목록.
  * 책: W5 책장(기본, shelf/BookshelfWeb) ⇄ 쌓아보기(stack/BookStackWeb) ⇄ 목록.
  * 목록: 단순 표지 그리드, 날짜순이면 연도 머리로 나눔. 회차 배지 · '예정' 반투명은 10 · 11 칸과 같음. 비면 24.
- * 꾸미기는 다음 단계.
+ * 벽 꾸미기 · 책장 꾸미기 칩 → 21 서재 꾸미기(가운데 모달). 저장된 꾸미기를 벽 · 책장 · 쌓아보기에 반영.
  * MY 의 영화·책 수에서 `?type=book` 으로 바로 책 탭을 열 수 있음.
  */
 export function LibraryWeb() {
   const { colors } = useTheme();
   const params = useLocalSearchParams<{ type?: string }>();
+  const decor = useLibraryDecor();
   const list = useWorkList();
   const [type, setTypeState] = useState<WorkType>(params.type === 'book' ? 'book' : 'movie');
   const [filter, setFilter] = useState<ListFilter>(EMPTY_FILTER);
@@ -199,6 +202,10 @@ export function LibraryWeb() {
             selected={showPlanned}
             onPress={() => setShowPlanned((v) => !v)}
           />
+        ) : null}
+        {wallMode ? <Chip label="벽 꾸미기" onPress={() => openDecor('wall')} /> : null}
+        {shelfMode || stackMode ? (
+          <Chip label="책장 꾸미기" onPress={() => openDecor('shelf')} />
         ) : null}
         <View style={styles.flex} />
         {wallMode ? (
@@ -316,6 +323,7 @@ export function LibraryWeb() {
           header={header}
           resetKey={`${wallSort}:${showPlanned}:${JSON.stringify(filter)}`}
           onChangeStatus={changeStatus}
+          decor={decor.wall}
         />
         {filterModal}
       </View>
@@ -331,6 +339,7 @@ export function LibraryWeb() {
           width={width}
           header={header}
           resetKey={`${shelfSort}:${JSON.stringify(filter)}`}
+          decor={decor.shelf}
         />
         {filterModal}
       </View>
@@ -346,6 +355,7 @@ export function LibraryWeb() {
           byYear={byYear}
           width={width}
           header={header}
+          decor={decor.shelf}
         />
         {filterModal}
       </View>

@@ -1,5 +1,6 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 
+import type { LibraryDecor } from '@/domain/decor';
 import { DEFAULT_SETTINGS, type AppSettings } from '@/domain/settings';
 import { fetchSettings, updateSettings } from '@/repositories/settings';
 
@@ -39,4 +40,15 @@ export function useUpdateSettings() {
     onError: (_e, _patch, prev) => queryClient.setQueryData(queryKeys.settings, prev),
     onSuccess: (next) => queryClient.setQueryData(queryKeys.settings, next),
   });
+}
+
+/** 21 서재 꾸미기 — 저장된 벽지 · 액자 · 책장 재질 (못 받았으면 기본) */
+export function useLibraryDecor(): LibraryDecor {
+  return useSettings().libraryDecor;
+}
+
+/** 꾸미기 화면용 — 서버 값을 받았는지도 (받기 전에 저장하면 다른 탭 값을 기본값으로 덮음) */
+export function useLibraryDecorState(): { decor: LibraryDecor; ready: boolean } {
+  const q = useQuery(settingsQuery);
+  return { decor: (q.data ?? DEFAULT_SETTINGS).libraryDecor, ready: q.isSuccess };
 }

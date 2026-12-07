@@ -15,6 +15,8 @@ import { STACK_SORT_LABEL, STACK_SORTS, type StackSort } from '@/domain/stack';
 import { libraryOrder } from '@/domain/stats';
 import type { WorkType } from '@/domain/types';
 import type { WorkListItem } from '@/domain/workList';
+import { openDecor } from '@/features/decor/openDecor';
+import { useLibraryDecor } from '@/queries/settings';
 import { useWorkList } from '@/queries/workList';
 import { useTheme } from '@/theme/ThemeProvider';
 import { spacing } from '@/theme/tokens';
@@ -52,7 +54,7 @@ const MOVIE_VIEWS = [
 /**
  * 서재 탭 — 작품당 1칸(최신 회차 기준, §2.3). 데이터는 08 리스트와 같은 캐시(useWorkList).
  * 영화: 10 포스터 벽(기본) ⇄ 목록. 책: 11 책장(기본) ⇄ 12 쌓아보기 ⇄ 목록형 대체 보기(표지 그리드).
- * 꾸미기(21)는 다음 단계.
+ * 벽 꾸미기 · 책장 꾸미기 칩 → 21 서재 꾸미기. 저장된 꾸미기를 벽 · 책장 · 쌓아보기에 반영.
  */
 export function LibraryScreen() {
   const { colors } = useTheme();
@@ -66,6 +68,7 @@ export function LibraryScreen() {
   const [wallSort, setWallSort] = useState<WallSort>('date');
   const [showPlanned, setShowPlanned] = useState(true);
   const list = useWorkList();
+  const decor = useLibraryDecor();
   const cellWidth = Math.floor((width - GUTTER * 2 - GAP * (COLUMNS - 1)) / COLUMNS);
 
   const items = useMemo(
@@ -123,13 +126,16 @@ export function LibraryScreen() {
           ) : null}
         </View>
       ) : null}
-      {type === 'movie' && movieView === 'wall' && items.some((i) => i.status === 'planned') ? (
+      {type === 'movie' && movieView === 'wall' && items.length ? (
         <View style={styles.tools}>
-          <Chip
-            label="볼 예정도 걸기"
-            selected={showPlanned}
-            onPress={() => setShowPlanned((v) => !v)}
-          />
+          {items.some((i) => i.status === 'planned') ? (
+            <Chip
+              label="볼 예정도 걸기"
+              selected={showPlanned}
+              onPress={() => setShowPlanned((v) => !v)}
+            />
+          ) : null}
+          <Chip label="벽 꾸미기" onPress={() => openDecor('wall')} />
         </View>
       ) : null}
       {type === 'book' ? (
@@ -157,9 +163,12 @@ export function LibraryScreen() {
           ) : null}
         </View>
       ) : null}
-      {type === 'book' && bookView === 'stack' && items.length ? (
+      {type === 'book' && bookView !== 'grid' && items.length ? (
         <View style={styles.tools}>
-          <Chip label="연도별 더미" selected={byYear} onPress={() => setByYear((v) => !v)} />
+          {bookView === 'stack' ? (
+            <Chip label="연도별 더미" selected={byYear} onPress={() => setByYear((v) => !v)} />
+          ) : null}
+          <Chip label="책장 꾸미기" onPress={() => openDecor('shelf')} />
         </View>
       ) : null}
       {/* 쌓아보기는 "더미 N개 · N권"을 따로 보여 줌 */}
@@ -186,7 +195,7 @@ export function LibraryScreen() {
 
   if (type === 'movie' && movieView === 'wall' && items.length) {
     return (
-      <SafeAreaView edges={['top']} style={styles.root}>
+      <SafeAreaView edges={['top']} style={[styles.root, { backgroundColor: colors.background }]}>
         <PosterWall
           items={items}
           sort={wallSort}
@@ -194,6 +203,7 @@ export function LibraryScreen() {
           width={width - GUTTER * 2}
           header={header}
           resetKey={`${wallSort}:${showPlanned}`}
+          decor={decor.wall}
         />
       </SafeAreaView>
     );
@@ -201,13 +211,14 @@ export function LibraryScreen() {
 
   if (type === 'book' && bookView === 'shelf' && items.length) {
     return (
-      <SafeAreaView edges={['top']} style={styles.root}>
+      <SafeAreaView edges={['top']} style={[styles.root, { backgroundColor: colors.background }]}>
         <Bookshelf
           items={items}
           sort={sort}
           width={width - GUTTER * 2}
           header={header}
           resetKey={sort}
+          decor={decor.shelf}
         />
       </SafeAreaView>
     );
@@ -215,8 +226,14 @@ export function LibraryScreen() {
 
   if (type === 'book' && bookView === 'stack' && items.length) {
     return (
-      <SafeAreaView edges={['top']} style={styles.root}>
-        <BookStack items={items} sort={stackSort} byYear={byYear} header={header} />
+      <SafeAreaView edges={['top']} style={[styles.root, { backgroundColor: colors.background }]}>
+        <BookStack
+          items={items}
+          sort={stackSort}
+          byYear={byYear}
+          header={header}
+          decor={decor.shelf}
+        />
       </SafeAreaView>
     );
   }

@@ -8,7 +8,11 @@ import type { WorkListItem } from '@/domain/workList';
 import { Alert } from '@/lib/alert';
 import { showActions } from '@/lib/actionSheet';
 import { useTheme } from '@/theme/ThemeProvider';
-import { fonts, shelfPalettes, spacing } from '@/theme/tokens';
+import { DEFAULT_SHELF_DECOR, type ShelfDecor } from '@/domain/decor';
+import { shelfPalette } from '@/theme/decor';
+import { fonts, spacing } from '@/theme/tokens';
+
+import { WallBackdrop } from '../WallBackdrop';
 
 import { ShelfRowView, type Book, type ShelfDims } from './ShelfRowView';
 import { useShelf } from './useShelf';
@@ -31,6 +35,8 @@ type Props = {
   header: ReactElement;
   /** 목록이 바뀌면(정렬) 다시 처음 칸부터 — FlashList key 로도 씀 */
   resetKey: string;
+  /** 21 서재 꾸미기 — 벽지 · 책장 재질 */
+  decor?: ShelfDecor;
 };
 
 export const openSpineSheet = (workId: string) =>
@@ -41,9 +47,16 @@ export const openSpineSheet = (workId: string) =>
  * 더 있으면 아래 가장자리를 벽 색으로 흐리게, 끝에 "86권 중 N권".
  * 책 탭 → 상세, 길게 누르기 → 책등 색 바꾸기 · 책등 사진(준비 중) · 상태 바꾸기.
  */
-export function Bookshelf({ items, sort, width, header, resetKey }: Props) {
-  const { scheme } = useTheme();
-  const shelf = shelfPalettes[scheme];
+export function Bookshelf({
+  items,
+  sort,
+  width,
+  header,
+  resetKey,
+  decor = DEFAULT_SHELF_DECOR,
+}: Props) {
+  const { scheme, colors } = useTheme();
+  const shelf = shelfPalette(decor.wallpaper, decor.material, scheme);
   const { rows, books, total, done, more } = useShelf(
     items,
     sort,
@@ -107,19 +120,23 @@ export function Bookshelf({ items, sort, width, header, resetKey }: Props) {
 
   return (
     <View style={[styles.root, { backgroundColor: shelf.wall }]}>
+      <WallBackdrop backdrop={shelf.backdrop} />
       <FlashList
         key={resetKey}
         data={rows}
         keyExtractor={(r) => r.key}
         getItemType={(r) => r.kind}
         renderItem={renderItem}
-        ListHeaderComponent={header}
+        ListHeaderComponent={
+          // 머리(제목 · 탭)는 화면 바탕 위 — 어두운 벽지에서도 글자가 읽히게
+          <View style={[styles.head, { backgroundColor: colors.background }]}>{header}</View>
+        }
         ListFooterComponent={footer}
         onEndReached={more}
         onEndReachedThreshold={0.6}
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={styles.content}
-        style={{ backgroundColor: shelf.wall }}
+        style={styles.list}
       />
       {/* 더 있으면 아래 가장자리 흐림 — 벽 색으로 사라지게 */}
       {!done ? (
@@ -139,6 +156,8 @@ export function Bookshelf({ items, sort, width, header, resetKey }: Props) {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
+  list: { backgroundColor: 'transparent' },
+  head: { marginHorizontal: -spacing.lg, paddingHorizontal: spacing.lg },
   content: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xxl },
   count: {
     fontFamily: fonts.sans,

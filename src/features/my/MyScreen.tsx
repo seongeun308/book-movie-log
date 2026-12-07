@@ -8,6 +8,7 @@ import { SymbolView } from '@/components/Symbol';
 import { Text } from '@/components/Text';
 import { toIsoDate } from '@/domain/date';
 import { sinceLabel, summarizeMy } from '@/domain/my';
+import { openDecor } from '@/features/decor/openDecor';
 import { SettingsRow, SettingsSection } from '@/features/settings/SettingsRows';
 import { useProfile } from '@/queries/profile';
 import { useWorkList } from '@/queries/workList';
@@ -87,7 +88,7 @@ export function MyScreen() {
           icon="rectangle.on.rectangle"
           onPress={() => router.push('/quotes')}
         />
-        <SettingsRow label="서재 꾸미기" icon="paintbrush" comingSoon />
+        <SettingsRow label="서재 꾸미기" icon="paintbrush" onPress={() => openDecor('wall')} />
         <SettingsRow label="홈 화면 위젯" icon="square.grid.2x2" comingSoon />
         <SettingsRow label="데이터 백업 · 내보내기" icon="square.and.arrow.up" comingSoon />
         <SettingsRow label="다른 앱에서 가져오기" icon="square.and.arrow.down" comingSoon />

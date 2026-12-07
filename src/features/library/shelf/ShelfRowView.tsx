@@ -3,7 +3,8 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import type { ShelfBook, ShelfRow } from '@/domain/shelf';
 import type { WorkListItem } from '@/domain/workList';
-import { fonts, spacing, type ShelfPalette } from '@/theme/tokens';
+import type { ShelfPalette } from '@/theme/decor';
+import { fonts, spacing } from '@/theme/tokens';
 
 import { Spine } from './Spine';
 
@@ -76,8 +77,18 @@ export const ShelfRowView = memo(function ShelfRowView({
         {row.bookend ? <Bookend shelf={shelf} width={dims.bookendWidth} /> : null}
       </View>
       {/* 선반 판: 윗면 · 앞면 · 아래 그림자 */}
-      <View style={[styles.boardTop, { backgroundColor: shelf.boardTop }]} />
-      <View style={[styles.boardFront, { backgroundColor: shelf.boardFront }]} />
+      <View
+        style={[
+          styles.boardTop,
+          { backgroundColor: shelf.boardTop, backgroundImage: shelf.boardImage ?? undefined },
+        ]}
+      />
+      <View
+        style={[
+          styles.boardFront,
+          { backgroundColor: shelf.boardFront, backgroundImage: shelf.boardImage ?? undefined },
+        ]}
+      />
       <View style={[styles.boardShadow, { backgroundColor: shelf.shadow }]} />
       {overlay}
     </View>

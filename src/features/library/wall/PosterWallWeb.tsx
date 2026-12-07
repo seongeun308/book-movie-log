@@ -22,15 +22,11 @@ import {
 import { statusLabel } from '@/domain/status';
 import type { WorkListItem } from '@/domain/workList';
 import { useTheme } from '@/theme/ThemeProvider';
-import {
-  DEFAULT_WALL_THEME,
-  fonts,
-  radius,
-  spacing,
-  wallPalette,
-  type WallTheme,
-} from '@/theme/tokens';
+import { DEFAULT_WALL_DECOR, effectiveWallDecor, FRAME_BORDER, type WallDecor } from '@/domain/decor';
+import { wallPalette } from '@/theme/decor';
+import { fonts, radius, spacing } from '@/theme/tokens';
 
+import { WallBackdrop } from '../WallBackdrop';
 import { useWall } from './useWall';
 import { WallRowView } from './WallRowView';
 
@@ -48,7 +44,8 @@ type Props = {
   resetKey: string;
   onChangeStatus: (item: WorkListItem) => void;
   /** 벽 꾸미기(21) 자리 — 지금은 기본 벽 하나 */
-  theme?: WallTheme;
+  /** 21 서재 꾸미기 — 벽지 · 액자 */
+  decor?: WallDecor;
 };
 
 /**
@@ -65,12 +62,17 @@ export function PosterWallWeb({
   header,
   resetKey,
   onChangeStatus,
-  theme = DEFAULT_WALL_THEME,
+  decor = DEFAULT_WALL_DECOR,
 }: Props) {
-  const { scheme } = useTheme();
-  const wall = wallPalette(theme, scheme);
+  const { scheme, colors } = useTheme();
+  const { wallpaper, frame } = effectiveWallDecor(decor);
+  const wall = wallPalette(wallpaper, frame, scheme);
+  const border = FRAME_BORDER[frame];
   const columns = wallColumns(width);
-  const size = useMemo(() => frameSize(cellWidth(width, columns, WALL_WEB.gap)), [width, columns]);
+  const size = useMemo(
+    () => frameSize(cellWidth(width, columns, WALL_WEB.gap), border.ratio, border.min),
+    [width, columns, border],
+  );
   const { rows, shown, total, done, more, reset } = useWall(items, sort, showPlanned, columns);
   const [selected, setSelected] = useState<string | null>(null);
 
@@ -101,7 +103,7 @@ export function PosterWallWeb({
     const index = row.kind === 'cells' ? row.items.findIndex((it) => it.workId === selected) : -1;
     const pick = row.kind === 'cells' && index >= 0 ? row.items[index] : null;
     return (
-      <View style={[styles.band, { backgroundColor: wall.wall }, pick && styles.raised]}>
+      <View style={[styles.band, pick && styles.raised]}>
         <PageContainer>
           <WallRowView
             row={row}
@@ -127,17 +129,21 @@ export function PosterWallWeb({
   };
 
   return (
-    <View style={styles.root}>
+    <View style={[styles.root, { backgroundColor: wall.wall }]}>
+      <WallBackdrop backdrop={wall.backdrop} />
       <FlatList
         key={`${resetKey}:${columns}`}
         data={rows}
         keyExtractor={(r) => r.key}
         renderItem={renderItem}
         extraData={`${selected}:${size.width}`}
-        ListHeaderComponent={header}
+        ListHeaderComponent={
+          // 머리는 화면 바탕 위, 벽지는 그 아래부터
+          <View style={[styles.head, { backgroundColor: colors.background }]}>{header}</View>
+        }
         ListFooterComponent={
           total > 0 ? (
-            <View style={[styles.band, styles.footer, { backgroundColor: wall.wall }]}>
+            <View style={[styles.band, styles.footer]}>
               <RNText style={[styles.count, { color: wall.muted }]}>
                 {wallCountLabel(shown, total)}
               </RNText>
@@ -148,7 +154,6 @@ export function PosterWallWeb({
         onEndReachedThreshold={0.8}
         initialNumToRender={8}
         windowSize={9}
-        contentContainerStyle={styles.content}
       />
       {!done ? (
         <View
@@ -230,7 +235,7 @@ function SummaryCard({
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  content: { paddingTop: spacing.xxl },
+  head: { paddingTop: spacing.xxl },
   band: { width: '100%' },
   // 요약 카드가 아래 줄에 걸치면 그 줄을 위로 (뒤 줄이 카드를 덮지 않게)
   raised: { zIndex: 2 },

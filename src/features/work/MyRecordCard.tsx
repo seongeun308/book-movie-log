@@ -14,6 +14,8 @@ import { useSetRating, type RoundRecord, type WorkInfo } from '@/queries/records
 import { useTheme } from '@/theme/ThemeProvider';
 import { radius, spacing } from '@/theme/tokens';
 
+import { RoundMeta } from './RoundMeta';
+
 type Props = {
   work: WorkInfo;
   records: RoundRecord[];
@@ -182,6 +184,8 @@ export function MyRecordCard({ work, records, selected, onSelect, onAddRound }: 
           날짜 없이 기록했어요.
         </Text>
       )}
+
+      <RoundMeta type={type} medium={selected.medium} tags={selected.tags} onEdit={openStatus} />
 
       <View style={[styles.divider, { backgroundColor: colors.border }]} />
 

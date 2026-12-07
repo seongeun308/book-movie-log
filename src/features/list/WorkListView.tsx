@@ -20,6 +20,7 @@ import { Text } from '@/components/Text';
 import { genreName } from '@/domain/genre';
 import type { SearchScope } from '@/domain/search';
 import type { RecordStatus } from '@/domain/types';
+import { collectTags } from '@/domain/tags';
 import {
   activeFilterCount,
   applyListQuery,
@@ -117,6 +118,7 @@ export function WorkListView({
     [all, tabs, filter, sort, search.text, serverMatches],
   );
   const people = useMemo(() => collectPeople(all), [all]);
+  const tags = useMemo(() => collectTags(all.map((i) => i.tags)), [all]);
   const countFor = useCallback(
     (f: ListFilter) =>
       filterWorks(all, { tabs, filter: f, text: search.text, serverMatches }).length,
@@ -302,6 +304,7 @@ export function WorkListView({
         visible={sheetOpen}
         value={filter}
         people={people}
+        tags={tags}
         countFor={countFor}
         onClose={() => setSheetOpen(false)}
         onApply={(f) => {

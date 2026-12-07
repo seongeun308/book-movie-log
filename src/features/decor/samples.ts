@@ -26,6 +26,7 @@ const blank = (workId: string, type: WorkListItem['type']): WorkListItem => ({
   firstRecordedAt: '',
   lastActivityAt: '',
   roundDates: [],
+  tags: [],
 });
 
 /** 기록이 적을 때 채우는 견본 — 두 번 본 배지 · 볼 예정 스티커 · 읽는 중 책갈피가 보이게 */

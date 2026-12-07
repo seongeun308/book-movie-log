@@ -53,6 +53,8 @@ export type WorkListItem = {
   lastActivityAt: string;
   /** 살아 있는 회차마다의 현재 상태 날짜 (없는 회차는 빠짐) — 기간 필터 */
   roundDates: IsoDate[];
+  /** 살아 있는 회차 태그를 모두 합친 것 (중복 없음) — 태그 필터 */
+  tags: string[];
 };
 
 // ───────────────────────── 탭 ─────────────────────────
@@ -90,6 +92,8 @@ export type ListFilter = {
   hasReview: boolean;
   hasQuote: boolean;
   multiRound: boolean;
+  /** 태그 — 여러 개 고르면 그중 하나라도 붙은 작품 */
+  tags: string[];
 };
 
 export const EMPTY_FILTER: ListFilter = {
@@ -101,6 +105,7 @@ export const EMPTY_FILTER: ListFilter = {
   hasReview: false,
   hasQuote: false,
   multiRound: false,
+  tags: [],
 };
 
 const isFullRange = (r: RatingRange) => r.min <= RATING_MIN && r.max >= RATING_MAX;
@@ -139,6 +144,7 @@ export function matchesFilter(item: WorkListItem, f: ListFilter): boolean {
   if (f.hasReview && item.reviewCount === 0) return false;
   if (f.hasQuote && item.quoteCount === 0) return false;
   if (f.multiRound && item.roundCount < 2) return false;
+  if (f.tags.length && !item.tags.some((t) => f.tags.includes(t))) return false;
   return true;
 }
 
@@ -152,6 +158,7 @@ export function activeFilterCount(f: ListFilter): number {
     f.hasReview,
     f.hasQuote,
     f.multiRound,
+    f.tags.length > 0,
   ].filter(Boolean).length;
 }
 
@@ -185,16 +192,22 @@ export function filterChips(f: ListFilter, genreName: (g: CommonGenre) => string
   if (f.hasReview) chips.push({ key: 'hasReview', label: '리뷰 있음' });
   if (f.hasQuote) chips.push({ key: 'hasQuote', label: '문장 있음' });
   if (f.multiRound) chips.push({ key: 'multiRound', label: '여러 번' });
+  for (const t of f.tags) chips.push({ key: `tag:${t}`, label: `#${t}` });
   return chips;
 }
 
 export function removeChip(f: ListFilter, key: string): ListFilter {
-  const [kind, value] = key.split(':');
+  // 태그에는 ':' 가 들어갈 수 있어 첫 ':' 에서만 나눔
+  const at = key.indexOf(':');
+  const kind = at < 0 ? key : key.slice(0, at);
+  const value = at < 0 ? undefined : key.slice(at + 1);
   switch (kind) {
     case 'genre':
       return { ...f, genres: f.genres.filter((g) => g !== value) };
     case 'person':
       return { ...f, people: f.people.filter((_, i) => String(i) !== value) };
+    case 'tag':
+      return { ...f, tags: f.tags.filter((t) => t !== value) };
     case 'rating':
       return { ...f, rating: FULL_RATING_RANGE };
     case 'period':

@@ -4,9 +4,11 @@ import { DATE_FIELD, type RecordPatch } from '@/domain/status';
 import {
   changeRecordStatus,
   deleteRecord,
+  setRecordMeta,
   setRecordRating,
   updateRecord,
   type ChangeStatusInput,
+  type RecordMeta,
 } from '@/repositories/records';
 import { fetchWorkDetail, type RoundRecord, type WorkDetail } from '@/repositories/workDetail';
 
@@ -92,6 +94,17 @@ export function useSetRating(workId: string) {
     mutationFn: ({ recordId, rating }: { recordId: string; rating: number | null }) =>
       setRecordRating(recordId, rating),
     onMutate: ({ recordId, rating }) => patchRound(workId, recordId, (r) => ({ ...r, rating })),
+    onError: (_e, _input, prev) => rollback(workId, prev),
+    onSettled: () => invalidateRecordViews(workId),
+  });
+}
+
+/** 회차 관람 방식 · 태그 (낙관적 갱신) — 태그가 바뀌면 리스트 필터용 태그 목록도 새로 받음 */
+export function useSetRecordMeta(workId: string) {
+  return useMutation({
+    mutationFn: ({ recordId, meta }: { recordId: string; meta: RecordMeta }) =>
+      setRecordMeta(recordId, meta),
+    onMutate: ({ recordId, meta }) => patchRound(workId, recordId, (r) => ({ ...r, ...meta })),
     onError: (_e, _input, prev) => rollback(workId, prev),
     onSettled: () => invalidateRecordViews(workId),
   });

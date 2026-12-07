@@ -8,6 +8,7 @@ import { SymbolView } from '@/components/Symbol';
 import { Text } from '@/components/Text';
 import { COMMON_GENRES, genreColor } from '@/domain/genre';
 import { RATING_MAX, RATING_MIN, RATING_STEP } from '@/domain/rating';
+import { tagLabel, type TagOption } from '@/domain/tags';
 import {
   EMPTY_FILTER,
   matchingPreset,
@@ -29,6 +30,12 @@ import { useTheme } from '@/theme/ThemeProvider';
 import { fonts, radius, spacing } from '@/theme/tokens';
 
 const PRESETS: PeriodPreset[] = ['thisMonth', 'last3Months', 'thisYear', 'lastYear'];
+
+/** 태그 칩 — 많이 쓴 순, 지금 고른 태그가 목록에 없으면(지운 태그) 뒤에 붙임 */
+const mergeTagOptions = (options: readonly TagOption[], picked: readonly string[]) => {
+  const names = options.map((o) => o.tag);
+  return [...names, ...picked.filter((t) => !names.includes(t))];
+};
 
 /** 16 필터 — 고치는 중인 사본과 입력 상태. "초기화"는 reset */
 export function useFilterDraft(initial: ListFilter) {
@@ -58,11 +65,14 @@ export type FilterDraft = ReturnType<typeof useFilterDraft>;
 export function FilterFields({
   state,
   people,
+  tags,
   showPeriod = true,
 }: {
   state: FilterDraft;
   /** 내 기록에 나오는 감독·작가·출판사 (domain collectPeople) */
   people: readonly PersonOption[];
+  /** 내가 쓴 태그 (domain/tags collectTags) — 없거나 비면 태그 칸을 숨김 (고른 태그는 그대로 보임) */
+  tags?: readonly TagOption[];
   showPeriod?: boolean;
 }) {
   const { colors, scheme } = useTheme();
@@ -140,6 +150,21 @@ export function FilterFields({
           </Text>
         ) : null}
       </Section>
+
+      {tags?.length || draft.tags.length ? (
+        <Section title="태그">
+          <View style={styles.wrap}>
+            {mergeTagOptions(tags ?? [], draft.tags).map((t) => (
+              <Chip
+                key={t}
+                label={tagLabel(t)}
+                selected={draft.tags.includes(t)}
+                onPress={() => set({ tags: toggleIn(draft.tags, t) })}
+              />
+            ))}
+          </View>
+        </Section>
+      ) : null}
 
       <Section
         title="평점"

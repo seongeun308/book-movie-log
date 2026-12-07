@@ -19,6 +19,10 @@ export type CreateRecordInput = {
   date: IsoDate | null;
   /** 회차 평점 — 완료로 바로 기록할 때 (W11). 없으면 비움 */
   rating?: number | null;
+  /** 관람 · 독서 방식 (domain/medium) */
+  medium?: string | null;
+  /** domain/tags addTag 로 정리한 태그 */
+  tags?: string[];
 };
 
 /**
@@ -46,6 +50,8 @@ export async function createRecord(
     status: input.status,
     [COLUMN[DATE_FIELD[input.status]]]: input.date,
     ...(input.status === 'done' && input.rating != null ? { rating: input.rating } : {}),
+    ...(input.medium ? { medium: input.medium } : {}),
+    ...(input.tags?.length ? { tags: input.tags } : {}),
   });
   if (error?.code === '23505' && retry) return createRecord(input, false);
   if (error) throw new ApiError('internal', '기록을 저장하지 못했어요.');
@@ -72,6 +78,17 @@ export async function changeRecordStatus(input: ChangeStatusInput): Promise<void
 export async function setRecordRating(recordId: string, rating: number | null): Promise<void> {
   const { error } = await getSupabase().from('records').update({ rating }).eq('id', recordId);
   if (error) throw new ApiError('internal', '평점을 저장하지 못했어요.');
+}
+
+export type RecordMeta = { medium: string | null; tags: string[] };
+
+/** 회차의 관람 · 독서 방식과 태그 (DB check: records_medium_check · records_tags_check) */
+export async function setRecordMeta(recordId: string, meta: RecordMeta): Promise<void> {
+  const { error } = await getSupabase()
+    .from('records')
+    .update({ medium: meta.medium, tags: meta.tags })
+    .eq('id', recordId);
+  if (error) throw new ApiError('internal', '방식 · 태그를 저장하지 못했어요.');
 }
 
 /** 회차 삭제 — 소프트 삭제. 회차 번호는 재사용하지 않음 */

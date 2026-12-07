@@ -31,6 +31,7 @@ import { useTheme } from '@/theme/ThemeProvider';
 import { radius, spacing } from '@/theme/tokens';
 
 import { DateSection } from './DateSection';
+import { RecordMetaFields, useRecordMetaDraft } from './RecordMetaFields';
 import { ModalLayout, ModalSection, TextLink } from './ModalLayout';
 import { StatusOptions } from './StatusOptions';
 import { initialNewStatus, type StatusSheetParams } from './StatusSheet';
@@ -70,6 +71,7 @@ function CreateForm({ params }: { params: StatusSheetParams }) {
   const [picked, setPicked] = useState<IsoDate>(today);
   const [rating, setRating] = useState<number | null>(null);
   const create = useCreateRecord();
+  const meta = useRecordMetaDraft(type, params.workId);
 
   const save = (thenReview: boolean) => {
     create.mutate(
@@ -79,6 +81,8 @@ function CreateForm({ params }: { params: StatusSheetParams }) {
         status,
         date: resolveDate(choice, picked, today),
         rating,
+        medium: meta.value.medium,
+        tags: meta.value.tags,
       },
       {
         // 저장하면 작품 상세(W3)로 — 리뷰를 쓰면 리뷰 작성으로
@@ -122,6 +126,7 @@ function CreateForm({ params }: { params: StatusSheetParams }) {
         today={today}
       />
       {status === 'done' ? <RatingSection value={rating} onChange={setRating} /> : null}
+      <RecordMetaFields type={type} value={meta.value} onChange={meta.setValue} />
     </ModalLayout>
   );
 }
@@ -143,6 +148,7 @@ function EditForm({ params, record }: { params: StatusSheetParams; record: Round
   const [editing, setEditing] = useState<RecordStatus | null>(null);
   const [rating, setRating] = useState<number | null>(record.rating);
   const edit = useEditRecord(params.workId);
+  const meta = useRecordMetaDraft(type, params.workId, record);
 
   const setStatus = (s: RecordStatus) => {
     setStatusState(s);
@@ -180,9 +186,11 @@ function EditForm({ params, record }: { params: StatusSheetParams; record: Round
       edit.mutateAsync(input).catch((e: unknown) => showSaveError(e, { retry: submit }));
     };
     submit();
+    meta.submit();
     closeModal();
   };
-  const saveAndReview = () =>
+  const saveAndReview = () => {
+    meta.submit();
     edit.mutate(
       { recordId: record.id, patch },
       {
@@ -190,6 +198,7 @@ function EditForm({ params, record }: { params: StatusSheetParams; record: Round
         onError: (e) => showSaveError(e, { retry: saveAndReview }),
       },
     );
+  };
   const newRound = () =>
     router.replace({ pathname: '/sheets/new-round', params: { workId: params.workId } });
 
@@ -276,6 +285,8 @@ function EditForm({ params, record }: { params: StatusSheetParams; record: Round
       ) : null}
 
       {status === 'done' ? <RatingSection value={rating} onChange={setRating} /> : null}
+
+      <RecordMetaFields type={type} value={meta.value} onChange={meta.setValue} />
 
       <View style={[styles.notice, { backgroundColor: colors.surface }]}>
         <Text variant="caption" color="textSecondary">

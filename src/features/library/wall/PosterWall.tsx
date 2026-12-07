@@ -16,8 +16,11 @@ import {
 import type { WorkListItem } from '@/domain/workList';
 import { showActions } from '@/lib/actionSheet';
 import { useTheme } from '@/theme/ThemeProvider';
-import { DEFAULT_WALL_THEME, fonts, spacing, wallPalette, type WallTheme } from '@/theme/tokens';
+import { DEFAULT_WALL_DECOR, effectiveWallDecor, FRAME_BORDER, type WallDecor } from '@/domain/decor';
+import { wallPalette } from '@/theme/decor';
+import { fonts, spacing } from '@/theme/tokens';
 
+import { WallBackdrop } from '../WallBackdrop';
 import { useWall } from './useWall';
 import { WallRowView } from './WallRowView';
 
@@ -32,8 +35,8 @@ type Props = {
   header: ReactElement;
   /** 정렬·'볼 예정'이 바뀌면 처음 18편부터 */
   resetKey: string;
-  /** 벽 꾸미기(21) 자리 — 지금은 기본 벽 하나 */
-  theme?: WallTheme;
+  /** 21 서재 꾸미기 — 벽지 · 액자 */
+  decor?: WallDecor;
 };
 
 const openWork = (it: WorkListItem) =>
@@ -64,13 +67,18 @@ export function PosterWall({
   width,
   header,
   resetKey,
-  theme = DEFAULT_WALL_THEME,
+  decor = DEFAULT_WALL_DECOR,
 }: Props) {
-  const { scheme } = useTheme();
-  const wall = wallPalette(theme, scheme);
+  const { scheme, colors } = useTheme();
+  const { wallpaper, frame } = effectiveWallDecor(decor);
+  const wall = wallPalette(wallpaper, frame, scheme);
+  const border = FRAME_BORDER[frame];
   const [columns, setColumns] = useState(WALL_COLUMNS_MOBILE);
   const gap = columns >= 4 ? spacing.md : spacing.lg;
-  const size = useMemo(() => frameSize(cellWidth(width, columns, gap)), [width, columns, gap]);
+  const size = useMemo(
+    () => frameSize(cellWidth(width, columns, gap), border.ratio, border.min),
+    [width, columns, gap, border],
+  );
   const { rows, shown, total, done, more, reset } = useWall(items, sort, showPlanned, columns);
 
   // 정렬·'볼 예정'을 바꾸면 처음 18편부터
@@ -119,22 +127,23 @@ export function PosterWall({
   return (
     <GestureDetector gesture={pinch}>
       <View collapsable={false} style={[styles.root, { backgroundColor: wall.wall }]}>
+        <WallBackdrop backdrop={wall.backdrop} />
         <FlashList
           key={`${resetKey}:${columns}`}
           data={rows}
           keyExtractor={(r) => r.key}
           getItemType={(r) => r.kind}
           renderItem={renderItem}
-          ListHeaderComponent={header}
+          ListHeaderComponent={
+            // 머리(제목 · 탭)는 화면 바탕 위 — 어두운 벽지에서도 글자가 읽히게
+            <View style={[styles.head, { backgroundColor: colors.background }]}>{header}</View>
+          }
           ListFooterComponent={footer}
           onEndReached={more}
           onEndReachedThreshold={0.6}
           contentInsetAdjustmentBehavior="automatic"
           contentContainerStyle={styles.content}
-          style={{
-            backgroundColor: wall.wall,
-            backgroundImage: wall.texture ?? undefined,
-          }}
+          style={styles.list}
         />
         {!done ? (
           <View
@@ -154,6 +163,8 @@ export function PosterWall({
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
+  list: { backgroundColor: 'transparent' },
+  head: { marginHorizontal: -spacing.lg, paddingHorizontal: spacing.lg, marginBottom: spacing.sm },
   content: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xxl },
   count: {
     fontFamily: fonts.sans,

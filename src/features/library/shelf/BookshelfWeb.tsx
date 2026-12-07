@@ -13,8 +13,11 @@ import { roundBadge } from '@/domain/stats';
 import { statusLabel } from '@/domain/status';
 import type { WorkListItem } from '@/domain/workList';
 import { useTheme } from '@/theme/ThemeProvider';
-import { fonts, radius, shelfPalettes, spacing } from '@/theme/tokens';
+import { DEFAULT_SHELF_DECOR, type ShelfDecor } from '@/domain/decor';
+import { shelfPalette } from '@/theme/decor';
+import { fonts, radius, spacing } from '@/theme/tokens';
 
+import { WallBackdrop } from '../WallBackdrop';
 import { openSpineSheet } from './Bookshelf';
 import { ShelfRowView, type Book, type ShelfDims } from './ShelfRowView';
 import { useShelf } from './useShelf';
@@ -40,6 +43,8 @@ type Props = {
   header: ReactElement;
   /** 정렬·필터가 바뀌면 처음 칸부터 */
   resetKey: string;
+  /** 21 서재 꾸미기 — 벽지 · 책장 재질 */
+  decor?: ShelfDecor;
 };
 
 /**
@@ -47,9 +52,16 @@ type Props = {
  * 책등을 누르면 살짝 위로 빠지면서 옆에 요약 카드(표지 · 제목 · 저자 · 평점 · 읽은 횟수 · 상세 보기).
  * 칸 단위 세로 무한 스크롤, 더 있으면 아래 가장자리 흐림, 끝에 "86권 중 N권".
  */
-export function BookshelfWeb({ items, sort, width, header, resetKey }: Props) {
-  const { scheme } = useTheme();
-  const shelf = shelfPalettes[scheme];
+export function BookshelfWeb({
+  items,
+  sort,
+  width,
+  header,
+  resetKey,
+  decor = DEFAULT_SHELF_DECOR,
+}: Props) {
+  const { scheme, colors } = useTheme();
+  const shelf = shelfPalette(decor.wallpaper, decor.material, scheme);
   const { rows, books, total, done, more, reset } = useShelf(
     items,
     sort,
@@ -85,7 +97,7 @@ export function BookshelfWeb({ items, sort, width, header, resetKey }: Props) {
   const renderItem = ({ item: row }: { item: ShelfRow<Book> }) => {
     const pick = row.kind === 'shelf' ? row.books.find((b) => b.item.workId === selected) : null;
     return (
-      <View style={[styles.band, { backgroundColor: shelf.wall }, pick && styles.raised]}>
+      <View style={[styles.band, pick && styles.raised]}>
         <PageContainer>
           <ShelfRowView
             row={row}
@@ -109,17 +121,21 @@ export function BookshelfWeb({ items, sort, width, header, resetKey }: Props) {
   };
 
   return (
-    <View style={styles.root}>
+    <View style={[styles.root, { backgroundColor: shelf.wall }]}>
+      <WallBackdrop backdrop={shelf.backdrop} />
       <FlatList
         key={resetKey}
         data={rows}
         keyExtractor={(r) => r.key}
         renderItem={renderItem}
         extraData={selected}
-        ListHeaderComponent={header}
+        ListHeaderComponent={
+          // 머리는 화면 바탕 위, 벽지는 그 아래부터
+          <View style={[styles.head, { backgroundColor: colors.background }]}>{header}</View>
+        }
         ListFooterComponent={
           total > 0 ? (
-            <View style={[styles.band, styles.footer, { backgroundColor: shelf.wall }]}>
+            <View style={[styles.band, styles.footer]}>
               <RNText style={[styles.count, { color: shelf.muted }]}>
                 {shelfCountLabel(books, total)}
               </RNText>
@@ -130,7 +146,6 @@ export function BookshelfWeb({ items, sort, width, header, resetKey }: Props) {
         onEndReachedThreshold={0.8}
         initialNumToRender={8}
         windowSize={9}
-        contentContainerStyle={styles.content}
       />
       {!done ? (
         <View
@@ -216,7 +231,7 @@ function SummaryCard({ book, left, onClose }: { book: Book; left: number; onClos
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  content: { paddingTop: spacing.xxl },
+  head: { paddingTop: spacing.xxl },
   band: { width: '100%' },
   // 요약 카드가 위 선반에 걸치면 그 줄을 위로 (뒤 줄이 카드를 덮지 않게)
   raised: { zIndex: 2 },

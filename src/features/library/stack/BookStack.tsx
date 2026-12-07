@@ -12,8 +12,11 @@ import { SHELF_SCALE_MOBILE } from '@/domain/shelf';
 import { stackPiles, stackSummary, type StackSort } from '@/domain/stack';
 import type { WorkListItem } from '@/domain/workList';
 import { useTheme } from '@/theme/ThemeProvider';
-import { fonts, shelfPalettes, spacing } from '@/theme/tokens';
+import { DEFAULT_SHELF_DECOR, type ShelfDecor } from '@/domain/decor';
+import { shelfPalette } from '@/theme/decor';
+import { fonts, spacing } from '@/theme/tokens';
 
+import { WallBackdrop } from '../WallBackdrop';
 import { LAYER_GAP, openPile, PileCaption, PileView, RIBBON_OUT, type BookPile } from './PileView';
 
 /** 어긋남 최대 (px). 더미 사이 간격은 양옆 책갈피 여유(RIBBON_OUT × 2) */
@@ -29,6 +32,8 @@ type Props = {
   sort: StackSort;
   byYear: boolean;
   header: ReactElement;
+  /** 21 서재 꾸미기 — 벽지 · 바닥(책장 재질 색) */
+  decor?: ShelfDecor;
 };
 
 /**
@@ -36,9 +41,9 @@ type Props = {
  * 바닥 선은 화면 끝까지 이어지고, 다음 더미가 오른쪽 끝에 걸쳐 보임. 상단 "더미 N개 · N권".
  * 더미 높이는 화면 높이에 맞춰(최대 15권), 더미를 누르면 바텀시트로 그 더미의 책 목록.
  */
-export function BookStack({ items, sort, byYear, header }: Props) {
-  const { scheme } = useTheme();
-  const shelf = shelfPalettes[scheme];
+export function BookStack({ items, sort, byYear, header, decor = DEFAULT_SHELF_DECOR }: Props) {
+  const { scheme, colors } = useTheme();
+  const shelf = shelfPalette(decor.wallpaper, decor.material, scheme);
   const { height } = useWindowDimensions();
   const area = Math.min(MAX_AREA, Math.max(MIN_AREA, height - CHROME));
 
@@ -68,19 +73,27 @@ export function BookStack({ items, sort, byYear, header }: Props) {
   );
 
   return (
+    <View style={[styles.root, { backgroundColor: shelf.wall }]}>
+    <WallBackdrop backdrop={shelf.backdrop} />
     <ScrollView
-      style={{ backgroundColor: shelf.wall }}
+      style={styles.list}
       contentContainerStyle={styles.content}
       contentInsetAdjustmentBehavior="automatic">
-      <View style={styles.head}>
-        {header}
-        <Text style={[styles.summary, { color: shelf.muted }]}>{stackSummary(piles)}</Text>
-      </View>
+      {/* 머리(제목 · 탭)는 화면 바탕 위 — 어두운 벽지에서도 글자가 읽히게 */}
+      <View style={[styles.head, { backgroundColor: colors.background }]}>{header}</View>
+      <Text style={[styles.summary, { color: shelf.muted }]}>{stackSummary(piles)}</Text>
       <View>
         {/* 바닥 선 — 스크롤과 상관없이 화면 끝까지 이어짐 */}
         <View
           pointerEvents="none"
-          style={[styles.floor, { top: area, backgroundColor: shelf.boardFront }]}
+          style={[
+            styles.floor,
+            {
+              top: area,
+              backgroundColor: shelf.boardFront,
+              backgroundImage: shelf.boardImage ?? undefined,
+            },
+          ]}
         />
         <View
           pointerEvents="none"
@@ -104,16 +117,21 @@ export function BookStack({ items, sort, byYear, header }: Props) {
         />
       </View>
     </ScrollView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  root: { flex: 1 },
+  list: { backgroundColor: 'transparent' },
   content: { paddingBottom: spacing.xxl },
   head: { paddingHorizontal: spacing.lg },
   summary: {
     fontFamily: fonts.sans,
     fontSize: 13,
     lineHeight: 18,
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.md,
     paddingBottom: spacing.lg,
   },
   row: { paddingHorizontal: spacing.lg - RIBBON_OUT },

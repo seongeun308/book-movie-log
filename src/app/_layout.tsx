@@ -185,6 +185,15 @@ function Navigation() {
                   ...(isWeb && WEB_FULL),
                 }}
               />
+              {/* 21 서재 꾸미기 — 취소/적용 헤더가 있는 모달. 웹은 가운데 모달 */}
+              <Stack.Screen
+                name="decor"
+                options={
+                  isWeb
+                    ? WEB_MODAL
+                    : { presentation: 'modal', headerShown: true, headerTransparent: false }
+                }
+              />
               {/* 13 문장 카드 — 취소/저장 헤더가 있는 모달. 웹은 가운데 모달 */}
               <Stack.Screen
                 name="quote/new"

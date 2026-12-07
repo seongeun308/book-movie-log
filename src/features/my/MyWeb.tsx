@@ -9,6 +9,7 @@ import { SymbolView, type SFSymbol } from '@/components/Symbol';
 import { Text } from '@/components/Text';
 import { toIsoDate } from '@/domain/date';
 import { sinceLabel, summarizeMy } from '@/domain/my';
+import { openDecor } from '@/features/decor/openDecor';
 import { quoteFooter } from '@/features/quote/quoteFooter';
 import { ReviewFeedCard } from '@/features/review/ReviewCard';
 import { SectionHeader } from '@/features/home/SectionHeader';
@@ -28,7 +29,6 @@ const TWO_COLUMN = 960;
 /** 아직 없는 메뉴 (Phase 2) — "준비 중" */
 const COMING: { label: string; desc: string; icon: SFSymbol }[] = [
   { label: '올해 목표', desc: '책 · 영화 목표와 진행 막대', icon: 'target' },
-  { label: '서재 꾸미기', desc: '벽지 · 액자 · 책장 재질', icon: 'paintbrush' },
   { label: '홈 화면 위젯', desc: '앱에서 설정해요', icon: 'square.grid.2x2' },
   { label: '데이터 백업 · 내보내기', desc: 'CSV · JSON', icon: 'square.and.arrow.up' },
   { label: '다른 앱에서 가져오기', desc: '쓰던 기록 앱의 기록 옮기기', icon: 'square.and.arrow.down' },
@@ -36,7 +36,7 @@ const COMING: { label: string; desc: string; icon: SFSymbol }[] = [
 
 /**
  * W7 MY (웹) — 프로필 띠(아바타 · 닉네임 · 기록 기간 · 프로필 수정 · 설정 → W8) + 누적 수 4개
- * → 리뷰 모아보기 최근 3개 | 문장 카드 최근 3장 → 아직 없는 메뉴는 "준비 중". 숫자는 17 과 같음.
+ * → 리뷰 모아보기 최근 3개 | 문장 카드 최근 3장 → 서재 꾸미기(21 모달) · 아직 없는 메뉴는 "준비 중". 숫자는 17 과 같음.
  */
 export function MyWeb() {
   const { colors } = useTheme();
@@ -124,6 +124,24 @@ export function MyWeb() {
         <View style={styles.section}>
           <SectionHeader title="더 보기" />
           <CardGrid minItemWidth={240}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="서재 꾸미기, 벽지 · 액자 · 책장 재질"
+              onPress={() => openDecor('wall')}
+              style={({ hovered }: WebPressState) => [
+                styles.soon,
+                styles.ready,
+                { borderColor: colors.border, backgroundColor: hovered ? colors.surface : 'transparent' },
+              ]}>
+              <SymbolView name="paintbrush" tintColor={colors.text} size={20} />
+              <View style={styles.flex}>
+                <Text>서재 꾸미기</Text>
+                <Text variant="caption" color="textSecondary">
+                  벽지 · 액자 · 책장 재질
+                </Text>
+              </View>
+              <SymbolView name="chevron.right" tintColor={colors.textSecondary} size={12} />
+            </Pressable>
             {COMING.map((c) => (
               <View
                 key={c.label}
@@ -282,4 +300,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderStyle: 'dashed',
   },
+  // 열린 메뉴 (서재 꾸미기) — 준비 중 칸과 같은 모양, 실선
+  ready: { borderStyle: 'solid' },
 });

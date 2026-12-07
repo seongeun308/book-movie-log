@@ -213,6 +213,16 @@ function Navigation() {
                   sheetCornerRadius: 16,
                 })}
               />
+              {/* 12 쌓아보기 · W5 더미 누르기 → 그 더미의 책 목록 */}
+              <Stack.Screen
+                name="sheets/stack"
+                options={sheet({
+                  presentation: 'formSheet',
+                  sheetAllowedDetents: [0.6, 1],
+                  sheetGrabberVisible: true,
+                  sheetCornerRadius: 16,
+                })}
+              />
               <Stack.Screen
                 name="sheets/poster"
                 options={sheet({

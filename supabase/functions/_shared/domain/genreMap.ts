@@ -1,6 +1,7 @@
 // 자동 생성 — 원본은 src/domain. `npm run sync:edge` 로 갱신 (직접 고치지 말 것)
 /**
- * 외부 분류 → 공통 장르 매핑 (IMPLEMENTATION §1 #7). 1차본, 세부 조정은 Phase 2 통계 작업 때.
+ * 외부 분류 → 공통 장르 매핑 (IMPLEMENTATION §1 #7). 2차본 (Phase 2 ④ 통계 확장 때 KDC 다듬음).
+ * 바꾸면 새로 등록하는 작품부터 적용 — 이미 저장된 works.common_genres 는 그대로.
  * import 없는 순수 파일 — Edge Function 이 같은 파일을 복사해 씀 (scripts/sync-edge-domain.mjs).
  */
 
@@ -65,8 +66,12 @@ export function mapKobisGenres(names: readonly string[]): CommonGenre[] {
 
 /**
  * KDC(한국십진분류) → 공통 장르. 국립중앙도서관 서지정보의 KDC 값("813.7", "814.6" …)을 씀.
- * 문학(800)은 언어별 10단위 안에서 끝자리로 갈래를 나눔: x3 소설, x4 수필, x6 일기·서간 → 에세이.
- * 추리·SF 같은 소설 세부 장르는 KDC로 알 수 없어 '소설'로 둠 — 사용자가 고칠 수 있게 (M3 이후).
+ * 문학(800)은 언어별 10단위 안에서 끝자리로 갈래를 나눔:
+ *   x1 시 · x2 희곡 · x3 소설 → 소설(문학 창작 묶음)
+ *   x4 수필 · x5 연설 · x6 일기·서간 · x7 풍자 · x8 르포르타주 → 에세이
+ * 추리·SF 같은 소설 세부 장르는 KDC로 알 수 없어 '소설'로 둠 — 사용자가 고칠 수 있게.
+ * 비문학: 철학·종교·사회과학(100~399) · 자연과학(400) · 예술(600) · 언어(700) → 인문(교양 묶음),
+ * 역사(900~979) → 역사, 지리·여행기(980~989) → 에세이, 만화(657) → 애니메이션, 총류·기술과학 → 기타.
  */
 export function mapKdc(kdc: string | null | undefined): CommonGenre[] {
   const m = kdc?.trim().match(/^(\d{3})/);
@@ -75,12 +80,12 @@ export function mapKdc(kdc: string | null | undefined): CommonGenre[] {
   if (n === 657) return ['animation']; // 만화·애니메이션
   if (n >= 800 && n < 900) {
     const form = n % 10;
-    if (form === 4 || form === 6) return ['essay'];
-    return ['novel'];
+    return form >= 4 && form <= 8 ? ['essay'] : ['novel'];
   }
   if (n >= 900 && n < 980) return ['history'];
-  if (n >= 100 && n < 400) return ['humanities']; // 철학·종교·사회과학
-  if (n >= 600 && n < 700) return ['humanities']; // 예술
+  if (n >= 980 && n < 990) return ['essay']; // 지리 · 여행기
+  if (n >= 100 && n < 500) return ['humanities']; // 철학·종교·사회과학·자연과학
+  if (n >= 600 && n < 800) return ['humanities']; // 예술 · 언어
   return ['etc'];
 }
 

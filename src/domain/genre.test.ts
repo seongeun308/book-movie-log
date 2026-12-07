@@ -33,7 +33,14 @@ describe('공통 장르', () => {
     ['165', 'humanities'],
     ['657.1', 'animation'],
     ['325.1', 'humanities'],
-    ['512', 'etc'],
+    ['512', 'etc'], // 기술과학(의학)
+    ['818', 'essay'], // 르포르타주
+    ['817', 'essay'], // 풍자·유머
+    ['812', 'novel'], // 희곡
+    ['981.1', 'essay'], // 여행기
+    ['404', 'humanities'], // 교양 과학
+    ['701', 'humanities'], // 언어
+    ['030', 'etc'], // 총류
     ['', 'etc'],
   ])('KDC %s → %s', (kdc, expected) => {
     expect(mapKdc(kdc)).toEqual([expected]);

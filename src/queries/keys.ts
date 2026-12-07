@@ -22,6 +22,11 @@ export const queryKeys = {
     search: (query: string) => ['records', 'search', query] as const,
     /** 09 통계 — 완료한 회차 전부 */
     done: ['records', 'done'] as const,
+    /** 09 · W6 한 기간 집계 (stats_overview) */
+    statsOverview: (from: string | null, to: string | null, bucket: string) =>
+      ['records', 'stats', from, to, bucket] as const,
+    /** 09-1 · W16 전체 기간 전용 (stats_all_time) */
+    statsAllTime: ['records', 'stats', 'all-time'] as const,
   },
   reviews: {
     all: ['reviews'] as const,

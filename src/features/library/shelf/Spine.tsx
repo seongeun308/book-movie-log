@@ -19,6 +19,8 @@ type Props = {
 /** 책등 위아래 여백과 출판사 자리 */
 const PAD = 8;
 const LIFT = 14;
+/** 책갈피가 책등 위로 내려오는 길이 — 읽는 중이면 제목을 이만큼 아래에서 시작 (첫 글자를 가리지 않게) */
+const RIBBON_IN = 12;
 
 /**
  * 책등 한 권 (11 · W5) — 일반 View 로 그림: 색 면 + 위아래 띠 + 세로쓰기 제목(한 글자씩) + 아래 출판사.
@@ -36,7 +38,8 @@ export const Spine = memo(function Spine({ book, shelf, onPress, onLongPress, li
   // 출판사는 아래에 세 글자까지 — 제목 자리를 먼저
   const pubChars = publisher ? verticalChars(publisher, height < 160 ? 3 : 4) : [];
   const pubHeight = pubChars.length ? pubChars.length * pubLine + 4 : 0;
-  const titleChars = verticalChars(item.title, (height - PAD * 2 - pubHeight - 4) / titleLine);
+  const padTop = reading ? RIBBON_IN + 4 : PAD;
+  const titleChars = verticalChars(item.title, (height - padTop - PAD - pubHeight - 4) / titleLine);
 
   const status = statusLabel('book', item.status);
   const label = [item.title, item.creators[0], item.publisher, status].filter(Boolean).join(', ');
@@ -66,7 +69,8 @@ export const Spine = memo(function Spine({ book, shelf, onPress, onLongPress, li
           {
             backgroundColor: color,
             opacity: planned ? 0.5 : 1,
-            paddingVertical: PAD,
+            paddingTop: padTop,
+            paddingBottom: PAD,
           },
         ]}>
         {/* 위아래 장식 띠 — 실제 책등의 헤드밴드 느낌 */}
@@ -128,7 +132,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: -10,
     width: 6,
-    height: 22,
+    height: 10 + RIBBON_IN,
     borderBottomLeftRadius: 1,
     borderBottomRightRadius: 1,
   },

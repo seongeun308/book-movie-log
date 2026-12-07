@@ -1,4 +1,4 @@
-import { useCallback, useMemo, type ReactElement } from 'react';
+import { useCallback, useMemo, useState, type ReactElement } from 'react';
 import {
   FlatList,
   ScrollView,
@@ -6,7 +6,9 @@ import {
   Text,
   useWindowDimensions,
   View,
+  type LayoutChangeEvent,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { SHELF_SCALE_MOBILE } from '@/domain/shelf';
 import { stackPiles, stackSummary, type StackSort } from '@/domain/stack';
@@ -19,8 +21,12 @@ import { LAYER_GAP, openPile, PileCaption, PileView, RIBBON_OUT, type BookPile }
 /** 어긋남 최대 (px). 더미 사이 간격은 양옆 책갈피 여유(RIBBON_OUT × 2) */
 const MAX_OFFSET = 6;
 const FLOOR = 3;
-/** 위 머리(제목·탭·보기·정렬) + 아래 탭 막대 + 문구 자리 — 더미 높이를 화면에 맞출 때 뺌 */
+/** 재기 전 어림값 — 위 머리(제목·탭·보기·정렬) + 아래 탭 막대 + 문구 자리 */
 const CHROME = 400;
+/** 홈 인디케이터 위로 떠 있는 하단 탭 막대 높이(여백 포함) — safe area bottom 위에 더함 */
+const TAB_BAR = 56;
+/** 더미 아래 바닥 선 + 더미 이름(두 줄) 자리 */
+const CAPTION = 48;
 const MIN_AREA = 220;
 const MAX_AREA = 560;
 
@@ -40,7 +46,15 @@ export function BookStack({ items, sort, byYear, header }: Props) {
   const { scheme } = useTheme();
   const shelf = shelfPalettes[scheme];
   const { height } = useWindowDimensions();
-  const area = Math.min(MAX_AREA, Math.max(MIN_AREA, height - CHROME));
+  const insets = useSafeAreaInsets();
+  // 화면에 실제로 남는 높이 = 스크롤 영역(상태 막대 아래부터) − 머리 − 더미 이름 − 떠 있는 탭 막대.
+  // 재기 전에는 어림값으로 (아이폰 17 Pro 에서 400 으로는 더미 아래가 탭 막대에 가렸음)
+  const [viewH, setViewH] = useState(0);
+  const [headH, setHeadH] = useState(0);
+  const free = viewH && headH ? viewH - headH - CAPTION - insets.bottom - TAB_BAR : height - CHROME;
+  const area = Math.min(MAX_AREA, Math.max(MIN_AREA, Math.floor(free)));
+  const onViewLayout = (e: LayoutChangeEvent) => setViewH(e.nativeEvent.layout.height);
+  const onHeadLayout = (e: LayoutChangeEvent) => setHeadH(e.nativeEvent.layout.height);
 
   const piles = useMemo(
     () =>
@@ -71,8 +85,9 @@ export function BookStack({ items, sort, byYear, header }: Props) {
     <ScrollView
       style={{ backgroundColor: shelf.wall }}
       contentContainerStyle={styles.content}
-      contentInsetAdjustmentBehavior="automatic">
-      <View style={styles.head}>
+      contentInsetAdjustmentBehavior="automatic"
+      onLayout={onViewLayout}>
+      <View style={styles.head} onLayout={onHeadLayout}>
         {header}
         <Text style={[styles.summary, { color: shelf.muted }]}>{stackSummary(piles)}</Text>
       </View>

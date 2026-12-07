@@ -185,3 +185,69 @@ export const typography = {
 } as const;
 
 export type TypographyVariant = keyof typeof typography;
+
+/**
+ * 포스터 벽 (10 · W4) — 벽 · 조명 · 흰 액자 · 명패 · 스티커.
+ * 벽 꾸미기(21: 콘크리트·갤러리·벽돌·우드·시네마)는 다음 단계 — 테마를 여기에 더하고
+ * 화면은 `wallPalette(theme, scheme)` 로만 고르므로 화면 코드는 그대로 둠.
+ * 라이트 벽은 SCREENS W4 #D6D3CE.
+ * 글자 대비: 라이트 muted(#4A4743)/벽 6.2, 다크 muted(#A6A8AE)/벽 7.1, 명패 글자/명패 10 이상,
+ * 스티커 글자(#1A1A1A)/스티커(#F2C94C) 11.
+ */
+export type WallPalette = {
+  wall: string;
+  /** 벽 질감 — 벽 위에 덧그리는 CSS 그라데이션(backgroundImage). 없으면 민무늬 */
+  texture: string | null;
+  /** 위쪽 조명 — 줄마다 액자 위로 번지는 빛 (투명도 포함) */
+  light: string;
+  frame: string;
+  /** 액자 테두리 가는 선 */
+  frameEdge: string;
+  /** 액자 그림자 */
+  shadow: string;
+  plaque: string;
+  onPlaque: string;
+  sticker: string;
+  onSticker: string;
+  /** 벽 위 보조 글자 (편수 · 끝 문구) */
+  muted: string;
+};
+
+/** 지금은 기본 벽 하나 — 21 꾸미기에서 'concrete' | 'brick' | 'wood' | 'cinema' 를 더함 */
+export type WallTheme = 'gallery';
+
+export const DEFAULT_WALL_THEME: WallTheme = 'gallery';
+
+export const posterWallPalettes: Record<WallTheme, Record<ColorScheme, WallPalette>> = {
+  gallery: {
+    light: {
+      wall: '#D6D3CE',
+      texture: null,
+      light: 'rgba(255,248,232,0.75)',
+      frame: '#FFFFFF',
+      frameEdge: 'rgba(0,0,0,0.08)',
+      shadow: 'rgba(30,25,20,0.28)',
+      plaque: '#2E2A26',
+      onPlaque: '#EFE9DF',
+      sticker: '#F2C94C',
+      onSticker: '#1A1A1A',
+      muted: '#4A4743',
+    },
+    dark: {
+      wall: '#1E1D1B',
+      texture: null,
+      light: 'rgba(255,236,200,0.10)',
+      frame: '#ECE8E1',
+      frameEdge: 'rgba(255,255,255,0.06)',
+      shadow: 'rgba(0,0,0,0.6)',
+      plaque: '#E6DED0',
+      onPlaque: '#1E1D1B',
+      sticker: '#E8C25A',
+      onSticker: '#1A1A1A',
+      muted: '#A6A8AE',
+    },
+  },
+};
+
+export const wallPalette = (theme: WallTheme, scheme: ColorScheme): WallPalette =>
+  posterWallPalettes[theme][scheme];

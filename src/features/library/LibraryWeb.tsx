@@ -17,6 +17,7 @@ import { Text } from '@/components/Text';
 import { genreName } from '@/domain/genre';
 import { gridColumns } from '@/domain/layout';
 import { libraryGroups, libraryRows, type LibraryRow } from '@/domain/library';
+import { WALL_SORT_LABEL, WALL_SORTS, type WallSort } from '@/domain/posterWall';
 import { SHELF_SORT_LABEL, SHELF_SORTS, type ShelfSort } from '@/domain/shelf';
 import type { WorkType } from '@/domain/types';
 import {
@@ -44,6 +45,7 @@ import { spacing } from '@/theme/tokens';
 import { LibraryCell } from './LibraryCell';
 import { LibraryEmpty } from './LibraryEmpty';
 import { BookshelfWeb } from './shelf/BookshelfWeb';
+import { PosterWallWeb } from './wall/PosterWallWeb';
 
 const TYPES = [
   { value: 'movie', label: '영화' },
@@ -56,6 +58,13 @@ const BOOK_VIEWS = [
   { value: 'shelf', label: '책장' },
   { value: 'grid', label: '목록' },
 ] as const satisfies readonly { value: BookView; label: string }[];
+
+/** 영화 탭 보기 — W4 포스터 벽 / 목록형 대체 보기(포스터 그리드) */
+type MovieView = 'wall' | 'grid';
+const MOVIE_VIEWS = [
+  { value: 'wall', label: '포스터 벽' },
+  { value: 'grid', label: '목록' },
+] as const satisfies readonly { value: MovieView; label: string }[];
 
 const NO_ITEMS: readonly WorkListItem[] = [];
 /** 표지 최소 폭 — 1120px 본문에서 약 6~7열 (SCREENS W4 "약 6열") */
@@ -74,9 +83,9 @@ const changeStatus = (item: WorkListItem) =>
 
 /**
  * W4 · W5 서재 (웹) — 제목 · 개수 · 영화/책 탭 · 필터(16 모달)·정렬.
- * 책: W5 책장(기본, shelf/BookshelfWeb) ⇄ 목록형 대체 보기(단순 표지 그리드).
- * 영화와 책 목록: 단순 표지 그리드, 날짜순이면 연도 머리로 나눔. 회차 배지 · '예정' 반투명은 10 · 11 칸과 같음. 비면 24.
- * 포스터 벽(W4)·쌓아보기·꾸미기는 다음 단계.
+ * 영화: W4 포스터 벽(기본, wall/PosterWallWeb) ⇄ 목록. 책: W5 책장(기본, shelf/BookshelfWeb) ⇄ 목록.
+ * 목록: 단순 표지 그리드, 날짜순이면 연도 머리로 나눔. 회차 배지 · '예정' 반투명은 10 · 11 칸과 같음. 비면 24.
+ * 쌓아보기·꾸미기는 다음 단계.
  * MY 의 영화·책 수에서 `?type=book` 으로 바로 책 탭을 열 수 있음.
  */
 export function LibraryWeb() {
@@ -88,6 +97,9 @@ export function LibraryWeb() {
   const [sort, setSort] = useState<ListSort>('date');
   const [bookView, setBookView] = useState<BookView>('shelf');
   const [shelfSort, setShelfSort] = useState<ShelfSort>('date');
+  const [movieView, setMovieView] = useState<MovieView>('wall');
+  const [wallSort, setWallSort] = useState<WallSort>('date');
+  const [showPlanned, setShowPlanned] = useState(true);
   const [filterOpen, setFilterOpen] = useState(false);
   const [width, setWidth] = useState(0);
 
@@ -130,6 +142,7 @@ export function LibraryWeb() {
   const chips = filterChips(filter, genreName);
   const unit = type === 'movie' ? '편' : '권';
   const shelfMode = type === 'book' && bookView === 'shelf';
+  const wallMode = type === 'movie' && movieView === 'wall';
 
   const onLayout = (e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width);
 
@@ -151,6 +164,11 @@ export function LibraryWeb() {
         <View style={styles.types}>
           <Segmented options={TYPES} value={type} onChange={setType} />
         </View>
+        {type === 'movie' ? (
+          <View style={styles.views}>
+            <Segmented options={MOVIE_VIEWS} value={movieView} onChange={setMovieView} />
+          </View>
+        ) : null}
         {type === 'book' ? (
           <View style={styles.types}>
             <Segmented options={BOOK_VIEWS} value={bookView} onChange={setBookView} />
@@ -165,8 +183,23 @@ export function LibraryWeb() {
             onPress={() => setFilter(removeChip(filter, c.key))}
           />
         ))}
+        {wallMode ? (
+          <Chip
+            label="볼 예정도 걸기"
+            selected={showPlanned}
+            onPress={() => setShowPlanned((v) => !v)}
+          />
+        ) : null}
         <View style={styles.flex} />
-        {shelfMode ? (
+        {wallMode ? (
+          <MenuButton
+            title="정렬"
+            label={WALL_SORT_LABEL[wallSort]}
+            value={wallSort}
+            onChange={setWallSort}
+            options={WALL_SORTS.map((s) => ({ value: s, label: WALL_SORT_LABEL[s] }))}
+          />
+        ) : shelfMode ? (
           <MenuButton
             title="정렬"
             label={SHELF_SORT_LABEL[shelfSort]}
@@ -240,6 +273,37 @@ export function LibraryWeb() {
     </PageContainer>
   );
 
+  const filterModal = (
+    <FilterModal
+      visible={filterOpen}
+      value={filter}
+      people={people}
+      countFor={countFor}
+      onClose={() => setFilterOpen(false)}
+      onApply={(f) => {
+        setFilter(f);
+        setFilterOpen(false);
+      }}
+    />
+  );
+
+  if (wallMode && width > 0 && items.length) {
+    return (
+      <View style={[styles.root, { backgroundColor: colors.background }]}>
+        <PosterWallWeb
+          items={items}
+          sort={wallSort}
+          showPlanned={showPlanned}
+          width={width}
+          header={header}
+          resetKey={`${wallSort}:${showPlanned}:${JSON.stringify(filter)}`}
+          onChangeStatus={changeStatus}
+        />
+        {filterModal}
+      </View>
+    );
+  }
+
   if (shelfMode && width > 0 && items.length) {
     return (
       <View style={[styles.root, { backgroundColor: colors.background }]}>
@@ -250,17 +314,7 @@ export function LibraryWeb() {
           header={header}
           resetKey={`${shelfSort}:${JSON.stringify(filter)}`}
         />
-        <FilterModal
-          visible={filterOpen}
-          value={filter}
-          people={people}
-          countFor={countFor}
-          onClose={() => setFilterOpen(false)}
-          onApply={(f) => {
-            setFilter(f);
-            setFilterOpen(false);
-          }}
-        />
+        {filterModal}
       </View>
     );
   }
@@ -278,17 +332,7 @@ export function LibraryWeb() {
         initialNumToRender={8}
         windowSize={7}
       />
-      <FilterModal
-        visible={filterOpen}
-        value={filter}
-        people={people}
-        countFor={countFor}
-        onClose={() => setFilterOpen(false)}
-        onApply={(f) => {
-          setFilter(f);
-          setFilterOpen(false);
-        }}
-      />
+      {filterModal}
     </View>
   );
 }
@@ -300,6 +344,7 @@ const styles = StyleSheet.create({
   titleRow: { flexDirection: 'row', alignItems: 'baseline', gap: spacing.md },
   toolbar: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: spacing.sm },
   types: { width: 160 },
+  views: { width: 200 },
   flex: { flexGrow: 1 },
   measure: { width: '100%', height: 0 },
   loading: { marginTop: spacing.xxl },

@@ -4,6 +4,8 @@ on:
   pull_request:
   push:
     branches: [main]
+  # Actions 탭에서 수동으로 다시 돌리기 (GitHub 쪽 오류로 실행이 안 생겼을 때 등)
+  workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.ref }}

@@ -17,6 +17,7 @@ import { Text } from '@/components/Text';
 import { genreName } from '@/domain/genre';
 import { gridColumns } from '@/domain/layout';
 import { libraryGroups, libraryRows, type LibraryRow } from '@/domain/library';
+import { SHELF_SORT_LABEL, SHELF_SORTS, type ShelfSort } from '@/domain/shelf';
 import type { WorkType } from '@/domain/types';
 import {
   activeFilterCount,
@@ -42,11 +43,19 @@ import { spacing } from '@/theme/tokens';
 
 import { LibraryCell } from './LibraryCell';
 import { LibraryEmpty } from './LibraryEmpty';
+import { BookshelfWeb } from './shelf/BookshelfWeb';
 
 const TYPES = [
   { value: 'movie', label: '영화' },
   { value: 'book', label: '책' },
 ] as const satisfies readonly { value: WorkType; label: string }[];
+
+/** 책 탭 보기 — W5 책장 / 목록형 대체 보기(접근성, 표지 그리드). 쌓아보기(12)는 다음 단계 */
+type BookView = 'shelf' | 'grid';
+const BOOK_VIEWS = [
+  { value: 'shelf', label: '책장' },
+  { value: 'grid', label: '목록' },
+] as const satisfies readonly { value: BookView; label: string }[];
 
 const NO_ITEMS: readonly WorkListItem[] = [];
 /** 표지 최소 폭 — 1120px 본문에서 약 6~7열 (SCREENS W4 "약 6열") */
@@ -64,9 +73,10 @@ const changeStatus = (item: WorkListItem) =>
   });
 
 /**
- * W4 · W5 서재 (웹 MVP) — 제목 · 개수 · 영화/책 탭 · 필터(16 모달)·정렬 → 단순 표지 그리드.
- * 날짜순이면 연도 머리로 나눔. 회차 배지 · '예정' 반투명은 10 · 11 칸과 같음. 비면 24.
- * 포스터 벽 배경·액자·책등·책장·쌓아보기·꾸미기는 Phase 2.
+ * W4 · W5 서재 (웹) — 제목 · 개수 · 영화/책 탭 · 필터(16 모달)·정렬.
+ * 책: W5 책장(기본, shelf/BookshelfWeb) ⇄ 목록형 대체 보기(단순 표지 그리드).
+ * 영화와 책 목록: 단순 표지 그리드, 날짜순이면 연도 머리로 나눔. 회차 배지 · '예정' 반투명은 10 · 11 칸과 같음. 비면 24.
+ * 포스터 벽(W4)·쌓아보기·꾸미기는 다음 단계.
  * MY 의 영화·책 수에서 `?type=book` 으로 바로 책 탭을 열 수 있음.
  */
 export function LibraryWeb() {
@@ -76,6 +86,8 @@ export function LibraryWeb() {
   const [type, setTypeState] = useState<WorkType>(params.type === 'book' ? 'book' : 'movie');
   const [filter, setFilter] = useState<ListFilter>(EMPTY_FILTER);
   const [sort, setSort] = useState<ListSort>('date');
+  const [bookView, setBookView] = useState<BookView>('shelf');
+  const [shelfSort, setShelfSort] = useState<ShelfSort>('date');
   const [filterOpen, setFilterOpen] = useState(false);
   const [width, setWidth] = useState(0);
 
@@ -117,6 +129,7 @@ export function LibraryWeb() {
   );
   const chips = filterChips(filter, genreName);
   const unit = type === 'movie' ? '편' : '권';
+  const shelfMode = type === 'book' && bookView === 'shelf';
 
   const onLayout = (e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width);
 
@@ -138,6 +151,11 @@ export function LibraryWeb() {
         <View style={styles.types}>
           <Segmented options={TYPES} value={type} onChange={setType} />
         </View>
+        {type === 'book' ? (
+          <View style={styles.types}>
+            <Segmented options={BOOK_VIEWS} value={bookView} onChange={setBookView} />
+          </View>
+        ) : null}
         <FilterButton count={activeFilterCount(filter)} onPress={() => setFilterOpen(true)} />
         {chips.map((c) => (
           <Chip
@@ -148,13 +166,23 @@ export function LibraryWeb() {
           />
         ))}
         <View style={styles.flex} />
-        <MenuButton
-          title="정렬"
-          label={LIST_SORT_LABEL[sort]}
-          value={sort}
-          onChange={setSort}
-          options={LIST_SORTS.map((s) => ({ value: s, label: LIST_SORT_LABEL[s] }))}
-        />
+        {shelfMode ? (
+          <MenuButton
+            title="정렬"
+            label={SHELF_SORT_LABEL[shelfSort]}
+            value={shelfSort}
+            onChange={setShelfSort}
+            options={SHELF_SORTS.map((s) => ({ value: s, label: SHELF_SORT_LABEL[s] }))}
+          />
+        ) : (
+          <MenuButton
+            title="정렬"
+            label={LIST_SORT_LABEL[sort]}
+            value={sort}
+            onChange={setSort}
+            options={LIST_SORTS.map((s) => ({ value: s, label: LIST_SORT_LABEL[s] }))}
+          />
+        )}
       </View>
       {/* 열 수를 정할 본문 폭 */}
       <View onLayout={onLayout} style={styles.measure} />
@@ -212,6 +240,31 @@ export function LibraryWeb() {
     </PageContainer>
   );
 
+  if (shelfMode && width > 0 && items.length) {
+    return (
+      <View style={[styles.root, { backgroundColor: colors.background }]}>
+        <BookshelfWeb
+          items={items}
+          sort={shelfSort}
+          width={width}
+          header={header}
+          resetKey={`${shelfSort}:${JSON.stringify(filter)}`}
+        />
+        <FilterModal
+          visible={filterOpen}
+          value={filter}
+          people={people}
+          countFor={countFor}
+          onClose={() => setFilterOpen(false)}
+          onApply={(f) => {
+            setFilter(f);
+            setFilterOpen(false);
+          }}
+        />
+      </View>
+    );
+  }
+
   return (
     <View style={[styles.root, { backgroundColor: colors.background }]}>
       <FlatList
@@ -246,7 +299,7 @@ const styles = StyleSheet.create({
   header: { gap: spacing.lg, paddingBottom: spacing.lg },
   titleRow: { flexDirection: 'row', alignItems: 'baseline', gap: spacing.md },
   toolbar: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: spacing.sm },
-  types: { width: 180 },
+  types: { width: 160 },
   flex: { flexGrow: 1 },
   measure: { width: '100%', height: 0 },
   loading: { marginTop: spacing.xxl },

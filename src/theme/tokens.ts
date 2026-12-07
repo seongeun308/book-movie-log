@@ -97,6 +97,53 @@ export const genrePalettes: Record<ColorScheme, Record<GenreId, string>> = {
   dark: genreColorsDark,
 };
 
+/**
+ * 책장 (11 · W5) — 벽 · 선반 · 명패 · 북엔드. 책등 색은 책마다(domain/shelf).
+ * 라이트 벽은 SCREENS W5 #EFEAE2. 다크는 같은 결의 어두운 벽 + 어두운 원목.
+ * 글자 대비: 라이트 textSecondary(#5F5F5F)/벽 5.3, 다크 textSecondary(#A6A8AE)/벽 7.2, 명패 글자/명패 10 이상.
+ */
+export type ShelfPalette = {
+  wall: string;
+  /** 선반 윗면 */
+  boardTop: string;
+  /** 선반 앞면 */
+  boardFront: string;
+  /** 책 아래 그림자 · 선반 밑 그림자 */
+  shadow: string;
+  plaque: string;
+  onPlaque: string;
+  bookend: string;
+  /** 읽는 중 책갈피 */
+  ribbon: string;
+  /** 벽 위 보조 글자 (권수 · 끝 문구) */
+  muted: string;
+};
+
+export const shelfPalettes: Record<ColorScheme, ShelfPalette> = {
+  light: {
+    wall: '#EFEAE2',
+    boardTop: '#C9A378',
+    boardFront: '#A47B52',
+    shadow: 'rgba(60,40,20,0.18)',
+    plaque: '#3B332C',
+    onPlaque: '#F1E7D6',
+    bookend: '#5E6168',
+    ribbon: '#C0392B',
+    muted: '#5F5F5F',
+  },
+  dark: {
+    wall: '#24211E',
+    boardTop: '#7A5C40',
+    boardFront: '#5C4430',
+    shadow: 'rgba(0,0,0,0.45)',
+    plaque: '#EDE3D2',
+    onPlaque: '#24211E',
+    bookend: '#A6A8AE',
+    ribbon: '#E5675A',
+    muted: '#A6A8AE',
+  },
+};
+
 export const spacing = {
   xxs: 2,
   xs: 4,

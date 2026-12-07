@@ -1,0 +1,239 @@
+import { router } from 'expo-router';
+import { useCallback, useEffect, useState, type ReactElement } from 'react';
+import { FlatList, Pressable, StyleSheet, Text as RNText, View } from 'react-native';
+
+import { Button } from '@/components/Button';
+import { Cover } from '@/components/Cover';
+import { PageContainer } from '@/components/PageContainer';
+import { RatingStars } from '@/components/RatingStars';
+import { SymbolView } from '@/components/Symbol';
+import { Text } from '@/components/Text';
+import { SHELF_SCALE_WEB, shelfCountLabel, type ShelfRow, type ShelfSort } from '@/domain/shelf';
+import { roundBadge } from '@/domain/stats';
+import { statusLabel } from '@/domain/status';
+import type { WorkListItem } from '@/domain/workList';
+import { useTheme } from '@/theme/ThemeProvider';
+import { fonts, radius, shelfPalettes, spacing } from '@/theme/tokens';
+
+import { openSpineSheet } from './Bookshelf';
+import { ShelfRowView, type Book, type ShelfDims } from './ShelfRowView';
+import { useShelf } from './useShelf';
+
+/** W5 — 큰 판형(270mm) + 위로 빠지는 여유 */
+const WEB_DIMS: ShelfDims = {
+  rowHeight: Math.round(270 * SHELF_SCALE_WEB.heightPxPerMm) + 24,
+  gap: 2,
+  bookendWidth: 22,
+  inset: 16,
+};
+/** 선반 판(윗면 5 + 앞면 12 + 그림자 5) — 요약 카드를 판 위에 맞춤 */
+const BOARD = 22;
+const CARD_WIDTH = 300;
+const CARD_GAP = 14;
+const FADE = 96;
+
+type Props = {
+  items: readonly WorkListItem[];
+  sort: ShelfSort;
+  /** 본문 폭 (PageContainer 안쪽) */
+  width: number;
+  header: ReactElement;
+  /** 정렬·필터가 바뀌면 처음 칸부터 */
+  resetKey: string;
+};
+
+/**
+ * W5 책 서재 · 책장 — 화면 폭 전체 벽(#EFEAE2) 위에 연도 명패 + 나무 선반 여러 단.
+ * 책등을 누르면 살짝 위로 빠지면서 옆에 요약 카드(표지 · 제목 · 저자 · 평점 · 읽은 횟수 · 상세 보기).
+ * 칸 단위 세로 무한 스크롤, 더 있으면 아래 가장자리 흐림, 끝에 "86권 중 N권".
+ */
+export function BookshelfWeb({ items, sort, width, header, resetKey }: Props) {
+  const { scheme } = useTheme();
+  const shelf = shelfPalettes[scheme];
+  const { rows, books, total, done, more, reset } = useShelf(
+    items,
+    sort,
+    width,
+    SHELF_SCALE_WEB,
+    WEB_DIMS,
+  );
+  const [selected, setSelected] = useState<string | null>(null);
+
+  // 정렬·필터를 바꾸면 처음 칸부터, 고른 책도 내려놓음
+  const [seenKey, setSeenKey] = useState(resetKey);
+  if (seenKey !== resetKey) {
+    setSeenKey(resetKey);
+    setSelected(null);
+    reset();
+  }
+
+  // Esc 로 요약 카드 닫기
+  useEffect(() => {
+    if (!selected || typeof window === 'undefined') return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setSelected(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [selected]);
+
+  const toggle = useCallback(
+    (b: Book) => setSelected((cur) => (cur === b.item.workId ? null : b.item.workId)),
+    [],
+  );
+
+  const renderItem = ({ item: row }: { item: ShelfRow<Book> }) => {
+    const pick = row.kind === 'shelf' ? row.books.find((b) => b.item.workId === selected) : null;
+    return (
+      <View style={[styles.band, { backgroundColor: shelf.wall }, pick && styles.raised]}>
+        <PageContainer>
+          <ShelfRowView
+            row={row}
+            shelf={shelf}
+            dims={WEB_DIMS}
+            onPress={toggle}
+            selectedId={selected}
+            overlay={
+              pick && row.kind === 'shelf' ? (
+                <SummaryCard
+                  book={pick}
+                  left={cardLeft(row.books, pick, width)}
+                  onClose={() => setSelected(null)}
+                />
+              ) : null
+            }
+          />
+        </PageContainer>
+      </View>
+    );
+  };
+
+  return (
+    <View style={styles.root}>
+      <FlatList
+        key={resetKey}
+        data={rows}
+        keyExtractor={(r) => r.key}
+        renderItem={renderItem}
+        extraData={selected}
+        ListHeaderComponent={header}
+        ListFooterComponent={
+          total > 0 ? (
+            <View style={[styles.band, styles.footer, { backgroundColor: shelf.wall }]}>
+              <RNText style={[styles.count, { color: shelf.muted }]}>
+                {shelfCountLabel(books, total)}
+              </RNText>
+            </View>
+          ) : undefined
+        }
+        onEndReached={more}
+        onEndReachedThreshold={0.8}
+        initialNumToRender={8}
+        windowSize={9}
+        contentContainerStyle={styles.content}
+      />
+      {!done ? (
+        <View
+          pointerEvents="none"
+          style={[
+            styles.fade,
+            {
+              backgroundImage: `linear-gradient(to bottom, ${shelf.wall}00 0%, ${shelf.wall} 100%)`,
+            },
+          ]}
+        />
+      ) : null}
+    </View>
+  );
+}
+
+/** 요약 카드 왼쪽 위치 — 고른 책 오른쪽, 자리가 없으면 왼쪽 */
+function cardLeft(books: readonly Book[], pick: Book, width: number): number {
+  let x = WEB_DIMS.inset;
+  for (const b of books) {
+    if (b === pick) break;
+    x += b.width + WEB_DIMS.gap;
+  }
+  const right = x + pick.width + CARD_GAP;
+  if (right + CARD_WIDTH <= width) return right;
+  return Math.max(0, x - CARD_GAP - CARD_WIDTH);
+}
+
+function SummaryCard({ book, left, onClose }: { book: Book; left: number; onClose: () => void }) {
+  const { colors } = useTheme();
+  const it = book.item;
+  const badge = roundBadge(it.roundCount);
+  return (
+    <View
+      accessibilityRole="summary"
+      style={[
+        styles.card,
+        { left, bottom: BOARD + 6, backgroundColor: colors.card, borderColor: colors.border },
+      ]}>
+      <View style={styles.cardTop}>
+        <Cover
+          uri={it.coverUrl}
+          cacheKey={it.coverCacheKey}
+          title={it.title}
+          type="book"
+          width={72}
+          fallbackColor={book.color}
+        />
+        <View style={styles.cardMeta}>
+          <Text variant="bodyMedium" numberOfLines={2}>
+            {it.title}
+          </Text>
+          {it.creators.length ? (
+            <Text variant="caption" color="textSecondary" numberOfLines={1}>
+              {it.creators.join(', ')}
+            </Text>
+          ) : null}
+          {it.rating !== null ? <RatingStars value={it.rating} size={14} /> : null}
+          <Text variant="caption" color="textSecondary">
+            {statusLabel('book', it.status)}
+            {badge ? ` · ${badge}` : ''}
+          </Text>
+        </View>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="요약 닫기"
+          onPress={onClose}
+          hitSlop={8}
+          style={styles.close}>
+          <SymbolView name="xmark" tintColor={colors.textSecondary} size={16} />
+        </Pressable>
+      </View>
+      <View style={styles.cardButtons}>
+        <Button
+          label="상세 보기"
+          onPress={() => router.push({ pathname: '/work/[id]', params: { id: it.workId } })}
+        />
+        <Button label="책등 색" variant="secondary" onPress={() => openSpineSheet(it.workId)} />
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1 },
+  content: { paddingTop: spacing.xxl },
+  band: { width: '100%' },
+  // 요약 카드가 위 선반에 걸치면 그 줄을 위로 (뒤 줄이 카드를 덮지 않게)
+  raised: { zIndex: 2 },
+  footer: { paddingTop: spacing.lg, paddingBottom: 80 },
+  count: { fontFamily: fonts.sans, fontSize: 14, lineHeight: 20, textAlign: 'center' },
+  fade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: FADE },
+  card: {
+    position: 'absolute',
+    width: CARD_WIDTH,
+    padding: spacing.lg,
+    gap: spacing.md,
+    borderRadius: radius.card,
+    borderWidth: StyleSheet.hairlineWidth,
+    boxShadow: '0 8px 24px rgba(0,0,0,0.18)',
+  },
+  cardTop: { flexDirection: 'row', gap: spacing.md },
+  cardMeta: { flex: 1, gap: spacing.xs },
+  close: { width: 24, height: 24, alignItems: 'center', justifyContent: 'center' },
+  cardButtons: { flexDirection: 'row', gap: spacing.sm },
+});

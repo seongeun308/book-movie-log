@@ -25,6 +25,8 @@ export type CoverOverride = {
   /** 서명 URL (비공개 버킷) */
   photoUrl: string | null;
   tmdbPosterPath: string | null;
+  /** 책장 책등 색 (11 길게 누르기) — 표지와 같은 행에 둠 */
+  spineColor?: string | null;
 };
 
 /** 오버라이드를 걸 대상 — 책은 판본이 있으면 판본, 없으면 작품 */

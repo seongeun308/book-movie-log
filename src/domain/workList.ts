@@ -8,6 +8,7 @@ import type { CommonGenre } from './genreMap';
 import { RATING_MAX, RATING_MIN } from './rating';
 import { matchesQuery } from './review';
 import type { SearchScope } from './search';
+import type { SpineInfo } from './shelf';
 import { DATE_FIELD } from './status';
 import type { IsoDate, RecordDates, RecordStatus, WorkType } from './types';
 
@@ -31,6 +32,10 @@ export type WorkListItem = {
   coverUrl: string | null;
   coverCacheKey?: string;
   palette: string[] | null;
+  /** 책: 최신 회차 판본 (책등 색 오버라이드 대상) */
+  editionId?: string | null;
+  /** 책: 책등 재료 (11 책장 · W5) — 영화는 없음 */
+  spine?: SpineInfo | null;
 
   latestRecordId: string;
   latestRound: number;

@@ -5,9 +5,12 @@ import { Cover } from '@/components/Cover';
 import { StatusBadge } from '@/components/StatusBadge';
 import { Text } from '@/components/Text';
 import { formatMonthDay } from '@/domain/detail';
+import { readingProgress } from '@/domain/progress';
 import { dayCountLabel } from '@/domain/stats';
 import type { IsoDate } from '@/domain/types';
 import type { WorkListItem } from '@/domain/workList';
+import { ProgressBar } from '@/features/progress/ProgressBar';
+import { openProgress } from '@/features/progress/openProgress';
 import type { WebPressState } from '@/lib/responsive';
 import { useTheme } from '@/theme/ThemeProvider';
 import { radius, spacing } from '@/theme/tokens';
@@ -16,10 +19,13 @@ const GUTTER = spacing.lg;
 const GAP = spacing.md;
 /** 다음 카드가 살짝 보이게 남기는 폭 */
 const PEEK = 36;
+const COVER = 64;
+/** 카드 아래 진행률 줄 높이 */
+const PROGRESS_ROW = 30;
 
 /**
  * 02 '지금 읽는 중 · 보는 중' — 같은 크기 카드 가로 슬라이드, 카드 단위로 멈춤.
- * 진행률 막대·현재 페이지 입력은 Phase 2(진행률, IMPLEMENTATION §5 #5) — 지금은 시작일·N일째.
+ * 책은 진행률 막대(현재 페이지 / 판본 쪽수) — 누르면 현재 페이지 입력 (SCREENS 02).
  */
 export function InProgressCards({ items, today }: { items: WorkListItem[]; today: IsoDate }) {
   const { width } = useWindowDimensions();
@@ -60,50 +66,73 @@ export function InProgressCard({
   const { colors } = useTheme();
   const days = dayCountLabel(item.statusDate, today);
   const since = item.statusDate ? `${formatMonthDay(item.statusDate)} 시작` : '시작일 없음';
+  const isBook = item.type === 'book';
+  const progress = isBook ? readingProgress(item.currentPage, item.pageCount) : null;
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityHint="작품 상세로 가요"
-      onPress={() => router.push(`/work/${item.workId}`)}
-      style={({ pressed, hovered }: WebPressState) => [
-        styles.card,
-        {
-          width,
-          ...(hovered ? { borderColor: colors.borderStrong } : null),
-          backgroundColor: colors.card,
-          borderColor: colors.border,
-          opacity: pressed ? 0.85 : 1,
-        },
-      ]}>
-      <Cover
-        uri={item.coverUrl}
-        cacheKey={item.coverCacheKey}
-        title={item.title}
-        type={item.type}
-        width={64}
-        fallbackColor={item.palette?.[0]}
-      />
-      <View style={styles.body}>
-        <StatusBadge type={item.type} status={item.status} round={item.latestRound} />
-        <Text variant="bodyMedium" numberOfLines={2}>
-          {item.title}
-        </Text>
-        {item.creators.length ? (
-          <Text variant="caption" color="textSecondary" numberOfLines={1}>
-            {item.creators.join(', ')}
+    // 진행률 버튼을 카드 버튼 안에 넣지 않음 (웹: button 안 button 금지) — 카드 아래쪽에 겹쳐 둠
+    <View style={[styles.wrap, { width }]}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityHint="작품 상세로 가요"
+        onPress={() => router.push(`/work/${item.workId}`)}
+        style={({ pressed, hovered }: WebPressState) => [
+          styles.card,
+          isBook && styles.cardWithProgress,
+          {
+            ...(hovered ? { borderColor: colors.borderStrong } : null),
+            backgroundColor: colors.card,
+            borderColor: colors.border,
+            opacity: pressed ? 0.85 : 1,
+          },
+        ]}>
+        <Cover
+          uri={item.coverUrl}
+          cacheKey={item.coverCacheKey}
+          title={item.title}
+          type={item.type}
+          width={COVER}
+          fallbackColor={item.palette?.[0]}
+        />
+        <View style={styles.body}>
+          <StatusBadge type={item.type} status={item.status} round={item.latestRound} />
+          <Text variant="bodyMedium" numberOfLines={2}>
+            {item.title}
           </Text>
-        ) : null}
-        <Text variant="small" color="textSecondary">
-          {days ? `${since} · ${days}` : since}
-        </Text>
-      </View>
-    </Pressable>
+          {item.creators.length ? (
+            <Text variant="caption" color="textSecondary" numberOfLines={1}>
+              {item.creators.join(', ')}
+            </Text>
+          ) : null}
+          <Text variant="small" color="textSecondary">
+            {days ? `${since} · ${days}` : since}
+          </Text>
+        </View>
+      </Pressable>
+      {isBook ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={progress ? undefined : '현재 페이지 적기'}
+          accessibilityHint="지금 읽고 있는 쪽을 적어요"
+          hitSlop={6}
+          onPress={() => openProgress(item.workId, item.latestRecordId)}
+          style={({ pressed }: WebPressState) => [styles.progress, pressed && styles.pressed]}>
+          {progress ? (
+            <ProgressBar progress={progress} />
+          ) : (
+            <Text variant="small" color="book" style={styles.addPage}>
+              + 현재 페이지
+            </Text>
+          )}
+        </Pressable>
+      ) : null}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   bleed: { marginHorizontal: -GUTTER },
   content: { paddingHorizontal: GUTTER },
+  wrap: { position: 'relative' },
   card: {
     flexDirection: 'row',
     gap: spacing.md,
@@ -112,4 +141,15 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
   },
   body: { flex: 1, gap: spacing.xs },
+  cardWithProgress: { paddingBottom: spacing.md + PROGRESS_ROW },
+  progress: {
+    position: 'absolute',
+    left: spacing.md + COVER + spacing.md,
+    right: spacing.md,
+    bottom: spacing.md,
+    minHeight: PROGRESS_ROW - spacing.xs,
+    justifyContent: 'center',
+  },
+  pressed: { opacity: 0.6 },
+  addPage: { textDecorationLine: 'underline' },
 });

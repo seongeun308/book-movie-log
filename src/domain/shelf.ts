@@ -373,8 +373,10 @@ export function compareDesc(a: string | number | null, b: string | number | null
 }
 
 /** 제목 가나다순 → 같으면 id (정렬 끝 기준) */
-export const byTitle = (a: Pick<Sortable, 'title' | 'workId'>, b: Pick<Sortable, 'title' | 'workId'>) =>
-  collator.compare(a.title, b.title) || (a.workId < b.workId ? -1 : a.workId > b.workId ? 1 : 0);
+export const byTitle = (
+  a: Pick<Sortable, 'title' | 'workId'>,
+  b: Pick<Sortable, 'title' | 'workId'>,
+) => collator.compare(a.title, b.title) || (a.workId < b.workId ? -1 : a.workId > b.workId ? 1 : 0);
 
 /**
  * 책장 정렬 — 같으면 제목순, 값이 없는 책은 맨 뒤.

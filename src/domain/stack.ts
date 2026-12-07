@@ -16,7 +16,13 @@ import type { WorkListItem } from './workList';
 
 export type StackSort = 'date' | 'title' | 'author' | 'published' | 'publisher';
 
-export const STACK_SORTS: readonly StackSort[] = ['date', 'title', 'author', 'published', 'publisher'];
+export const STACK_SORTS: readonly StackSort[] = [
+  'date',
+  'title',
+  'author',
+  'published',
+  'publisher',
+];
 
 export const STACK_SORT_LABEL: Record<StackSort, string> = {
   date: '읽은 날순',

@@ -4,8 +4,17 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-export const EDGE_DOMAIN_FILES = ['edition.ts', 'genreMap.ts', 'palette.ts', 'bookSize.ts', 'search.ts'];
-export const HEADER = '// 자동 생성 — 원본은 src/domain. `npm run sync:edge` 로 갱신 (직접 고치지 말 것)\n';
+export const EDGE_DOMAIN_FILES = [
+  'edition.ts',
+  'genreMap.ts',
+  'palette.ts',
+  'bookSize.ts',
+  'search.ts',
+  'ocr.ts',
+  'ocrQuota.ts',
+];
+export const HEADER =
+  '// 자동 생성 — 원본은 src/domain. `npm run sync:edge` 로 갱신 (직접 고치지 말 것)\n';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 export const srcDir = join(root, 'src/domain');

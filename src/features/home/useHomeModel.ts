@@ -1,6 +1,12 @@
 import { useMemo, useState } from 'react';
 
-import { calendarEntries, countByType, dayKinds, periodOf, type CalendarItem } from '@/domain/calendar';
+import {
+  calendarEntries,
+  countByType,
+  dayKinds,
+  periodOf,
+  type CalendarItem,
+} from '@/domain/calendar';
 import { dailyIndex, nextRandomIndex } from '@/domain/stats';
 import type { IsoDate } from '@/domain/types';
 import { useCalendarItems } from '@/queries/calendar';

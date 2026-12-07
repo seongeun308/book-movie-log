@@ -156,3 +156,15 @@ export function pickIsbn13(field: string | null | undefined): string | null {
   }
   return null;
 }
+
+/**
+ * 검색어가 ISBN 이면 ISBN13 (바코드 스캔 · 직접 입력 "978-89-…"). 아니면 null.
+ * 검색(search)이 카카오를 ISBN 대상으로 찾을 때 씀
+ */
+export function isbnQuery(query: string): string | null {
+  const s = query.trim();
+  if (!/^[\d\-\sXx]+$/.test(s)) return null;
+  const digits = s.replace(/[\s-]/g, '');
+  if (digits.length !== 10 && digits.length !== 13) return null;
+  return toIsbn13(digits);
+}

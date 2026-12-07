@@ -2,9 +2,11 @@ import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { Text } from '@/components/Text';
+import { isWeb } from '@/lib/responsive';
 import { ApiError } from '@/queries/works';
 import { spacing } from '@/theme/tokens';
 
+import { goBarcode } from './goBarcode';
 import { goManual } from './useAddFromSearch';
 
 /** 25 검색 결과 없음 */
@@ -16,7 +18,10 @@ export function EmptyState() {
         원제나 감독·작가 이름으로 다시 찾아보세요.{'\n'}독립출판물·영화제 상영작은 직접 등록할 수
         있어요.
       </Text>
-      <Button label="직접 등록하기" variant="secondary" onPress={goManual} />
+      <View style={styles.actions}>
+        {isWeb ? null : <Button label="바코드로 찾기" variant="secondary" onPress={goBarcode} />}
+        <Button label="직접 등록하기" variant="secondary" onPress={goManual} />
+      </View>
     </View>
   );
 }

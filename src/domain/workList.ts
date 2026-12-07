@@ -39,6 +39,10 @@ export type WorkListItem = {
 
   latestRecordId: string;
   latestRound: number;
+  /** 책: 최신 회차의 현재 페이지 (진행률, domain/progress) */
+  currentPage?: number | null;
+  /** 책: 최신 회차 판본 쪽수 */
+  pageCount?: number | null;
   status: RecordStatus;
   /** 대표 평점 = 최신 회차 평점 (결정 #8) */
   rating: number | null;

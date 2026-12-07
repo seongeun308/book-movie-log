@@ -33,11 +33,13 @@ import type { WebPressState } from '@/lib/responsive';
 import { showSaveError } from '@/lib/saveError';
 import { useSetRating, type RoundRecord, type WorkDetail, type WorkInfo } from '@/queries/records';
 import { useWorkQuotes, useWorkReviews } from '@/queries/reviews';
+import { RoundProgress } from '@/features/progress/RoundProgress';
 import { useTheme } from '@/theme/ThemeProvider';
 import { radius, spacing } from '@/theme/tokens';
 
 import { RoundMeta } from './RoundMeta';
 import { useDetailModel } from './useDetailModel';
+import { openNewQuote } from '@/features/quote/openNewQuote';
 
 /** 리뷰 한 줄 길이 제한 (46자 안팎, SCREENS W3) */
 const REVIEW_MAX_WIDTH = 720;
@@ -78,11 +80,7 @@ export function WorkDetailWeb({
       pathname: '/review/[recordId]',
       params: { recordId: selected.id, workId: work.id },
     });
-  const addQuote = () =>
-    router.push({
-      pathname: '/quote/new',
-      params: { workId: work.id, ...(selected ? { recordId: selected.id } : {}) },
-    });
+  const addQuote = () => openNewQuote(work.id, work.type, selected?.id);
   const openMenu = () =>
     showActions(
       work.title,
@@ -416,6 +414,7 @@ function MyRecords({
           </Text>
         ) : null}
         <RoundMeta type={type} medium={selected.medium} tags={selected.tags} onEdit={onEdit} />
+        <RoundProgress workId={work.id} type={type} record={selected} />
         <View style={[styles.divider, { backgroundColor: colors.border }]} />
         <View style={styles.row}>
           <Text variant="bodyMedium">이 회차 평점</Text>

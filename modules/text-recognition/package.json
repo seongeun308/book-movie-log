@@ -1,0 +1,6 @@
+{
+  "name": "text-recognition",
+  "version": "1.0.0",
+  "private": true,
+  "description": "기기 안 글자 인식 (iOS Vision · Android ML Kit 자리) — 13 문장 발췌"
+}

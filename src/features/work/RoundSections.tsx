@@ -12,6 +12,7 @@ import type { RoundRecord, WorkInfo } from '@/queries/records';
 import { useWorkQuotes, useWorkReviews } from '@/queries/reviews';
 import { useTheme } from '@/theme/ThemeProvider';
 import { radius, spacing } from '@/theme/tokens';
+import { openNewQuote } from '@/features/quote/openNewQuote';
 
 type Props = { work: WorkInfo; selected: RoundRecord };
 
@@ -72,8 +73,7 @@ export function RoundQuotes({ work, selected }: Props) {
   const all = quotes.data ?? [];
   const list = quotesForRound(all, selected.id);
   const noun = work.type === 'movie' ? '대사' : '문장';
-  const add = () =>
-    router.push({ pathname: '/quote/new', params: { workId: work.id, recordId: selected.id } });
+  const add = () => openNewQuote(work.id, work.type, selected.id);
 
   return (
     <SectionCard

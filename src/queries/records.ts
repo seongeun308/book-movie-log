@@ -4,6 +4,7 @@ import { DATE_FIELD, type RecordPatch } from '@/domain/status';
 import {
   changeRecordStatus,
   deleteRecord,
+  setCurrentPage,
   setRecordMeta,
   setRecordRating,
   updateRecord,
@@ -105,6 +106,18 @@ export function useSetRecordMeta(workId: string) {
     mutationFn: ({ recordId, meta }: { recordId: string; meta: RecordMeta }) =>
       setRecordMeta(recordId, meta),
     onMutate: ({ recordId, meta }) => patchRound(workId, recordId, (r) => ({ ...r, ...meta })),
+    onError: (_e, _input, prev) => rollback(workId, prev),
+    onSettled: () => invalidateRecordViews(workId),
+  });
+}
+
+/** 책 진행률 — 현재 페이지 (낙관적 갱신). 홈 '지금 읽는 중' 카드도 새로 받음 */
+export function useSetCurrentPage(workId: string) {
+  return useMutation({
+    mutationFn: ({ recordId, page }: { recordId: string; page: number | null }) =>
+      setCurrentPage(recordId, page),
+    onMutate: ({ recordId, page }) =>
+      patchRound(workId, recordId, (r) => ({ ...r, currentPage: page })),
     onError: (_e, _input, prev) => rollback(workId, prev),
     onSettled: () => invalidateRecordViews(workId),
   });

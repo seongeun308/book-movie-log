@@ -28,6 +28,8 @@ export async function fetchAllPages<T>(
 }
 
 type RoundRow = {
+  id: string;
+  current_page: number | null;
   work_id: string;
   status: WorkListItem['status'];
   planned_date: string | null;
@@ -53,7 +55,9 @@ export async function fetchWorkList(): Promise<WorkListItem[]> {
       (from, to) =>
         supabase
           .from('records')
-          .select('work_id, status, planned_date, started_date, finished_date, updated_at, tags')
+          .select(
+            'id, work_id, status, planned_date, started_date, finished_date, updated_at, tags, current_page',
+          )
           .is('deleted_at', null)
           .order('id')
           .range(from, to),
@@ -83,6 +87,9 @@ export async function fetchWorkList(): Promise<WorkListItem[]> {
     if (r.updated_at > cur.lastActivityAt) cur.lastActivityAt = r.updated_at;
     roundsByWork.set(r.work_id, cur);
   }
+
+  // 최신 회차의 현재 페이지 (진행률) — v_work_summary 의 latest_record_id 로 찾음
+  const currentPageById = new Map(rounds.map((r) => [r.id, r.current_page]));
 
   const byEdition = new Map<string, CoverOverride>();
   const byWork = new Map<string, CoverOverride>();
@@ -128,6 +135,8 @@ export async function fetchWorkList(): Promise<WorkListItem[]> {
         : null,
       latestRecordId: s.latest_record_id,
       latestRound: s.latest_round,
+      currentPage: isBook ? (currentPageById.get(s.latest_record_id) ?? null) : null,
+      pageCount: isBook ? (e?.page_count ?? null) : null,
       status,
       rating: s.rating === null ? null : Number(s.rating),
       statusDate: roundStatusDate({

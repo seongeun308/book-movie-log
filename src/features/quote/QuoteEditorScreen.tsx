@@ -28,7 +28,7 @@ import { useQuoteEditor } from './useQuoteEditor';
 export type QuoteEditorParams = { workId: string; recordId?: string; quoteId?: string };
 
 /**
- * 13 문장 카드 — MVP 는 직접 입력만 (OCR 은 P1).
+ * 13 문장 카드 직접 입력 · 고치기 (사진에서 고르기는 quote/scan — QuoteScanScreen).
  * 책: 페이지 / 영화: 장면 시간 · 인물. 메모, 카드 스타일 5가지. 위에 실시간 미리보기.
  */
 export function QuoteEditorScreen() {

@@ -1,0 +1,135 @@
+import { memo } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+
+import { verticalChars, type ShelfBook } from '@/domain/shelf';
+import { statusLabel } from '@/domain/status';
+import type { WorkListItem } from '@/domain/workList';
+import { isWeb, type WebPressState } from '@/lib/responsive';
+import { fonts, type ShelfPalette } from '@/theme/tokens';
+
+type Props = {
+  book: ShelfBook<WorkListItem>;
+  shelf: ShelfPalette;
+  onPress: (book: ShelfBook<WorkListItem>) => void;
+  onLongPress?: (book: ShelfBook<WorkListItem>) => void;
+  /** W5 — 고른 책은 살짝 위로 빠져 있음 */
+  lifted?: boolean;
+};
+
+/** 책등 위아래 여백과 출판사 자리 */
+const PAD = 8;
+const LIFT = 14;
+
+/**
+ * 책등 한 권 (11 · W5) — 일반 View 로 그림: 색 면 + 위아래 띠 + 세로쓰기 제목(한 글자씩) + 아래 출판사.
+ * 지금 읽는 중이면 위에 빨간 책갈피, 읽을 예정이면 반투명.
+ */
+export const Spine = memo(function Spine({ book, shelf, onPress, onLongPress, lifted }: Props) {
+  const { item, width, height, color, textColor, reading, planned } = book;
+
+  // 글자 크기 — 두께에 맞춰 (얇은 책은 작게), 제목은 남는 높이만큼만
+  const titleSize = Math.max(9, Math.min(15, Math.floor(width * 0.5)));
+  const titleLine = Math.round(titleSize * 1.08);
+  const pubSize = Math.max(7, Math.min(9, titleSize - 3));
+  const pubLine = Math.round(pubSize * 1.1);
+  const publisher = item.publisher && width >= 18 ? item.publisher : null;
+  // 출판사는 아래에 세 글자까지 — 제목 자리를 먼저
+  const pubChars = publisher ? verticalChars(publisher, height < 160 ? 3 : 4) : [];
+  const pubHeight = pubChars.length ? pubChars.length * pubLine + 4 : 0;
+  const titleChars = verticalChars(item.title, (height - PAD * 2 - pubHeight - 4) / titleLine);
+
+  const status = statusLabel('book', item.status);
+  const label = [item.title, item.creators[0], item.publisher, status].filter(Boolean).join(', ');
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityHint={
+        isWeb ? '요약을 보여 줘요' : '작품 상세로 가요. 길게 누르면 책등 색을 바꿀 수 있어요'
+      }
+      accessibilityState={isWeb ? { selected: !!lifted } : undefined}
+      onPress={() => onPress(book)}
+      onLongPress={onLongPress ? () => onLongPress(book) : undefined}
+      delayLongPress={350}
+      style={(s: WebPressState) => [
+        styles.press,
+        {
+          width,
+          height,
+          transform: [{ translateY: lifted ? -LIFT : s.hovered ? -4 : s.pressed ? -2 : 0 }],
+        },
+      ]}>
+      <View
+        style={[
+          styles.body,
+          {
+            backgroundColor: color,
+            opacity: planned ? 0.5 : 1,
+            paddingVertical: PAD,
+          },
+        ]}>
+        {/* 위아래 장식 띠 — 실제 책등의 헤드밴드 느낌 */}
+        <View style={[styles.band, styles.bandTop, { backgroundColor: textColor }]} />
+        <Text
+          allowFontScaling={false}
+          numberOfLines={titleChars.length || 1}
+          style={[
+            styles.title,
+            { color: textColor, fontSize: titleSize, lineHeight: titleLine, width },
+          ]}>
+          {titleChars.join('\n')}
+        </Text>
+        {pubChars.length ? (
+          <Text
+            allowFontScaling={false}
+            numberOfLines={pubChars.length}
+            style={[
+              styles.publisher,
+              { color: textColor, fontSize: pubSize, lineHeight: pubLine, width },
+            ]}>
+            {pubChars.join('\n')}
+          </Text>
+        ) : null}
+        <View style={[styles.band, styles.bandBottom, { backgroundColor: textColor }]} />
+      </View>
+      {/* 책 사이 그늘 — 왼쪽 가장자리를 조금 어둡게 */}
+      <View pointerEvents="none" style={[styles.edge, { backgroundColor: shelf.shadow }]} />
+      {reading ? (
+        <View
+          pointerEvents="none"
+          style={[
+            styles.ribbon,
+            { backgroundColor: shelf.ribbon, left: Math.max(3, width / 2 - 3) },
+          ]}
+        />
+      ) : null}
+    </Pressable>
+  );
+});
+
+const styles = StyleSheet.create({
+  press: { justifyContent: 'flex-end' },
+  body: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    borderTopLeftRadius: 2,
+    borderTopRightRadius: 2,
+    overflow: 'hidden',
+  },
+  band: { position: 'absolute', left: 0, right: 0, height: 2, opacity: 0.35 },
+  bandTop: { top: 5 },
+  bandBottom: { bottom: 5 },
+  title: { fontFamily: fonts.sansBold, textAlign: 'center' },
+  publisher: { fontFamily: fonts.sansMedium, textAlign: 'center', opacity: 0.85 },
+  edge: { position: 'absolute', left: 0, top: 0, bottom: 0, width: 1 },
+  ribbon: {
+    position: 'absolute',
+    top: -10,
+    width: 6,
+    height: 22,
+    borderBottomLeftRadius: 1,
+    borderBottomRightRadius: 1,
+  },
+});

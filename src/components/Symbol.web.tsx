@@ -11,6 +11,7 @@ type WebSymbol = NonNullable<Extract<SymbolViewProps['name'], object>['web']>;
 const WEB_NAMES: Record<string, WebSymbol> = {
   'books.vertical': 'shelves',
   'books.vertical.fill': 'shelves',
+  camera: 'photo_camera',
   'chart.bar': 'bar_chart',
   'chart.bar.fill': 'bar_chart',
   checkmark: 'check',

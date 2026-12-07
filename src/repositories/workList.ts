@@ -11,7 +11,7 @@ const PAGE = 1000;
 const SUMMARY_COLUMNS = `work_id, type, latest_record_id, latest_round, status, rating, edition_id,
   planned_date, started_date, finished_date, first_recorded_at, round_count, review_count, quote_count,
   works(title, original_title, release_date, creators, common_genres, cover_url, palette),
-  editions(publisher, published_date, cover_url, palette)`;
+  editions(publisher, published_date, cover_url, palette, spine_color, page_count, height_mm, thickness_mm)`;
 
 /** max_rows 를 넘는 결과를 페이지로 나눠 모두 받음 (순서가 고정되도록 order 필수) */
 export async function fetchAllPages<T>(
@@ -106,6 +106,17 @@ export async function fetchWorkList(): Promise<WorkListItem[]> {
       coverUrl: cover.uri,
       coverCacheKey: cover.cacheKey,
       palette: e?.palette ?? w.palette ?? null,
+      editionId: isBook ? (s.edition_id ?? null) : null,
+      // 책등 (11 책장 · W5) — 최신 회차 판본 기준, 판본이 없으면 크기는 기본값·색은 표지/장르
+      spine: isBook
+        ? {
+            heightMm: e?.height_mm ?? null,
+            thicknessMm: e?.thickness_mm ?? null,
+            pageCount: e?.page_count ?? null,
+            editionColor: e?.spine_color ?? null,
+            overrideColor: override?.spineColor ?? null,
+          }
+        : null,
       latestRecordId: s.latest_record_id,
       latestRound: s.latest_round,
       status,
@@ -130,7 +141,7 @@ export async function fetchWorkList(): Promise<WorkListItem[]> {
 export async function fetchMyCoverOverrides(): Promise<CoverOverride[]> {
   const { data, error } = await getSupabase()
     .from('user_cover_overrides')
-    .select('id, work_id, edition_id, cover_image_path, tmdb_poster_path')
+    .select('id, work_id, edition_id, cover_image_path, tmdb_poster_path, spine_color')
     .is('deleted_at', null);
   if (error) throw new ApiError('internal', '표지 정보를 불러오지 못했어요.');
   return signCoverPhotos((data ?? []).map(toOverride));

@@ -203,6 +203,16 @@ function Navigation() {
                   sheetCornerRadius: 16,
                 })}
               />
+              {/* 11 책장 길게 누르기 · W5 요약 카드 → 책등 색 */}
+              <Stack.Screen
+                name="sheets/spine"
+                options={sheet({
+                  presentation: 'formSheet',
+                  sheetAllowedDetents: 'fitToContents',
+                  sheetGrabberVisible: true,
+                  sheetCornerRadius: 16,
+                })}
+              />
               <Stack.Screen
                 name="sheets/poster"
                 options={sheet({

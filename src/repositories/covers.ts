@@ -1,4 +1,5 @@
 import { isTmdbPosterPath, type CoverOverride, type CoverTarget } from '@/domain/cover';
+import { normalizeSpineColor } from '@/domain/shelf';
 import { readFileBytes } from '@/lib/fileBytes';
 import { newId } from '@/lib/id';
 import { getSupabase } from '@/lib/supabase';
@@ -18,6 +19,7 @@ export function toOverride(r: any): CoverOverride {
     photoPath: r.cover_image_path,
     photoUrl: null,
     tmdbPosterPath: r.tmdb_poster_path,
+    spineColor: r.spine_color ?? null,
   };
 }
 
@@ -56,7 +58,7 @@ async function findExisting(target: CoverTarget) {
   const supabase = getSupabase();
   const query = supabase
     .from('user_cover_overrides')
-    .select('id, cover_image_path')
+    .select('id, cover_image_path, tmdb_poster_path, spine_color')
     .is('deleted_at', null);
   const { data, error } = await (
     'editionId' in target
@@ -64,13 +66,25 @@ async function findExisting(target: CoverTarget) {
       : query.eq('work_id', target.workId)
   ).maybeSingle();
   if (error) throw new ApiError('internal', '표지를 바꾸지 못했어요.');
-  return data as { id: string; cover_image_path: string | null } | null;
+  return data as ExistingOverride | null;
 }
+
+type ExistingOverride = {
+  id: string;
+  cover_image_path: string | null;
+  tmdb_poster_path: string | null;
+  spine_color: string | null;
+};
+
+type OverrideFields = Partial<
+  Pick<ExistingOverride, 'cover_image_path' | 'tmdb_poster_path' | 'spine_color'>
+>;
 
 /** 오버라이드 한 행을 대상당 하나로 유지 (부분 유니크 인덱스라 upsert 대신 찾아서 갱신) */
 async function saveOverride(
   target: CoverTarget,
-  fields: { cover_image_path: string | null; tmdb_poster_path: string | null },
+  fields: OverrideFields,
+  message = '표지를 바꾸지 못했어요.',
 ): Promise<string | null> {
   const supabase = getSupabase();
   const existing = await findExisting(target);
@@ -82,7 +96,7 @@ async function saveOverride(
         edition_id: 'editionId' in target ? target.editionId : null,
         ...fields,
       });
-  if (error) throw new ApiError('internal', '표지를 바꾸지 못했어요.');
+  if (error) throw new ApiError('internal', message);
   return existing?.cover_image_path ?? null;
 }
 
@@ -126,16 +140,45 @@ export async function setTmdbPoster(workId: string, posterPath: string): Promise
   await removePhoto(previous);
 }
 
-/** 원래 표지로 되돌리기 — 오버라이드 소프트 삭제 + 사진 파일 삭제 */
+/**
+ * 원래 표지로 되돌리기 — 사진 파일 삭제. 같은 행에 책등 색이 남아 있으면 표지 칸만 비우고,
+ * 아무것도 남지 않으면 오버라이드 소프트 삭제
+ */
 export async function resetCover(target: CoverTarget): Promise<void> {
   const existing = await findExisting(target);
   if (!existing) return;
   const { error } = await getSupabase()
     .from('user_cover_overrides')
-    .update({ deleted_at: new Date().toISOString() })
+    .update(
+      existing.spine_color
+        ? { cover_image_path: null, tmdb_poster_path: null }
+        : { deleted_at: new Date().toISOString() },
+    )
     .eq('id', existing.id);
   if (error) throw new ApiError('internal', '표지를 되돌리지 못했어요.');
   await removePhoto(existing.cover_image_path);
+}
+
+/**
+ * 11 책장 길게 누르기 — 책등 색 바꾸기. null 이면 원래 색(판본·표지·장르)으로.
+ * 표지 사진·포스터와 같은 행이라, 지울 때 표지 칸이 남아 있으면 그 칸만 비움.
+ */
+export async function setSpineColor(target: CoverTarget, color: string | null): Promise<void> {
+  const message = '책등 색을 바꾸지 못했어요.';
+  if (color === null) {
+    const existing = await findExisting(target);
+    if (!existing?.spine_color) return;
+    const keep = existing.cover_image_path || existing.tmdb_poster_path;
+    const { error } = await getSupabase()
+      .from('user_cover_overrides')
+      .update(keep ? { spine_color: null } : { deleted_at: new Date().toISOString() })
+      .eq('id', existing.id);
+    if (error) throw new ApiError('internal', message);
+    return;
+  }
+  const hex = normalizeSpineColor(color);
+  if (!hex) throw new ApiError('bad_request', '색이 올바르지 않아요.');
+  await saveOverride(target, { spine_color: hex }, message);
 }
 
 export type TmdbPoster = {

@@ -5,8 +5,10 @@ import { ActivityIndicator, StyleSheet, useWindowDimensions, View } from 'react-
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/Button';
+import { MenuButton } from '@/components/MenuButton';
 import { Segmented } from '@/components/Segmented';
 import { Text } from '@/components/Text';
+import { SHELF_SORT_LABEL, SHELF_SORTS, type ShelfSort } from '@/domain/shelf';
 import { libraryOrder } from '@/domain/stats';
 import type { WorkType } from '@/domain/types';
 import type { WorkListItem } from '@/domain/workList';
@@ -16,6 +18,7 @@ import { spacing } from '@/theme/tokens';
 
 import { LibraryCell } from './LibraryCell';
 import { LibraryEmpty } from './LibraryEmpty';
+import { Bookshelf } from './shelf/Bookshelf';
 
 const COLUMNS = 3;
 const GUTTER = spacing.lg;
@@ -26,15 +29,24 @@ const TYPES = [
   { value: 'book', label: '책' },
 ] as const satisfies readonly { value: WorkType; label: string }[];
 
+/** 책 탭 보기 — 책장(11) / 목록형 대체 보기(접근성, 표지 그리드). 쌓아보기(12)는 다음 단계 */
+type BookView = 'shelf' | 'grid';
+const BOOK_VIEWS = [
+  { value: 'shelf', label: '책장' },
+  { value: 'grid', label: '목록' },
+] as const satisfies readonly { value: BookView; label: string }[];
+
 /**
- * 서재 탭 — MVP 단순 그리드: 10 영화 포스터 / 11 책 표지, 작품당 1칸(최신 회차 기준, §2.3).
- * 최근에 기록을 바꾼 작품부터. 포스터 벽·책장·쌓아보기·정렬·꾸미기는 Phase 2.
- * 데이터는 08 리스트와 같은 캐시(useWorkList).
+ * 서재 탭 — 작품당 1칸(최신 회차 기준, §2.3). 데이터는 08 리스트와 같은 캐시(useWorkList).
+ * 영화: 단순 그리드(포스터 벽 10 은 다음 단계). 책: 11 책장(기본) ⇄ 목록형 대체 보기(표지 그리드).
+ * 쌓아보기(12)·꾸미기(21)는 다음 단계.
  */
 export function LibraryScreen() {
   const { colors } = useTheme();
   const { width } = useWindowDimensions();
   const [type, setType] = useState<WorkType>('movie');
+  const [bookView, setBookView] = useState<BookView>('shelf');
+  const [sort, setSort] = useState<ShelfSort>('date');
   const list = useWorkList();
   const cellWidth = Math.floor((width - GUTTER * 2 - GAP * (COLUMNS - 1)) / COLUMNS);
 
@@ -77,6 +89,22 @@ export function LibraryScreen() {
     <View style={styles.head}>
       <Text variant="title">서재</Text>
       <Segmented options={TYPES} value={type} onChange={setType} />
+      {type === 'book' ? (
+        <View style={styles.tools}>
+          <View style={styles.views}>
+            <Segmented options={BOOK_VIEWS} value={bookView} onChange={setBookView} />
+          </View>
+          {bookView === 'shelf' && items.length ? (
+            <MenuButton
+              title="정렬"
+              label={SHELF_SORT_LABEL[sort]}
+              value={sort}
+              onChange={setSort}
+              options={SHELF_SORTS.map((s) => ({ value: s, label: SHELF_SORT_LABEL[s] }))}
+            />
+          ) : null}
+        </View>
+      ) : null}
       {items.length ? (
         <Text variant="caption" color="textSecondary">
           {type === 'movie' ? `${items.length}편` : `${items.length}권`}
@@ -97,6 +125,20 @@ export function LibraryScreen() {
       </View>
     );
   else empty = <LibraryEmpty type={type} cellWidth={cellWidth} />;
+
+  if (type === 'book' && bookView === 'shelf' && items.length) {
+    return (
+      <SafeAreaView edges={['top']} style={styles.root}>
+        <Bookshelf
+          items={items}
+          sort={sort}
+          width={width - GUTTER * 2}
+          header={header}
+          resetKey={sort}
+        />
+      </SafeAreaView>
+    );
+  }
 
   return (
     <SafeAreaView edges={['top']} style={[styles.root, { backgroundColor: colors.background }]}>
@@ -120,6 +162,8 @@ const styles = StyleSheet.create({
   root: { flex: 1 },
   content: { paddingHorizontal: GUTTER, paddingBottom: spacing.xl },
   head: { gap: spacing.md, paddingTop: spacing.lg, paddingBottom: spacing.lg },
+  tools: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  views: { width: 160 },
   slot: { flex: 1 },
   loading: { marginTop: spacing.xl },
   error: { gap: spacing.md },

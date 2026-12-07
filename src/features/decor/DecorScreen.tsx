@@ -21,14 +21,16 @@ export function DecorScreen() {
   const { tab: tabParam } = useLocalSearchParams<{ tab?: string }>();
   const { colors } = useTheme();
   const { width } = useWindowDimensions();
-  const m = useDecorDraft(parseDecorTab(tabParam), () => router.back());
+  // 딥링크로 바로 열면 뒤 화면이 없으니 서재로
+  const close = () => (router.canGoBack() ? router.back() : router.replace('/library'));
+  const m = useDecorDraft(parseDecorTab(tabParam), close);
   const inner = width - GUTTER * 2;
 
   const cancel = () => {
-    if (!m.changed) return router.back();
+    if (!m.changed) return close();
     Alert.alert('바꾼 꾸미기를 버릴까요?', undefined, [
       { text: '계속 꾸미기', style: 'cancel' },
-      { text: '버리기', style: 'destructive', onPress: () => router.back() },
+      { text: '버리기', style: 'destructive', onPress: close },
     ]);
   };
 

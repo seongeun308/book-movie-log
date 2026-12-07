@@ -16,6 +16,7 @@ import { SymbolView } from '@/components/Symbol';
 import { Text } from '@/components/Text';
 import { QUOTE_THEME_LABEL, QUOTE_THEMES, type QuoteItem } from '@/domain/quote';
 import { latestRound } from '@/domain/status';
+import { openExport } from '@/features/export/openExport';
 import { useWorkDetail, type WorkDetail } from '@/queries/records';
 import { useWorkQuotes } from '@/queries/reviews';
 import { quoteThemeColors } from '@/theme/quoteThemes';
@@ -256,6 +257,13 @@ function Editor({
           </View>
         </View>
 
+        {quote && !dirty ? (
+          <Button
+            label="이미지로 내보내기"
+            variant="secondary"
+            onPress={() => openExport(quote.workId, 'quote', { quoteId: quote.id })}
+          />
+        ) : null}
         {quote ? (
           <Button
             label="카드 삭제"

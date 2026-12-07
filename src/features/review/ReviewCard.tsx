@@ -7,6 +7,7 @@ import { RatingStars } from '@/components/RatingStars';
 import { Text } from '@/components/Text';
 import { formatRating } from '@/domain/rating';
 import { plainBody, type ReviewItem } from '@/domain/review';
+import { openExport } from '@/features/export/openExport';
 import { createdDate } from '@/lib/date';
 import type { ReviewFeedItem } from '@/queries/reviews';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -59,15 +60,26 @@ export function ReviewFull({ review, onEdit }: { review: ReviewItem; onEdit: () 
         <Text variant="small" color="textSecondary" style={styles.flex}>
           {review.round}회차 · {createdDate(review.createdAt)}
         </Text>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="리뷰 고치기"
-          hitSlop={10}
-          onPress={onEdit}>
-          <Text variant="caption" color="textSecondary">
-            수정
-          </Text>
-        </Pressable>
+        <View style={styles.links}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="이미지로 내보내기"
+            hitSlop={10}
+            onPress={() => openExport(review.workId, 'review', { reviewId: review.id })}>
+            <Text variant="caption" color="textSecondary">
+              내보내기
+            </Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="리뷰 고치기"
+            hitSlop={10}
+            onPress={onEdit}>
+            <Text variant="caption" color="textSecondary">
+              수정
+            </Text>
+          </Pressable>
+        </View>
       </View>
       <RatingLine rating={review.rating} />
       {masked ? (
@@ -140,6 +152,7 @@ export function ReviewFeedCard({ item, onPress }: { item: ReviewFeedItem; onPres
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  links: { flexDirection: 'row', gap: spacing.lg },
   flex: { flex: 1 },
   row2: {
     gap: spacing.xs,

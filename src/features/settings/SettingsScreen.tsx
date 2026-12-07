@@ -66,7 +66,17 @@ export function SettingsScreen() {
           />
         </SettingsBlock>
         <SettingsRow label="앱 시작 화면" comingSoon />
-        <SettingsRow label="내보내기 워터마크" comingSoon />
+        <SettingsRow
+          label="내보내기 워터마크"
+          description="이미지로 내보낼 때 아래쪽에 앱 이름을 작게 넣어요. 내보낼 때마다 바꿀 수도 있어요."
+          trailing={
+            <Switch
+              accessibilityLabel="내보내기 워터마크"
+              value={settings.exportWatermark}
+              onValueChange={(v) => change({ exportWatermark: v })}
+            />
+          }
+        />
       </SettingsSection>
 
       <SettingsSection title="알림">

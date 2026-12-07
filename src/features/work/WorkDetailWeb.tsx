@@ -25,6 +25,7 @@ import {
   statusLabel,
 } from '@/domain/status';
 import type { RecordStatus, WorkType } from '@/domain/types';
+import { openExport } from '@/features/export/openExport';
 import { quoteFooter } from '@/features/quote/quoteFooter';
 import { ReviewFull } from '@/features/review/ReviewCard';
 import { showActions } from '@/lib/actionSheet';
@@ -130,6 +131,14 @@ export function WorkDetailWeb({
                 onPress={addQuote}
                 style={styles.heroButton}
               />
+              {selected ? (
+                <Button
+                  label="내보내기"
+                  variant="secondary"
+                  onPress={() => openExport(work.id, 'record', { recordId: selected.id })}
+                  style={styles.heroButton}
+                />
+              ) : null}
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel="더 보기"

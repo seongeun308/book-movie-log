@@ -7,6 +7,7 @@ import { SymbolView } from '@/components/Symbol';
 import { Text } from '@/components/Text';
 import { genreName } from '@/domain/genre';
 import { REWATCH_LABEL } from '@/domain/status';
+import { openExport } from '@/features/export/openExport';
 import { Alert } from '@/lib/alert';
 import { useIsWideWeb } from '@/lib/responsive';
 import { useWorkDetail, type WorkDetail } from '@/queries/records';
@@ -81,14 +82,24 @@ function Detail({ data, initialRecordId }: { data: WorkDetail; initialRecordId?:
           headerShown: true,
           headerRight: selected
             ? () => (
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="더 보기"
-                  hitSlop={8}
-                  onPress={openMenu}
-                  style={styles.headerButton}>
-                  <SymbolView name="ellipsis" tintColor={colors.text} size={20} />
-                </Pressable>
+                <View style={styles.headerButtons}>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="이미지로 내보내기"
+                    hitSlop={4}
+                    onPress={() => openExport(work.id, 'record', { recordId: selected.id })}
+                    style={styles.headerButton}>
+                    <SymbolView name="square.and.arrow.up" tintColor={colors.text} size={20} />
+                  </Pressable>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="더 보기"
+                    hitSlop={4}
+                    onPress={openMenu}
+                    style={styles.headerButton}>
+                    <SymbolView name="ellipsis" tintColor={colors.text} size={20} />
+                  </Pressable>
+                </View>
               )
             : undefined,
         }}
@@ -198,6 +209,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  headerButtons: { flexDirection: 'row' },
   headerButton: {
     width: hitSize,
     height: hitSize,

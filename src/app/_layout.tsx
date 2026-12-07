@@ -194,6 +194,15 @@ function Navigation() {
                     : { presentation: 'modal', headerShown: true, headerTransparent: false }
                 }
               />
+              {/* 14 내보내기 — 닫기 헤더가 있는 모달. 웹 W19 는 가운데 880px 모달 */}
+              <Stack.Screen
+                name="export"
+                options={
+                  isWeb
+                    ? WEB_MODAL
+                    : { presentation: 'modal', headerShown: true, headerTransparent: false }
+                }
+              />
               {/* 13 문장 카드 — 취소/저장 헤더가 있는 모달. 웹은 가운데 모달 */}
               <Stack.Screen
                 name="quote/new"

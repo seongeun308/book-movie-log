@@ -14,6 +14,7 @@ import { useTheme } from '@/theme/ThemeProvider';
 import { palettes, radius, spacing } from '@/theme/tokens';
 
 import { DevSampleSignIn } from './DevSampleSignIn';
+import { LegalConsentNote } from './LegalConsentNote';
 import { SocialButton } from './SocialButton';
 
 /** 소개 그림은 테마와 상관없이 라이트 브랜드 색 (그라데이션 위라서) */
@@ -95,9 +96,7 @@ export function LoginScreen() {
             ))}
           </View>
           {isDevSampleSignInAvailable && <DevSampleSignIn />}
-          <Text variant="caption" color="textSecondary">
-            계속하면 서비스 이용약관과 개인정보 처리방침에 동의하게 됩니다.
-          </Text>
+          <LegalConsentNote />
 
           <View style={[styles.install, { borderColor: colors.border }]}>
             {/* 앱 설치 QR 자리 — App Store 출시 뒤 실제 링크 QR 로 바꿈 */}

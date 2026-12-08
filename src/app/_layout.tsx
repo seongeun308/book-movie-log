@@ -331,6 +331,16 @@ function Navigation() {
               <Stack.Screen name="login" options={isWeb ? WEB_FULL : undefined} />
             </Stack.Protected>
             <Stack.Screen name="auth/callback" />
+            {/* 이용약관 · 개인정보 처리방침 — 가드 밖: 로그인 전(01 · W9)에도, 스토어 등록 웹 URL 로도 열림 */}
+            {['terms', 'privacy'].map((name) => (
+              <Stack.Screen
+                key={name}
+                name={name}
+                options={
+                  isWeb ? WEB_FULL : { headerShown: true, headerBackButtonDisplayMode: 'minimal' }
+                }
+              />
+            ))}
           </Stack>
         )}
       </WebShell>

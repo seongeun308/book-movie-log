@@ -1,5 +1,5 @@
 import Constants from 'expo-constants';
-import { router, Stack } from 'expo-router';
+import { Link, router, Stack } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import {
   Pressable,
@@ -46,7 +46,7 @@ function scrollToSection(id: string) {
 /**
  * W8 설정 (웹) — 별도 페이지, 본문 960px. "‹ MY" + 제목 → 왼쪽 따라오는 목차 + 오른쪽 묶음별 카드.
  * 항목: 기간 막대 · 기본 날짜 · 테마 · 데이터(백업 JSON · CSV, 가져오기는 준비 중) · 로그인 계정 · 로그아웃 ·
- * 계정 삭제 · 정보/TMDB. 알림 · 웹 브라우저 알림 등은 아직 없어 뺌. 계정 삭제는 확인 단계 화면으로.
+ * 계정 삭제 · 정보/TMDB, 맨 아래 버전 · 약관 링크. 알림 · 웹 브라우저 알림 등은 아직 없어 뺌. 계정 삭제는 확인 단계 화면으로.
  */
 export function SettingsWeb() {
   const { colors, preference, setPreference } = useTheme();
@@ -204,7 +204,9 @@ export function SettingsWeb() {
                   영화 정보와 포스터는 TMDB, 책 정보는 카카오 · 국립중앙도서관에서 가져와요.
                 </Text>
               </View>
-              <Item label="정보 · 데이터 출처" description="TMDB · 카카오 · 국립중앙도서관 · KOBIS">
+              <Item
+                label="정보 · 데이터 출처"
+                description="TMDB · 카카오 · 국립중앙도서관 · KOBIS · 위키백과">
                 <ActionButton label="자세히" onPress={() => router.push('/settings/about')} />
               </Item>
             </Group>
@@ -217,7 +219,17 @@ export function SettingsWeb() {
                 ·
               </Text>
               <Text variant="caption" color="textSecondary">
-                이용약관 · 개인정보 처리방침 (준비 중)
+                <Link href="/terms" style={styles.underline}>
+                  이용약관
+                </Link>
+              </Text>
+              <Text variant="caption" color="textSecondary">
+                ·
+              </Text>
+              <Text variant="caption" color="textSecondary">
+                <Link href="/privacy" style={styles.underline}>
+                  개인정보 처리방침
+                </Link>
               </Text>
             </View>
           </View>
@@ -355,5 +367,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   info: { gap: spacing.sm, paddingVertical: spacing.lg },
-  footer: { flexDirection: 'row', gap: spacing.sm, justifyContent: 'center' },
+  footer: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, justifyContent: 'center' },
+  underline: { textDecorationLine: 'underline' },
 });

@@ -1,6 +1,7 @@
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import * as WebBrowser from 'expo-web-browser';
+import { Fragment, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
 import { Cover } from '@/components/Cover';
@@ -8,7 +9,7 @@ import { StatusBadge } from '@/components/StatusBadge';
 import { SymbolView } from '@/components/Symbol';
 import { Text } from '@/components/Text';
 import { formatDotDate, isLongOverview } from '@/domain/detail';
-import type { PersonMine } from '@/domain/person';
+import type { InfoSource, PersonMine } from '@/domain/person';
 import { formatRating } from '@/domain/rating';
 import { statusLabel } from '@/domain/status';
 import type { WebPressState } from '@/lib/responsive';
@@ -245,8 +246,50 @@ export function PersonWorkRow({
 /** 접었을 때 보여 줄 줄 수 */
 const FOLDED_LINES = 5;
 
-/** 소개(약력) — 길면 접고 "더 보기". TMDB 표시 의무 (README) */
-export function Biography({ text, layout }: { text: string; layout: Layout }) {
+/** 출처를 모르는(예전 응답) 인물 약력은 TMDB */
+const TMDB_ONLY: InfoSource[] = [{ label: 'TMDB', url: null }];
+
+/**
+ * 출처 표시 "정보 제공 · TMDB · 위키백과" — 주소가 있는 출처(위키백과: CC BY-SA)는 눌러서 원문으로.
+ * TMDB 는 표시 의무 (README)
+ */
+export function SourceLine({ sources, align }: { sources: InfoSource[]; align?: 'right' }) {
+  const { colors } = useTheme();
+  if (!sources.length) return null;
+  return (
+    <Text variant="small" color="textSecondary" style={align === 'right' && styles.sourceRight}>
+      정보 제공 ·{' '}
+      {sources.map((s, i) => (
+        <Fragment key={s.label}>
+          {i ? ' · ' : ''}
+          {s.url ? (
+            <Text
+              variant="small"
+              accessibilityRole="link"
+              accessibilityHint="원문 페이지를 열어요"
+              style={[styles.sourceLink, { color: colors.textSecondary }]}
+              onPress={() => void WebBrowser.openBrowserAsync(s.url!)}>
+              {s.label}
+            </Text>
+          ) : (
+            s.label
+          )}
+        </Fragment>
+      ))}
+    </Text>
+  );
+}
+
+/** 소개(약력) — 길면 접고 "더 보기". 아래에 실제로 쓴 출처 */
+export function Biography({
+  text,
+  layout,
+  sources,
+}: {
+  text: string;
+  layout: Layout;
+  sources?: InfoSource[] | null;
+}) {
   const long = isLongOverview(text);
   const [open, setOpen] = useState(false);
   return (
@@ -271,9 +314,7 @@ export function Biography({ text, layout }: { text: string; layout: Layout }) {
           </Pressable>
         ) : null}
         <View style={styles.flex} />
-        <Text variant="small" color="textSecondary">
-          정보 제공 · TMDB
-        </Text>
+        <SourceLine sources={sources?.length ? sources : TMDB_ONLY} />
       </View>
     </View>
   );
@@ -281,6 +322,8 @@ export function Biography({ text, layout }: { text: string; layout: Layout }) {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
+  sourceRight: { textAlign: 'right' },
+  sourceLink: { textDecorationLine: 'underline' },
   photoFallback: { alignItems: 'center', justifyContent: 'center' },
   mine: { flexDirection: 'row', gap: spacing.lg },
   mineWeb: { gap: spacing.xxl },

@@ -2,6 +2,12 @@ import { describe, expect, it } from 'vitest';
 
 import {
   departmentLabel,
+  infoSources,
+  isWikidataId,
+  PERSON_CACHE_VERSION,
+  pickBiography,
+  pickBirthplace,
+  wikidataIdFromUri,
   isPersonStale,
   isPersonWork,
   lifeLine,
@@ -218,5 +224,79 @@ describe('MY', () => {
       latest: null,
       recorded: 0,
     });
+  });
+});
+
+describe('한국어 약력 · 출생지 (위키백과 · 위키데이터)', () => {
+  it('약력: TMDB 한국어 → 위키백과 → TMDB 영어', () => {
+    expect(pickBiography({ tmdbKo: '한국어 약력', wiki: '위키', tmdbEn: 'en' })).toEqual({
+      text: '한국어 약력',
+      source: 'tmdb',
+    });
+    expect(pickBiography({ tmdbKo: '', wiki: ' 봉준호는 영화 감독이다. ', tmdbEn: 'en' })).toEqual({
+      text: '봉준호는 영화 감독이다.',
+      source: 'wikipedia',
+    });
+    // ko-KR 이 영어를 돌려준 경우도 한국어로 보지 않음
+    expect(pickBiography({ tmdbKo: 'English bio', wiki: '위키 요약' })?.source).toBe('wikipedia');
+    expect(pickBiography({ tmdbKo: null, wiki: null, tmdbEn: 'Bong is a director.' })).toEqual({
+      text: 'Bong is a director.',
+      source: 'tmdb',
+    });
+    expect(pickBiography({ wiki: 'English only' })).toBeNull();
+    expect(pickBiography({})).toBeNull();
+  });
+
+  it('출생지: TMDB 한국어 → 위키데이터 한국어 → TMDB 그대로', () => {
+    expect(pickBirthplace('Daegu, South Korea', '대구광역시')).toEqual({
+      text: '대구광역시',
+      source: 'wikidata',
+    });
+    expect(pickBirthplace('대한민국 대구', '대구광역시')).toEqual({
+      text: '대한민국 대구',
+      source: 'tmdb',
+    });
+    expect(pickBirthplace('Daegu, South Korea', null)).toEqual({
+      text: 'Daegu, South Korea',
+      source: 'tmdb',
+    });
+    expect(pickBirthplace(null, 'Daegu')).toBeNull();
+  });
+
+  it('위키데이터 id · 위키백과 주소', () => {
+    expect(wikidataIdFromUri('http://www.wikidata.org/entity/Q5646626')).toBe('Q5646626');
+    expect(wikidataIdFromUri('https://www.wikidata.org/wiki/Q495980')).toBe('Q495980');
+    expect(wikidataIdFromUri('http://dbpedia.org/resource/Han_Kang')).toBeNull();
+    expect(isWikidataId('Q1')).toBe(true);
+    expect(isWikidataId('Q0')).toBe(false);
+  });
+
+  it('출처: 실제로 쓴 것만, 위키백과는 문서 링크', () => {
+    const wiki = 'https://ko.wikipedia.org/wiki/%EB%B4%89%EC%A4%80%ED%98%B8';
+    expect(infoSources(['TMDB'], {})).toEqual([{ label: 'TMDB', url: null }]);
+    expect(
+      infoSources(['TMDB'], {
+        biographySource: 'wikipedia',
+        wikiUrl: wiki,
+        birthplaceSource: 'wikidata',
+        wikidataId: 'Q495980',
+      }),
+    ).toEqual([
+      { label: 'TMDB', url: null },
+      { label: '위키백과', url: wiki },
+      { label: '위키데이터', url: 'https://www.wikidata.org/wiki/Q495980' },
+    ]);
+    // 위키백과 주소가 아니면 위키백과를 출처로 내세우지 않음(약력도 쓰지 않는 경우)
+    expect(
+      infoSources(['TMDB'], { biographySource: 'wikipedia', wikiUrl: 'https://evil.example/x' }),
+    ).toEqual([{ label: 'TMDB', url: null }]);
+  });
+
+  it('캐시 버전이 낮으면 날짜와 상관없이 다시 받음', () => {
+    const now = new Date('2026-12-08T00:00:00Z');
+    expect(isPersonStale('2026-12-07T00:00:00Z', now, 1)).toBe(true);
+    expect(isPersonStale('2026-12-07T00:00:00Z', now, null)).toBe(true);
+    expect(isPersonStale('2026-12-07T00:00:00Z', now, PERSON_CACHE_VERSION)).toBe(false);
+    expect(isPersonStale('2026-12-07T00:00:00Z', now)).toBe(false);
   });
 });

@@ -1,7 +1,9 @@
 // 28 · W21 2차 책 저자 상세 — 전거(KAC…)가 있으면 국립중앙도서관 LOD 저자 정보 · 저서(공유 캐시 authors, 7일),
 // 없으면 이름으로 카카오 저자 검색(이름이 정확히 같은 책만, 동명이인 안내). 표지·ISBN 은 카카오로 보강(저장하지 않음).
 // 저서에는 호출한 사용자의 기록(상태 배지 · 다른 판본 기록)을 붙임.
-// 호출: 전거 — 캐시가 오래됐을 때만 LOD 2번(저자 · 저서, 병렬) + 카카오 저자 검색 최대 2쪽 / 이름 — 카카오 최대 2쪽.
+// 약력: 전거의 위키데이터(owl:sameAs)가 있으면 한국어 위키백과 요약(CC BY-SA — 출처 링크). 실패하면 약력 없이.
+// 호출: 전거 — 캐시가 오래됐거나 예전 버전일 때만 LOD 2번(저자 · 저서, 병렬) + 위키 최대 2번
+//       + 카카오 저자 검색 최대 2쪽 / 이름 — 카카오 최대 2쪽.
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2';
 
 import { TtlCache } from '../_shared/cache.ts';
@@ -21,7 +23,12 @@ import {
   splitEditionLabel,
   workGroupKey,
 } from '../_shared/domain/edition.ts';
-import { isPersonStale, type PersonWork } from '../_shared/domain/person.ts';
+import {
+  infoSources,
+  isPersonStale,
+  PERSON_CACHE_VERSION,
+  type PersonWork,
+} from '../_shared/domain/person.ts';
 import { isKacId } from '../_shared/domain/workInfo.ts';
 import { handle, HttpError, json, readBody } from '../_shared/http.ts';
 import { attachRecords } from '../_shared/records.ts';
@@ -32,6 +39,7 @@ import {
   searchKakaoBooks,
 } from '../_shared/sources/kakao.ts';
 import { lodAuthor, lodAuthorBooks } from '../_shared/sources/lod.ts';
+import { wikiPersonInfo } from '../_shared/sources/wiki.ts';
 
 type Body = { kac?: unknown; name?: unknown };
 
@@ -41,11 +49,17 @@ type AuthorRow = {
   birth_year: number | null;
   jobs: string[] | null;
   photo_url: string | null;
+  biography: string | null;
+  biography_source: string | null;
+  wiki_url: string | null;
+  wikidata_id: string | null;
   books: unknown;
   fetched_at: string;
+  cache_version: number;
 };
 
-const COLUMNS = 'kac, label, birth_year, jobs, photo_url, books, fetched_at';
+const COLUMNS =
+  'kac, label, birth_year, jobs, photo_url, biography, biography_source, wiki_url, wikidata_id, books, fetched_at, cache_version';
 /** 카카오 저자 검색 — 한 쪽 50권, 최대 2쪽 */
 const KAKAO_PAGES = 2;
 
@@ -82,6 +96,11 @@ async function byAuthority(db: SupabaseClient, kac: string, name: string | null)
     birthYear: row.birth_year,
     jobs: jobLabels(row.jobs ?? []),
     photoUrl: row.photo_url,
+    biography: row.biography,
+    sources: infoSources(['국립중앙도서관', '카카오'], {
+      biographySource: row.biography_source,
+      wikiUrl: row.wiki_url,
+    }),
   };
   const books = Array.isArray(row.books) ? (row.books as AuthorBook[]) : [];
   const kakao = await kakaoByPerson(display).catch((e) => (console.warn('kakao', e), []));
@@ -91,7 +110,8 @@ async function byAuthority(db: SupabaseClient, kac: string, name: string | null)
 /** 캐시가 있고 7일이 안 지났으면 그대로, 아니면 LOD 에서 받아 저장. 받기 실패면 오래된 캐시라도 씀 */
 async function loadAuthor(db: SupabaseClient, kac: string): Promise<AuthorRow> {
   const { data: cached } = await db.from('authors').select(COLUMNS).eq('kac', kac).maybeSingle();
-  if (cached && !isPersonStale(cached.fetched_at, new Date())) return cached as AuthorRow;
+  if (cached && !isPersonStale(cached.fetched_at, new Date(), cached.cache_version))
+    return cached as AuthorRow;
 
   const [profile, rows] = await Promise.all([
     lodAuthor(kac).catch((e) => (console.warn('lod author', e), undefined)),
@@ -102,6 +122,10 @@ async function loadAuthor(db: SupabaseClient, kac: string): Promise<AuthorRow> {
     throw new HttpError(502, 'source_failed', '저자 정보를 불러오지 못했어요.');
   }
   if (!profile?.label) throw new HttpError(404, 'not_found', '저자를 찾을 수 없어요.');
+  const wiki = profile.wikidataId
+    ? await wikiPersonInfo(profile.wikidataId, { needBio: true, needBirthplace: false })
+    : null;
+  const bio = wiki?.extract && wiki.wikiUrl ? wiki.extract : null;
 
   const row = {
     kac,
@@ -110,8 +134,13 @@ async function loadAuthor(db: SupabaseClient, kac: string): Promise<AuthorRow> {
     jobs: profile.jobs,
     photo_url: profile.photoUrl,
     isni: profile.isni,
+    biography: bio,
+    biography_source: bio ? 'wikipedia' : null,
+    wiki_url: bio ? wiki?.wikiUrl ?? null : null,
+    wikidata_id: profile.wikidataId,
     books: pickAuthorBooks(rows),
     fetched_at: new Date().toISOString(),
+    cache_version: PERSON_CACHE_VERSION,
   };
   const { data, error } = await db.from('authors').upsert(row).select(COLUMNS).single();
   if (error) console.warn('authors upsert', error);
@@ -193,6 +222,8 @@ async function byName(name: string) {
     birthYear: null,
     jobs: [],
     photoUrl: null,
+    biography: null,
+    sources: infoSources(['카카오'], {}),
   };
   return { author, books, byName: true };
 }

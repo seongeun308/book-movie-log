@@ -5,11 +5,16 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'reac
 import { Button } from '@/components/Button';
 import { SymbolView } from '@/components/Symbol';
 import { Text } from '@/components/Text';
-import { MineSummary, PersonPhoto, PersonWorkRow } from '@/features/person/PersonParts';
+import {
+  Biography,
+  MineSummary,
+  PersonPhoto,
+  PersonWorkRow,
+} from '@/features/person/PersonParts';
 import { useTheme } from '@/theme/ThemeProvider';
 import { hitSize, radius, spacing } from '@/theme/tokens';
 
-import { AuthorSource, authorLine, SameNameNotice } from './AuthorParts';
+import { AuthorSource, authorLine, biographySources, SameNameNotice } from './AuthorParts';
 import { useAuthorModel, type AuthorModel } from './useAuthorModel';
 
 /**
@@ -155,7 +160,16 @@ export function AuthorApp({ model }: { model: AuthorModel }) {
           )}
         </View>
 
-        <AuthorSource byName={data.byName} />
+        {author.biography ? (
+          <View style={[styles.card, { backgroundColor: colors.card }]}>
+            <Text variant="heading" accessibilityRole="header">
+              소개
+            </Text>
+            <Biography text={author.biography} layout="app" sources={biographySources(author)} />
+          </View>
+        ) : null}
+
+        <AuthorSource author={author} byName={data.byName} />
       </ScrollView>
     </>
   );

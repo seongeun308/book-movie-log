@@ -3,6 +3,8 @@ import { StyleSheet, View } from 'react-native';
 import { SymbolView } from '@/components/Symbol';
 import { Text } from '@/components/Text';
 import type { AuthorProfile } from '@/domain/author';
+import type { InfoSource } from '@/domain/person';
+import { SourceLine } from '@/features/person/PersonParts';
 import { useTheme } from '@/theme/ThemeProvider';
 import { radius, spacing } from '@/theme/tokens';
 
@@ -36,14 +38,24 @@ export function SameNameNotice({ layout }: { layout: 'app' | 'web' }) {
   );
 }
 
-/** 출처 표시 — 전거 페이지는 국립중앙도서관(저자 · 저서) + 카카오(표지), 이름 기반은 카카오 */
-export function AuthorSource({ byName }: { byName: boolean }) {
+/** 예전 응답(출처 목록 없음)용 — 전거 페이지는 국립중앙도서관(저자 · 저서) + 카카오(표지), 이름 기반은 카카오 */
+function fallbackSources(byName: boolean): InfoSource[] {
+  return (byName ? ['카카오'] : ['국립중앙도서관', '카카오']).map((label) => ({ label, url: null }));
+}
+
+/** 출처 표시 — 실제로 쓴 출처 (약력을 가져왔으면 위키백과 링크까지) */
+export function AuthorSource({ author, byName }: { author: AuthorProfile; byName: boolean }) {
   return (
-    <Text variant="small" color="textSecondary" style={styles.source}>
-      {byName ? '정보 제공 · 카카오' : '정보 제공 · 국립중앙도서관 · 카카오'}
-    </Text>
+    <SourceLine
+      sources={author.sources?.length ? author.sources : fallbackSources(byName)}
+      align="right"
+    />
   );
 }
+
+/** 약력 아래에 붙일 출처 — 주소가 있는 것(위키백과, CC BY-SA)만 */
+export const biographySources = (author: AuthorProfile): InfoSource[] =>
+  (author.sources ?? []).filter((s) => s.url);
 
 const styles = StyleSheet.create({
   notice: {
@@ -55,5 +67,4 @@ const styles = StyleSheet.create({
   },
   noticeWeb: { alignSelf: 'flex-start' },
   noticeText: { flexShrink: 1 },
-  source: { textAlign: 'right' },
 });

@@ -40,6 +40,8 @@ export type WorkInfo = {
   cast: CastMember[];
   /** 소개·출연진을 받아 본 시각 — null 이면 상세를 열 때 채움 (domain/workInfo needsInfoRefresh) */
   infoFetchedAt: string | null;
+  /** 다른 영화 출처(TMDB ↔ KOBIS)와 맞춰 본 시각 — null 이면 상세를 열 때 한 번 (domain/workInfo needsCrossCheck) */
+  crossCheckedAt: string | null;
 };
 
 export type EditionDetail = {
@@ -92,6 +94,7 @@ function toWork(r: any): WorkInfo {
     overview: r.overview ?? null,
     cast: parseCast(r.cast_members),
     infoFetchedAt: r.info_fetched_at ?? null,
+    crossCheckedAt: r.cross_checked_at ?? null,
   };
 }
 

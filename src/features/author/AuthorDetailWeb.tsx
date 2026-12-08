@@ -6,11 +6,16 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { CardGrid } from '@/components/CardGrid';
 import { FullBleed, PageContainer } from '@/components/PageContainer';
 import { Text } from '@/components/Text';
-import { MineSummary, PersonPhoto, PersonWorkRow } from '@/features/person/PersonParts';
+import {
+  Biography,
+  MineSummary,
+  PersonPhoto,
+  PersonWorkRow,
+} from '@/features/person/PersonParts';
 import { useTheme } from '@/theme/ThemeProvider';
 import { radius, spacing } from '@/theme/tokens';
 
-import { AuthorSource, authorLine, SameNameNotice } from './AuthorParts';
+import { AuthorSource, authorLine, biographySources, SameNameNotice } from './AuthorParts';
 import type { AuthorModel } from './useAuthorModel';
 
 /**
@@ -108,8 +113,18 @@ export function AuthorDetailWeb({ model }: { model: AuthorModel }) {
             ) : (
               <Text color="textSecondary">찾은 저서가 없어요.</Text>
             )}
-            <AuthorSource byName={data.byName} />
+            {author.biography ? null : <AuthorSource author={author} byName={data.byName} />}
           </Section>
+
+          {author.biography ? (
+            <Section title="소개">
+              <View
+                style={[styles.panel, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                <Biography text={author.biography} layout="web" sources={biographySources(author)} />
+              </View>
+              <AuthorSource author={author} byName={data.byName} />
+            </Section>
+          ) : null}
         </PageContainer>
       </ScrollView>
     </>

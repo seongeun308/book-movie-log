@@ -2,6 +2,7 @@
 // ISBN·전거 URI 정확 일치로만 묻는다 — 문자열 필터(STRSTARTS/CONTAINS)를 바깥에 걸면 전체 스캔이라 타임아웃.
 // 응답 0.1~0.5초. 호출 제한 공지는 없어 저장할 때 1회 · 저자 정보는 공유 캐시(authors)로만 부름.
 import type { LodBook, LodCreator } from '../domain/author.ts';
+import { wikidataIdFromUri } from '../domain/person.ts';
 import { isKacId } from '../domain/workInfo.ts';
 import { fetchJson } from '../http.ts';
 
@@ -14,6 +15,7 @@ PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 PREFIX foaf: <http://xmlns.com/foaf/0.1/>
 PREFIX schema: <http://schema.org/>
 PREFIX nlon: <http://lod.nl.go.kr/ontology/>
+PREFIX owl: <http://www.w3.org/2002/07/owl#>
 `;
 
 type Binding = Record<string, { value: string } | undefined>;
@@ -55,14 +57,16 @@ export type LodAuthor = {
   jobs: string[];
   photoUrl: string | null;
   isni: string | null;
+  /** owl:sameAs 의 위키데이터 항목 (Q…) — 한국어 위키백과 약력용 */
+  wikidataId: string | null;
 };
 
-/** 저자 전거 — 이름 · 생년 · 직업 · 사진(일부) · ISNI */
+/** 저자 전거 — 이름 · 생년 · 직업 · 사진(일부) · ISNI · 위키데이터 */
 export async function lodAuthor(kac: string, timeoutMs = 6000): Promise<LodAuthor | null> {
   if (!isKacId(kac)) return null;
   const rows = await query(
     `SELECT ?p ?o WHERE { <${RESOURCE}${kac}> ?p ?o .
-      FILTER(?p IN (rdfs:label, nlon:birthYear, schema:jobTitle, foaf:depiction, nlon:isni)) }`,
+      FILTER(?p IN (rdfs:label, nlon:birthYear, schema:jobTitle, foaf:depiction, nlon:isni, owl:sameAs)) }`,
     timeoutMs,
   );
   if (!rows.length) return null;
@@ -75,6 +79,10 @@ export async function lodAuthor(kac: string, timeoutMs = 6000): Promise<LodAutho
     jobs: all('http://schema.org/jobTitle'),
     photoUrl: photo?.startsWith('https://') ? wikimediaThumb(photo) : null,
     isni: one('http://lod.nl.go.kr/ontology/isni'),
+    wikidataId:
+      all('http://www.w3.org/2002/07/owl#sameAs')
+        .map(wikidataIdFromUri)
+        .find((q): q is string => !!q) ?? null,
   };
 }
 

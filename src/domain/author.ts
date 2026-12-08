@@ -7,7 +7,7 @@
 import { normalizeAuthor, normalizeTitle, toIsbn13 } from './edition';
 import type { MineWork, PersonMine, PersonWork } from './person';
 import { summarizeMine } from './person';
-import { compactName } from './search';
+import { compactName, nameMatch, type SearchItem } from './search';
 import { type CreatorEntry, isKacId } from './workInfo';
 
 // ───────────────────────── 저장: ISBN → 저자 전거 ─────────────────────────
@@ -56,6 +56,90 @@ export function withAuthorities(
 ): CreatorEntry[] {
   let i = 0;
   return creators.map((c) => (c.role === 'author' ? { ...c, kac: kacs[i++] ?? null } : c));
+}
+
+// ───────────────────────── 검색 저자 바로가기 → 전거 ─────────────────────────
+
+/** 바로가기 전거를 확인할 책 수 (앞에서부터) */
+export const SHORTCUT_BOOKS = 3;
+
+/** 검색 저자 바로가기 대상 이름 — 저자 이름이 검색어와 정확히 같은 첫 결과 (searchedPeople 과 같은 조건) */
+export function shortcutAuthorName(items: readonly SearchItem[], query: string): string | null {
+  const hit = items.find(
+    (i) => i.matchedPerson?.role === 'author' && nameMatch(i.matchedPerson.name, query) === 'exact',
+  );
+  return hit?.matchedPerson?.name ?? null;
+}
+
+/** 이 이름이 저자로 붙어 찾은 책 ISBN — 앞에서부터 max 권 */
+export function shortcutAuthorIsbns(
+  items: readonly SearchItem[],
+  name: string,
+  max = SHORTCUT_BOOKS,
+): string[] {
+  const key = compactName(name);
+  const out: string[] = [];
+  for (const i of items) {
+    const p = i.matchedPerson;
+    if (i.type !== 'book' || !i.isbn13 || p?.role !== 'author' || compactName(p.name) !== key)
+      continue;
+    if (!out.includes(i.isbn13)) out.push(i.isbn13);
+    if (out.length >= max) break;
+  }
+  return out;
+}
+
+/**
+ * 저장된 작품의 저자 항목에서 이 이름의 전거 — 문자열 = 전거, null = 조회했지만 없음 또는 이름이 없음,
+ * undefined = 아직 조회 전(모름)
+ */
+export function storedAuthorKac(
+  creators: readonly { role: string; name: string; kac?: unknown }[],
+  name: string,
+): string | null | undefined {
+  const key = normalizeAuthor(name);
+  const c = creators.find((x) => x.role === 'author' && normalizeAuthor(x.name) === key);
+  if (!c) return null;
+  if (c.kac === undefined) return undefined;
+  return isKacId(c.kac) ? c.kac : null;
+}
+
+/** LOD(ISBN)로 받은 이 책 지은이 전거 중 이 이름 자리의 전거 (matchAuthorities 로 옮긴이 빼고 짝지음) */
+export function lodAuthorKac(
+  authors: readonly string[],
+  translators: readonly string[],
+  lod: readonly LodCreator[],
+  name: string,
+): string | null {
+  const key = normalizeAuthor(name);
+  const i = authors.findIndex((a) => normalizeAuthor(a) === key);
+  if (i < 0) return null;
+  return matchAuthorities(authors, translators, lod)[i] ?? null;
+}
+
+/**
+ * 바로가기에 쓸 전거 — 책마다 찾은 전거(이 이름의 저서 자리)가 하나로 모일 때만.
+ * 서로 다른 전거가 나오면 동명이인이 섞인 결과라 null(이름 기반 그대로). 하나도 없어도 null.
+ * null/undefined(전거 없음·모름)인 책은 판단에서 뺌 — 그 책이 다른 사람 책일 수는 있지만
+ * 이름 기반 페이지도 같은 책을 보여 주므로 전거 페이지가 더 좁고 정확함.
+ */
+export function resolveShortcutKac(found: readonly (string | null | undefined)[]): string | null {
+  const kacs = new Set(found.filter((k): k is string => isKacId(k)));
+  return kacs.size === 1 ? [...kacs][0] : null;
+}
+
+/** 이 이름이 저자로 붙은 결과의 matchedPerson 에 전거를 붙임 (바로가기가 전거 페이지로) */
+export function withShortcutKac<T extends SearchItem>(
+  items: readonly T[],
+  name: string,
+  kac: string,
+): T[] {
+  const key = compactName(name);
+  return items.map((i) =>
+    i.matchedPerson?.role === 'author' && compactName(i.matchedPerson.name) === key
+      ? { ...i, matchedPerson: { ...i.matchedPerson, kac } }
+      : i,
+  );
 }
 
 // ───────────────────────── 화면 열기 ─────────────────────────

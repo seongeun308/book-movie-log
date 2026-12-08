@@ -5,13 +5,20 @@ import {
   isAuthorWork,
   isExactAuthor,
   jobLabels,
+  lodAuthorKac,
   lodIsbn13,
   matchAuthorities,
   parseAuthorRoute,
   pickAuthorBooks,
+  resolveShortcutKac,
+  shortcutAuthorIsbns,
+  shortcutAuthorName,
+  storedAuthorKac,
   withAuthorities,
+  withShortcutKac,
 } from './author';
 import type { MineWork } from './person';
+import { searchedPeople, type SearchItem } from './search';
 
 const HAN = 'KAC201010897';
 const HARARI = 'KAC201515057';
@@ -239,5 +246,71 @@ describe('MY (책 저자)', () => {
       latest: { workId: 'b', title: '흰', status: 'in_progress', date: '2026-06-01' },
       recorded: 2,
     });
+  });
+});
+
+describe('검색 저자 바로가기 → 전거', () => {
+  const book = (isbn13: string, matchedPerson: SearchItem['matchedPerson'], type = 'book') =>
+    ({ key: `book:${isbn13}`, type, isbn13, matchedPerson }) as SearchItem;
+  const items = [
+    book('1', null),
+    book('2', { role: 'translator', name: '한강' }),
+    book('3', { role: 'author', name: '한강' }),
+    book('4', { role: 'author', name: '한강희' }),
+    book('5', { role: 'author', name: '한 강' }),
+    book('3', { role: 'author', name: '한강' }),
+    book('6', { role: 'author', name: '한강' }),
+    book('7', { role: 'author', name: '한강' }),
+  ];
+
+  it('대상 이름 — 검색어와 정확히 같은 저자만 (옮긴이 · 부분 일치 제외)', () => {
+    expect(shortcutAuthorName(items, '한강')).toBe('한강');
+    expect(shortcutAuthorName(items, '한')).toBeNull();
+    expect(
+      shortcutAuthorName([book('2', { role: 'translator', name: '한강' })], '한강'),
+    ).toBeNull();
+  });
+
+  it('대상 책 — 이 이름이 저자로 붙은 책 앞에서부터 3권, 같은 ISBN 한 번', () => {
+    expect(shortcutAuthorIsbns(items, '한강')).toEqual(['3', '5', '6']);
+    expect(shortcutAuthorIsbns(items, '한강', 1)).toEqual(['3']);
+  });
+
+  it('저장된 작품의 전거 — 전거 / 없음(null) / 조회 전(undefined)', () => {
+    expect(storedAuthorKac([{ role: 'author', name: '한강', kac: HAN }], '한강')).toBe(HAN);
+    expect(storedAuthorKac([{ role: 'author', name: '한강', kac: null }], '한강')).toBeNull();
+    expect(storedAuthorKac([{ role: 'author', name: '한강' }], '한강')).toBeUndefined();
+    expect(storedAuthorKac([{ role: 'translator', name: '한강', kac: HAN }], '한강')).toBeNull();
+    expect(storedAuthorKac([{ role: 'author', name: '한강희', kac: HAN }], '한강')).toBeNull();
+  });
+
+  it('LOD 전거 — 이 이름 자리의 전거만 (옮긴이 제외, 수가 안 맞으면 없음)', () => {
+    const lod = [
+      { kac: HARARI, label: 'Harari, Yuval Noah' },
+      { kac: CHO, label: '조현욱' },
+    ];
+    expect(lodAuthorKac(['유발 하라리'], ['조현욱'], lod, '유발 하라리')).toBe(HARARI);
+    expect(lodAuthorKac(['유발 하라리'], ['조현욱'], lod, '조현욱')).toBeNull();
+    expect(lodAuthorKac(['유발 하라리'], [], lod, '유발 하라리')).toBeNull();
+  });
+
+  it('하나로 모일 때만 — 다른 전거가 섞이면(동명이인) 이름 기반', () => {
+    expect(resolveShortcutKac([HAN, undefined, null, HAN])).toBe(HAN);
+    expect(resolveShortcutKac([HAN, 'KAC199999999'])).toBeNull();
+    expect(resolveShortcutKac([null, undefined])).toBeNull();
+    expect(resolveShortcutKac([])).toBeNull();
+  });
+
+  it('전거를 붙이면 바로가기가 전거로', () => {
+    const tagged = withShortcutKac(items, '한강', HAN);
+    expect(tagged[2].matchedPerson?.kac).toBe(HAN);
+    expect(tagged[1].matchedPerson?.kac).toBeUndefined();
+    expect(tagged[3].matchedPerson?.kac).toBeUndefined();
+    expect(searchedPeople(tagged, 2, '한강')).toEqual([
+      { tmdbId: null, name: '한강', role: 'author', kac: HAN },
+    ]);
+    expect(searchedPeople(items, 2, '한강')).toEqual([
+      { tmdbId: null, name: '한강', role: 'author', kac: null },
+    ]);
   });
 });

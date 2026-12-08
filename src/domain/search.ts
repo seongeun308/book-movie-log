@@ -56,6 +56,11 @@ export type MatchedPerson = {
   originalName?: string | null;
   /** TMDB 인물 id — 영화 인물 상세(28 · W21)로 가는 링크. 책 저자·예전 배포 응답에는 없음 */
   tmdbId?: number | null;
+  /**
+   * 책 저자 전거번호(KAC…) — 검색 저자 바로가기를 전거 페이지로. 찾은 책들이 한 전거로 모일 때만
+   * (domain/author resolveShortcutKac). 없으면 이름 기반
+   */
+  kac?: string | null;
 };
 
 export type SearchResponse = {
@@ -219,8 +224,8 @@ export function matchedPersonLabel(p: MatchedPerson | null | undefined): string 
 
 export type SearchedPerson =
   | { tmdbId: number; name: string; role: 'director' | 'cast' }
-  /** 책 저자 — 전거번호는 검색 결과에 없어 이름 기반 저자 페이지로 */
-  | { tmdbId: null; name: string; role: 'author' };
+  /** 책 저자 — 전거번호(kac)가 있으면 전거 페이지, 없으면 이름 기반 저자 페이지로 */
+  | { tmdbId: null; name: string; role: 'author'; kac: string | null };
 
 /**
  * 인물 이름으로 찾은 결과에서 그 인물들 — 검색 결과 위 "인물" 바로가기 (28 · W21).
@@ -242,7 +247,10 @@ export function searchedPeople(
     } else if (p.role === 'author' && query && nameMatch(p.name, query) === 'exact') {
       const key = compactName(p.name);
       if (out.some((o) => o.role === 'author' && compactName(o.name) === key)) continue;
-      out.push({ tmdbId: null, name: p.name, role: 'author' });
+      const kac = items.find(
+        (x) => x.matchedPerson?.role === 'author' && compactName(x.matchedPerson.name) === key,
+      )?.matchedPerson?.kac;
+      out.push({ tmdbId: null, name: p.name, role: 'author', kac: kac ?? null });
     } else continue;
     if (out.length >= max) break;
   }

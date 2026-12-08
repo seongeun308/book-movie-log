@@ -315,7 +315,7 @@ describe('searchedPeople', () => {
     ];
     expect(searchedPeople(items)).toEqual([]);
     expect(searchedPeople(items, 2, '한강')).toEqual([
-      { tmdbId: null, name: '한 강', role: 'author' },
+      { tmdbId: null, name: '한 강', role: 'author', kac: null },
     ]);
   });
 });

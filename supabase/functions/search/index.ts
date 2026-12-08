@@ -2,6 +2,15 @@
 // 제목뿐 아니라 인물(감독·출연·저자) 이름으로 찾은 결과도 합쳐서,
 // 호출한 사용자의 기존 기록("이미 기록됨" / "다른 판본 기록 있음")을 붙여 돌려줌.
 import { TtlCache } from '../_shared/cache.ts';
+import { adminClient } from '../_shared/clients.ts';
+import {
+  lodAuthorKac,
+  resolveShortcutKac,
+  shortcutAuthorIsbns,
+  shortcutAuthorName,
+  storedAuthorKac,
+  withShortcutKac,
+} from '../_shared/domain/author.ts';
 import {
   isbnQuery,
   normalizeTitle,
@@ -34,6 +43,7 @@ import {
   tmdbPoster,
   type TmdbMovie,
 } from '../_shared/sources/tmdb.ts';
+import { lodCreatorsByIsbn } from '../_shared/sources/lod.ts';
 import { searchTmdbPersonMovies } from '../_shared/sources/tmdbPeople.ts';
 
 type Body = { query?: string; scope?: SearchScope };
@@ -53,6 +63,7 @@ Deno.serve(
     let external = cache.get(cacheKey);
     if (!external) {
       external = await searchExternal(query, scope);
+      external = { ...external, items: await withAuthorAuthority(external.items, query) };
       // 전부 실패한 결과는 캐시하지 않음
       if (external.items.length || !external.failed.length) cache.set(cacheKey, external);
     }
@@ -222,4 +233,49 @@ function kakaoItems(docs: KakaoBook[], query: string): SearchItem[] {
     });
   }
   return books;
+}
+
+/** 저자 바로가기 전거 확인용 LOD 타임아웃 — 검색이 눈에 띄게 늦어지지 않게 짧게 (보통 0.1~0.5초) */
+const LOD_TIMEOUT_MS = 1200;
+
+/**
+ * 검색 저자 바로가기를 전거 페이지로 (28 · W21 2차) — 이름이 검색어와 같은 저자의 책 앞 3권에서
+ * 전거를 모아 하나로 모일 때만 붙임 (domain/author resolveShortcutKac). 저장된 작품(works.creators)을 먼저 보고,
+ * 저장 안 된 책만 LOD 를 ISBN 으로 병렬 조회. 실패·시간 초과·불일치면 그대로(이름 기반).
+ */
+async function withAuthorAuthority(items: SearchItem[], query: string): Promise<SearchItem[]> {
+  const name = shortcutAuthorName(items, query);
+  if (!name) return items;
+  const isbns = shortcutAuthorIsbns(items, name);
+  try {
+    const { data, error } = await adminClient()
+      .from('works')
+      .select('source_id, creators')
+      .eq('source', 'kakao')
+      .in('source_id', isbns);
+    if (error) console.warn('works kac', error);
+    const stored = new Map<string, string | null | undefined>(
+      (data ?? []).map((w) => [
+        w.source_id as string,
+        storedAuthorKac(Array.isArray(w.creators) ? w.creators : [], name),
+      ]),
+    );
+    const found = await Promise.all(
+      isbns.map(async (isbn) => {
+        const known = stored.get(isbn);
+        if (known !== undefined) return known;
+        const item = items.find((i) => i.isbn13 === isbn);
+        if (!item) return null;
+        const lod = await lodCreatorsByIsbn(isbn, LOD_TIMEOUT_MS).catch(
+          (e) => (console.warn('lod shortcut', e), null),
+        );
+        return lod ? lodAuthorKac(item.creators, item.translators, lod, name) : null;
+      }),
+    );
+    const kac = resolveShortcutKac(found);
+    return kac ? withShortcutKac(items, name, kac) : items;
+  } catch (e) {
+    console.warn('author shortcut', e);
+    return items;
+  }
 }

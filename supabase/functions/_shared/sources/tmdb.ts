@@ -1,4 +1,5 @@
 // TMDB v3 — 인증은 API Read Access Token (Bearer). 표시 의무: About/Credits 에 TMDB 고지 (README 참고)
+import { type CreatorEntry, pickDirectors } from '../domain/workInfo.ts';
 import { fetchJson } from '../http.ts';
 
 const BASE = 'https://api.themoviedb.org/3';
@@ -25,8 +26,8 @@ export type TmdbDetails = {
   /** 줄거리 — 요청 언어로 번역이 없으면 빈 문자열 */
   overview?: string | null;
   credits?: {
-    crew: { job: string; name: string }[];
-    cast?: { name: string; character: string | null; order: number }[];
+    crew: { id: number; job: string; name: string }[];
+    cast?: { id: number; name: string; character: string | null; order: number }[];
   };
 };
 
@@ -35,7 +36,10 @@ export const hasTmdbToken = () => Boolean(Deno.env.get('TMDB_READ_TOKEN'));
 function get<T>(path: string, params: Record<string, string>) {
   const qs = new URLSearchParams({ language: 'ko-KR', ...params });
   return fetchJson<T>(`${BASE}${path}?${qs}`, {
-    headers: { Authorization: `Bearer ${Deno.env.get('TMDB_READ_TOKEN')}`, accept: 'application/json' },
+    headers: {
+      Authorization: `Bearer ${Deno.env.get('TMDB_READ_TOKEN')}`,
+      accept: 'application/json',
+    },
   });
 }
 
@@ -59,8 +63,9 @@ export function tmdbPoster(path: string | null, size: 'w185' | 'w342' | 'w500' =
   return path ? `${TMDB_IMAGE}/${size}${path}` : null;
 }
 
-export function tmdbDirectors(d: TmdbDetails): string[] {
-  return (d.credits?.crew ?? []).filter((c) => c.job === 'Director').map((c) => c.name);
+/** 감독 — creators 항목 {role, name, tmdbId} (domain/workInfo pickDirectors) */
+export function tmdbDirectors(d: TmdbDetails): CreatorEntry[] {
+  return pickDirectors(d.credits?.crew ?? []);
 }
 
 export type TmdbImage = {
@@ -77,7 +82,10 @@ export async function getTmdbPosters(id: string): Promise<TmdbImage[]> {
   if (!/^\d+$/.test(id)) throw new Error('bad tmdb id');
   const qs = new URLSearchParams({ include_image_language: 'ko,en,null' });
   const data = await fetchJson<{ posters: TmdbImage[] }>(`${BASE}/movie/${id}/images?${qs}`, {
-    headers: { Authorization: `Bearer ${Deno.env.get('TMDB_READ_TOKEN')}`, accept: 'application/json' },
+    headers: {
+      Authorization: `Bearer ${Deno.env.get('TMDB_READ_TOKEN')}`,
+      accept: 'application/json',
+    },
   });
   return data.posters ?? [];
 }

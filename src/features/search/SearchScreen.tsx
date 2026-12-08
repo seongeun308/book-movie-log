@@ -18,6 +18,8 @@ import { useWorkSearch } from '@/queries/works';
 import { useTheme } from '@/theme/ThemeProvider';
 import { fonts, radius, spacing } from '@/theme/tokens';
 
+import { SearchedPeople } from '@/features/person/SearchedPeople';
+
 import { goBarcode } from './goBarcode';
 import { SearchResultCard } from './SearchResultCard';
 import { EmptyState, ErrorState } from './SearchStates';
@@ -179,13 +181,19 @@ function MobileSearch() {
           keyboardDismissMode="on-drag"
           style={showingStale && styles.stale}
           ListHeaderComponent={
-            search.data?.failedSources.length ? (
-              <Text variant="caption" color="textSecondary" style={styles.notice}>
-                {search.data.failedSources.some((s) => s === 'kakao')
-                  ? '책 정보를 불러오지 못했어요. 영화 결과만 보여요.'
-                  : '영화 정보를 불러오지 못했어요. 책 결과만 보여요.'}
-              </Text>
-            ) : undefined
+            <>
+              {search.data?.failedSources.length ? (
+                <Text variant="caption" color="textSecondary" style={styles.notice}>
+                  {search.data.failedSources.some((s) => s === 'kakao')
+                    ? '책 정보를 불러오지 못했어요. 영화 결과만 보여요.'
+                    : '영화 정보를 불러오지 못했어요. 책 결과만 보여요.'}
+                </Text>
+              ) : null}
+              {/* 감독·배우 이름으로 찾았으면 인물 상세 바로가기 (28) */}
+              <View style={styles.people}>
+                <SearchedPeople items={search.data?.items} from={isWeb ? null : 'search'} />
+              </View>
+            </>
           }
           ListEmptyComponent={showingStale ? undefined : <EmptyState />}
           ListFooterComponent={groups.length ? <ManualLink /> : undefined}
@@ -246,6 +254,7 @@ const styles = StyleSheet.create({
   stale: { opacity: 0.6 },
   loading: { marginTop: spacing.xxl },
   notice: { paddingHorizontal: spacing.lg, paddingBottom: spacing.sm },
+  people: { paddingHorizontal: spacing.lg, paddingBottom: spacing.sm },
   editions: {
     flexDirection: 'row',
     alignItems: 'center',

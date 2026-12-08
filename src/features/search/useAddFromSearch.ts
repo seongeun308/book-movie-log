@@ -12,9 +12,10 @@ type Mode = 'create' | 'newRound';
 
 /**
  * 검색 결과 → 공유 캐시 저장(import-work) → 05 상태 시트(웹은 W11 모달).
- * 03 검색과 W10 검색 결과가 같이 씀.
+ * 03 검색과 W10 검색 결과, 28 · W21 인물 상세의 작품 목록이 같이 씀.
+ * detailFrom: 상세를 열 때 넘길 from — 검색 시트 위(기본 'search')면 상세에 닫기 버튼, 일반 화면이면 null(뒤로 버튼)
  */
-export function useAddFromSearch() {
+export function useAddFromSearch({ detailFrom = 'search' }: { detailFrom?: string | null } = {}) {
   const importWork = useImportWork();
   const importing = importWork.isPending ? importWork.variables : null;
 
@@ -77,7 +78,10 @@ export function useAddFromSearch() {
   const openDetail = (item: SearchItem) => {
     // from=search — 앱은 검색 시트 위에 상세가 한 겹 더 올라와 뒤로 버튼이 없으므로 닫기 버튼을 둠
     const open = (id: string) =>
-      router.push({ pathname: '/work/[id]', params: { id, from: 'search' } });
+      router.push({
+        pathname: '/work/[id]',
+        params: detailFrom ? { id, from: detailFrom } : { id },
+      });
     const known = item.recorded?.workId ?? item.otherEdition?.workId;
     if (known) open(known);
     else importThen(item, undefined, open);

@@ -16,6 +16,7 @@ import {
   personTypeFirst,
   pickPeople,
   representative,
+  searchedPeople,
   type PersonCandidate,
   type SearchItem,
   wantsPersonSearch,
@@ -283,4 +284,25 @@ it('원어 이름으로 찾은 인물도 이름 일치 단계', () => {
       (i) => i.sourceId,
     ),
   ).toEqual(['1', '2']);
+});
+
+describe('searchedPeople', () => {
+  const item = (key: string, matchedPerson: SearchItem['matchedPerson']) =>
+    ({ key, matchedPerson }) as SearchItem;
+  it('TMDB id 가 있는 감독·배우만, 순서대로 한 번씩', () => {
+    expect(
+      searchedPeople([
+        item('a', { role: 'author', name: '봉준호' }),
+        item('b', { role: 'director', name: '봉준호', tmdbId: 21684 }),
+        item('c', { role: 'cast', name: '봉준호', tmdbId: 21684 }),
+        item('d', { role: 'cast', name: '송강호' }),
+        item('e', null),
+        item('f', { role: 'cast', name: '봉준호2', tmdbId: 5 }),
+        item('g', { role: 'cast', name: '봉준호3', tmdbId: 6 }),
+      ]),
+    ).toEqual([
+      { tmdbId: 21684, name: '봉준호', role: 'director' },
+      { tmdbId: 5, name: '봉준호2', role: 'cast' },
+    ]);
+  });
 });

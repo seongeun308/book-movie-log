@@ -1,7 +1,7 @@
 import type { CoverOverride } from '@/domain/cover';
 import type { CommonGenre } from '@/domain/genre';
 import type { IsoDate, RecordState, RecordStatus, WorkType } from '@/domain/types';
-import { type CastMember, parseCast } from '@/domain/workInfo';
+import { type CastMember, parseCast, parseCreators } from '@/domain/workInfo';
 import { getSupabase } from '@/lib/supabase';
 
 import { fetchCoverOverrides, localCoverOverrides } from './covers';
@@ -9,7 +9,12 @@ import { ApiError } from './errors';
 import { LOCAL_DB_ENABLED, readRow, readRows } from './local/db';
 import { cacheWork, ensureLocalReady } from './local/sync';
 
-export type Creator = { role: 'director' | 'author' | 'translator' | string; name: string };
+/** tmdbId: TMDB 감독 인물 id — 인물 상세(28 · W21) 링크 */
+export type Creator = {
+  role: 'director' | 'author' | 'translator' | string;
+  name: string;
+  tmdbId?: number;
+};
 
 export type WorkInfo = {
   id: string;
@@ -74,7 +79,7 @@ function toWork(r: any): WorkInfo {
     title: r.title,
     originalTitle: r.original_title,
     releaseDate: r.release_date,
-    creators: Array.isArray(r.creators) ? r.creators : [],
+    creators: parseCreators(r.creators),
     commonGenres: r.common_genres ?? [],
     coverUrl: r.cover_url,
     palette: r.palette,

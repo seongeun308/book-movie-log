@@ -14,6 +14,8 @@ import { useWorkSearch } from '@/queries/works';
 import { useTheme } from '@/theme/ThemeProvider';
 import { radius, spacing } from '@/theme/tokens';
 
+import { SearchedPeople } from '@/features/person/SearchedPeople';
+
 import { goManual } from './useAddFromSearch';
 
 const MAX = 6;
@@ -74,6 +76,8 @@ export function HeaderSearchSuggest({
   } else {
     body = (
       <View style={search.isPlaceholderData && styles.stale}>
+        {/* 감독·배우 이름으로 찾았으면 맨 위에 인물 바로가기 (W21) */}
+        <SearchedPeople items={search.data?.items} compact onBeforeOpen={onClose} />
         {groups.map((g) => {
           const item = representative(g);
           // 인물로 찾았으면 감독/저자 대신 "출연 송강호" 처럼 찾은 이유를

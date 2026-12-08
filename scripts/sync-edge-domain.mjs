@@ -13,6 +13,7 @@ export const EDGE_DOMAIN_FILES = [
   'ocr.ts',
   'ocrQuota.ts',
   'workInfo.ts',
+  'person.ts',
 ];
 export const HEADER =
   '// 자동 생성 — 원본은 src/domain. `npm run sync:edge` 로 갱신 (직접 고치지 말 것)\n';
@@ -21,8 +22,10 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 export const srcDir = join(root, 'src/domain');
 export const outDir = join(root, 'supabase/functions/_shared/domain');
 
+/** 같은 폴더 파일 import 는 Deno 가 읽게 확장자를 붙임 (`from './search'` → `from './search.ts'`) */
 export function expected(file) {
-  return HEADER + readFileSync(join(srcDir, file), 'utf8');
+  const src = readFileSync(join(srcDir, file), 'utf8');
+  return HEADER + src.replace(/(from '\.\/[\w.-]+?)(?<!\.ts)'/g, "$1.ts'");
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

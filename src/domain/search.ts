@@ -54,6 +54,8 @@ export type MatchedPerson = {
   name: string;
   /** 원어 이름 — "Christopher Nolan" 으로 찾은 경우도 이름 일치로 보기 위해 (영화만) */
   originalName?: string | null;
+  /** TMDB 인물 id — 영화 인물 상세(28 · W21)로 가는 링크. 책 저자·예전 배포 응답에는 없음 */
+  tmdbId?: number | null;
 };
 
 export type SearchResponse = {
@@ -213,6 +215,24 @@ const ROLE_LABEL: Record<PersonRole, string> = {
 /** 카드에 붙일 짧은 표시 — "감독 봉준호", "출연 송강호", "저자 한강" */
 export function matchedPersonLabel(p: MatchedPerson | null | undefined): string | null {
   return p ? `${ROLE_LABEL[p.role]} ${p.name}` : null;
+}
+
+export type SearchedPerson = { tmdbId: number; name: string; role: 'director' | 'cast' };
+
+/**
+ * 인물 이름으로 찾은 영화 결과에서 그 인물들 — 검색 결과 위 "인물" 바로가기 (28 · W21).
+ * TMDB id 가 있는 사람만, 결과 순서대로, 같은 사람은 한 번 (역할은 처음 나온 것).
+ */
+export function searchedPeople(items: readonly SearchItem[], max = MAX_PEOPLE): SearchedPerson[] {
+  const out: SearchedPerson[] = [];
+  for (const i of items) {
+    const p = i.matchedPerson;
+    if (!p?.tmdbId || (p.role !== 'director' && p.role !== 'cast')) continue;
+    if (out.some((o) => o.tmdbId === p.tmdbId)) continue;
+    out.push({ tmdbId: p.tmdbId, name: p.name, role: p.role });
+    if (out.length >= max) break;
+  }
+  return out;
 }
 
 /** 이 인기(TMDB popularity) 이상인 영화인이면 인물 결과에서 영화를 책보다 먼저 (봉준호 3.4, 송강호 2.6) */

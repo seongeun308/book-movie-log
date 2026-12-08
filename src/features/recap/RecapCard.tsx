@@ -1,5 +1,5 @@
 import type { Ref } from 'react';
-import { StyleSheet, Text, View, type HostInstance } from 'react-native';
+import { PixelRatio, StyleSheet, Text, View, type HostInstance } from 'react-native';
 
 import { genreName } from '@/domain/genre';
 import { RECAP_TILE_LIMIT, recapCountLine, type YearRecap } from '@/domain/recap';
@@ -34,7 +34,9 @@ export function RecapCard({ recap, width, watermark, ref }: Props) {
   const cols = 4;
   const gap = 12 * u;
   const pad = 72 * u;
-  const tileW = (width - pad * 2 - gap * (cols - 1)) / cols;
+  // 픽셀 단위로 내림 — 딱 맞는 소수 폭이면 앱(Yoga) 반올림에 넷째 칸이 다음 줄로 밀림
+  const px = PixelRatio.get();
+  const tileW = Math.floor(((width - pad * 2 - gap * (cols - 1)) / cols) * px) / px;
   const facts = [
     recap.genres[0] ? `많이 본 장르 ${genreName(recap.genres[0].genre)}` : null,
     recap.busiestMonth ? `가장 바빴던 달 ${recap.busiestMonth.month}월` : null,

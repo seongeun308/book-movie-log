@@ -92,7 +92,7 @@ export function SettingsScreen() {
       <SettingsSection title="알림">
         <SettingsRow
           label="읽는 중인 책 리마인드"
-          description="읽는 중인 책에 3일 동안 기록이 없으면, 고른 시각에 알려 드려요."
+          description="읽는 중인 책에 3일 동안 기록이 없으면 고른 시각에 알려 드려요. 석 달 넘게 멈춘 책은 빼요."
           trailing={
             <Switch
               accessibilityLabel="읽는 중인 책 리마인드"

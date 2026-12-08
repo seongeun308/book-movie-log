@@ -227,7 +227,13 @@ function Navigation() {
                 options={
                   isWeb
                     ? { headerShown: false, ...WEB_FULL }
-                    : { headerShown: true, headerBackButtonDisplayMode: 'minimal', title: '' }
+                    : {
+                        headerShown: true,
+                        // 넘겨 보는 카드 안쪽 스크롤은 헤더 높이를 스스로 비키지 못함 — 헤더를 불투명하게
+                        headerTransparent: false,
+                        headerBackButtonDisplayMode: 'minimal',
+                        title: '',
+                      }
                 }
               />
               {/* 06 리뷰 작성 — 취소/저장 헤더가 있는 모달. 웹 W13 은 화면 폭 전체 페이지(상단·하단 바를 화면이 그림) */}

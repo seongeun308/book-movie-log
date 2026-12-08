@@ -1,7 +1,7 @@
 -- pgTAP: `npx supabase test db`
 -- 외부 API 캐시 주기 갱신 (20261220000000_cache_refresh.sql · domain/cacheRefresh.ts)
 begin;
-select plan(16);
+select plan(18);
 
 -- 기준 시각 2026-12-09, TMDB 150일 → 2026-07-12 이전 / 카카오 30일 → 2026-11-09 이전
 insert into public.works (id, type, source, source_id, title, fetched_at) values
@@ -66,6 +66,20 @@ select throws_ok(
 select throws_ok(
   $$insert into public.cache_refresh (kind, key, attempted_at, failures, next_attempt_at) values ('tmdb_work', 'x', now(), -1, now())$$,
   '23514', null, '실패 횟수는 음수 불가'
+);
+
+select ok(
+  (select purged_at is null from public.cache_refresh where key = 'aaaaaaaa-0000-0000-0000-0000000000c4'),
+  '비운 시각은 처음엔 비어 있음'
+);
+-- 비우기 단계가 쓰는 갱신: TMDB 값만 비워도 제목 등은 그대로 · 제약 통과
+update public.works set overview = null, cast_members = '[]', cover_url = null, palette = null, genres = '{}'
+  where id = 'aaaaaaaa-0000-0000-0000-0000000000c1';
+select is(
+  (select title || '|' || coalesce(cover_url, '-') || '|' || jsonb_array_length(cast_members) from public.works
+   where id = 'aaaaaaaa-0000-0000-0000-0000000000c1'),
+  '오래된 영화|-|0',
+  '사라진 영화 비우기: 제목은 남고 포스터 · 출연진은 빔'
 );
 
 -- 확장 · cron

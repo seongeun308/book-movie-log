@@ -82,12 +82,62 @@ export function isRefreshDue(
   return Number.isNaN(t) || t < staleBefore(kind, now).getTime();
 }
 
+/** 이 시각보다 먼저 받은 TMDB 값은 약관 기한(6개월)을 넘김 */
+export function tmdbLimitBefore(now: Date): Date {
+  return new Date(now.getTime() - TMDB_CACHE_LIMIT_DAYS * DAY);
+}
+
 /** TMDB 캐시 상한(6개월)을 넘긴 행 — 실패가 이어져 갱신하지 못한 것. 응답·로그로 알림 */
 export function isPastTmdbLimit(fetchedAt: string | null | undefined, now: Date): boolean {
   if (!fetchedAt) return false;
   const t = Date.parse(fetchedAt);
   return !Number.isNaN(t) && now.getTime() - t > TMDB_CACHE_LIMIT_DAYS * DAY;
 }
+
+/**
+ * TMDB 에서 사라진(404) 영화 · 인물 — 다시 받을 수 없으니 약관 기한(6개월)이 지나면 TMDB 값을 비움.
+ * 비운 뒤에도 사라짐 표시는 남아 90일마다 다시 확인하고, TMDB 에 다시 생기면 갱신에서 모두 채워짐.
+ */
+export function shouldPurgeMissing(
+  kind: RefreshKind,
+  state: { sourceMissing: boolean; purgedAt: string | null },
+  fetchedAt: string | null | undefined,
+  now: Date,
+): boolean {
+  return (
+    (kind === 'tmdb_work' || kind === 'tmdb_person') &&
+    state.sourceMissing &&
+    !state.purgedAt &&
+    isPastTmdbLimit(fetchedAt, now)
+  );
+}
+
+/**
+ * 사라진 TMDB 영화에서 비우는 값 — TMDB 의 서술 · 이미지 · 목록:
+ *   overview(줄거리 번역문) · cast_members(출연진 · 배역) · cover_url(포스터) · palette(포스터에서 뽑은 색) ·
+ *   genres(TMDB 장르 id 목록).
+ * 남기는 값과 근거: TMDB 약관 1.C 는 "TMDB 에서 받은 정보"의 6개월 넘는 캐시를 금지하므로 엄밀히는 모두 대상.
+ * 다만 이 행은 사용자 본인 기록(records)이 가리키는 작품이라, 기록을 알아볼 최소한의 서지 사실 —
+ * title · original_title · release_date · runtime · country · creators(감독 이름 · 인물 id) · source_id —
+ * 은 남김. 창작성이 없는 사실 값이고 KOBIS 등 공공 출처에도 있는 값, 사용자가 기록하며 확인한 값이며,
+ * TMDB 데이터 사본(포스터 · 줄거리 · 출연진)을 서비스하지 않음. 제목이 없으면 기록 화면 · 통계가 깨짐
+ * (works.title not null). common_genres 는 TMDB 장르를 우리 분류로 옮긴 값(통계)이라 남김.
+ * 화면: 포스터가 없으면 Cover 가 제목 + 기본색 대체 표지(27), 대표색이 없으면 영화 기본색, 소개 · 출연은 숨김.
+ * 엄격하게 하려면 제목도 사용자가 고칠 수 있는 직접 등록으로 옮겨야 함 — 지금은 하지 않음.
+ */
+export const TMDB_WORK_PURGE = {
+  overview: null,
+  cast_members: [],
+  cover_url: null,
+  palette: null,
+  genres: [],
+} as const;
+
+/**
+ * 사라진 TMDB 인물은 행을 지움 — people 은 순수 캐시(사용자 기록이 가리키지 않음)라 남길 이유가 없고,
+ * 사진 · 약력 · 작품 목록이 모두 TMDB 값. 인물 상세는 다시 열면 TMDB 404 로 "불러오지 못함".
+ */
+export const TMDB_PERSON_PURGE = 'delete' as const;
 
 /** 공유 캐시 한 행이 어느 갱신 종류인지 (대상이 아니면 null). DB cache_refresh_due 와 같은 조건 */
 export function refreshKindOf(
@@ -153,7 +203,16 @@ export function basedOnClearBefore(now: Date): Date {
 /** 갱신 함수 응답 — 종류별 결과 수 */
 export type RefreshSummary = Record<
   RefreshKind,
-  { picked: number; updated: number; failed: number; missing: number; pastLimit: number }
+  {
+    picked: number;
+    updated: number;
+    failed: number;
+    missing: number;
+    /** 이번에 갱신하지 못했고(실패) TMDB 기한을 넘긴 것 — 값이 기한을 넘겨 남아 있음 */
+    pastLimit: number;
+    /** 사라진 지 기한이 지나 TMDB 값을 비운(인물은 지운) 것 */
+    purged: number;
+  }
 > & {
   basedOnCleared: number;
   /** 시간 예산(REFRESH_BUDGET_MS)을 넘겨 남은 항목을 다음 실행으로 미룸 */
@@ -164,7 +223,7 @@ export type RefreshSummary = Record<
 
 export function emptySummary(): RefreshSummary {
   const s = {} as RefreshSummary;
-  for (const k of REFRESH_KINDS) s[k] = { picked: 0, updated: 0, failed: 0, missing: 0, pastLimit: 0 };
+  for (const k of REFRESH_KINDS) s[k] = { picked: 0, updated: 0, failed: 0, missing: 0, pastLimit: 0, purged: 0 };
   s.basedOnCleared = 0;
   s.stoppedEarly = false;
   s.skipped = [];

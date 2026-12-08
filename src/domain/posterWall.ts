@@ -8,9 +8,10 @@
  * - 무한 스크롤: 18편씩, 줄 단위로 끊음
  */
 import { gridColumns } from './layout';
-import { libraryGroups, libraryRows, type LibraryRow } from './library';
+import { libraryGroups } from './library';
 import { byTitle, compareDesc, compareText, countLabel } from './shelf';
 import { roundBadge } from './stats';
+import { isBigFrame, packWall, type WallSlot } from './wallLayout';
 import type { WorkListItem } from './workList';
 
 // ───────────────────────── 정렬 ─────────────────────────
@@ -139,15 +140,41 @@ export function frameSize(width: number, borderRatio = 0.06, minBorder = 4): Fra
 
 // ───────────────────────── 줄 · 무한 스크롤 ─────────────────────────
 
-export type WallRow<T> = LibraryRow<T>;
+/**
+ * 벽 한 행 — 연도 명패 또는 액자 띠(wallLayout.packWall). 띠는 보통 한 줄(units 1),
+ * 큰 액자가 있으면 두 줄(units 2). items 는 띠 안 작품(읽는 순서) — 무한 스크롤 편수 계산용.
+ */
+export type WallRow<T> =
+  | { kind: 'head'; key: string; label: string; count: number }
+  | { kind: 'cells'; key: string; items: T[]; slots: WallSlot<T>[]; units: number };
 
-/** 벽 줄 — 관람일순이면 연도 명패 + columns 칸씩, 아니면 명패 없이 */
-export function wallRows<T extends Pick<WorkListItem, 'statusDate'>>(
+/**
+ * 벽 행 — 관람일순이면 연도 명패 + 그 해의 띠, 아니면 명패 없이.
+ * bigFrames 면 평점 높은 작품(isBigFrame)을 2×2 칸 큰 액자로.
+ */
+export function wallRows<T extends Pick<WorkListItem, 'statusDate' | 'rating'>>(
   sorted: readonly T[],
   sort: WallSort,
   columns: number,
+  { bigFrames = false }: { bigFrames?: boolean } = {},
 ): WallRow<T>[] {
-  return libraryRows(libraryGroups(sorted, sort === 'date'), columns);
+  const rows: WallRow<T>[] = [];
+  libraryGroups(sorted, sort === 'date').forEach((g, gi) => {
+    const id = `${g.key}:${gi}`;
+    if (g.label) rows.push({ kind: 'head', key: `h:${id}`, label: g.label, count: g.items.length });
+    let line = 0;
+    for (const band of packWall(g.items, columns, bigFrames ? isBigFrame : undefined)) {
+      rows.push({
+        kind: 'cells',
+        key: `r:${id}:${line}`,
+        items: band.slots.map((s) => s.item),
+        slots: band.slots,
+        units: band.units,
+      });
+      line += band.units;
+    }
+  });
+  return rows;
 }
 
 /** 한 번에 불러오는 편수 (SCREENS 10 "18편씩") — 3열·6열 모두 줄이 딱 맞음 */
@@ -193,8 +220,18 @@ export function popoverLeft(
   cardWidth: number,
   width: number,
 ): number {
-  const x = index * (cell + gap);
-  const right = x + cell + gap / 2;
+  return popoverLeftAt(index * (cell + gap), cell, gap, cardWidth, width);
+}
+
+/** 액자 왼쪽 x · 폭으로 — 살롱 · 큰 액자처럼 칸 위치와 액자 위치가 다를 때 */
+export function popoverLeftAt(
+  x: number,
+  frameWidth: number,
+  gap: number,
+  cardWidth: number,
+  width: number,
+): number {
+  const right = x + frameWidth + gap / 2;
   if (right + cardWidth <= width) return right;
   const left = x - gap / 2 - cardWidth;
   if (left >= 0) return left;

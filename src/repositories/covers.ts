@@ -22,6 +22,8 @@ export function toOverride(r: any): CoverOverride {
     photoUrl: null,
     tmdbPosterPath: r.tmdb_poster_path,
     spineColor: r.spine_color ?? null,
+    spinePhotoPath: r.spine_image_path ?? null,
+    spinePhotoUrl: null,
   };
 }
 
@@ -35,7 +37,7 @@ export async function fetchCoverOverrides(
   if (editionIds.length) targets.push(`edition_id.in.(${editionIds.join(',')})`);
   const { data, error } = await supabase
     .from('user_cover_overrides')
-    .select('id, work_id, edition_id, cover_image_path, tmdb_poster_path')
+    .select('id, work_id, edition_id, cover_image_path, tmdb_poster_path, spine_image_path')
     .or(targets.join(','))
     .is('deleted_at', null);
   if (error) throw new ApiError('internal', '표지 정보를 불러오지 못했어요.');
@@ -67,16 +69,21 @@ function afterCoverChange() {
   if (LOCAL_DB_ENABLED) requestSync(0);
 }
 
-/** 사진 표지에 서명 URL 을 채움 (한 번에 여러 개) */
+/** 사진 표지 · 책등 사진에 서명 URL 을 채움 (한 번에 여러 개) */
 export async function signCoverPhotos(overrides: CoverOverride[]): Promise<CoverOverride[]> {
-  const paths = overrides.map((o) => o.photoPath).filter((p): p is string => !!p);
+  const paths = overrides
+    .flatMap((o) => [o.photoPath, o.spinePhotoPath])
+    .filter((p): p is string => !!p);
   if (paths.length) {
     const signed = await getSupabase()
       .storage.from(BUCKET)
       .createSignedUrls(paths, SIGNED_URL_SECONDS);
-    // 서명에 실패해도 화면은 보여 줌 — 원래 표지로 대체 (resolveCover)
+    // 서명에 실패해도 화면은 보여 줌 — 원래 표지 · 책등 색으로 대체 (resolveCover · toShelfBook)
     const byPath = new Map((signed.data ?? []).map((s) => [s.path, s.signedUrl]));
-    for (const o of overrides) if (o.photoPath) o.photoUrl = byPath.get(o.photoPath) ?? null;
+    for (const o of overrides) {
+      if (o.photoPath) o.photoUrl = byPath.get(o.photoPath) ?? null;
+      if (o.spinePhotoPath) o.spinePhotoUrl = byPath.get(o.spinePhotoPath) ?? null;
+    }
   }
   return overrides;
 }
@@ -85,7 +92,7 @@ async function findExisting(target: CoverTarget) {
   const supabase = getSupabase();
   const query = supabase
     .from('user_cover_overrides')
-    .select('id, cover_image_path, tmdb_poster_path, spine_color')
+    .select('id, cover_image_path, tmdb_poster_path, spine_color, spine_image_path')
     .is('deleted_at', null);
   const { data, error } = await (
     'editionId' in target
@@ -101,18 +108,31 @@ type ExistingOverride = {
   cover_image_path: string | null;
   tmdb_poster_path: string | null;
   spine_color: string | null;
+  spine_image_path: string | null;
 };
 
 type OverrideFields = Partial<
-  Pick<ExistingOverride, 'cover_image_path' | 'tmdb_poster_path' | 'spine_color'>
+  Pick<
+    ExistingOverride,
+    'cover_image_path' | 'tmdb_poster_path' | 'spine_color' | 'spine_image_path'
+  >
 >;
 
-/** 오버라이드 한 행을 대상당 하나로 유지 (부분 유니크 인덱스라 upsert 대신 찾아서 갱신) */
+/** 표지 · 책등 칸 중 하나라도 남아 있는지 — 다 비면 행을 소프트 삭제 */
+const keepsAny = (o: ExistingOverride, clearing: (keyof OverrideFields)[]) =>
+  (['cover_image_path', 'tmdb_poster_path', 'spine_color', 'spine_image_path'] as const).some(
+    (k) => !clearing.includes(k) && !!o[k],
+  );
+
+/**
+ * 오버라이드 한 행을 대상당 하나로 유지 (부분 유니크 인덱스라 upsert 대신 찾아서 갱신).
+ * 바꾸기 전 행을 돌려줌 — 바뀐 사진 파일을 지우는 데 씀.
+ */
 async function saveOverride(
   target: CoverTarget,
   fields: OverrideFields,
   message = '표지를 바꾸지 못했어요.',
-): Promise<string | null> {
+): Promise<ExistingOverride | null> {
   const supabase = getSupabase();
   const existing = await findExisting(target);
   const { error } = existing
@@ -124,7 +144,7 @@ async function saveOverride(
         ...fields,
       });
   if (error) throw new ApiError('internal', message);
-  return existing?.cover_image_path ?? null;
+  return existing;
 }
 
 async function removePhoto(path: string | null) {
@@ -133,8 +153,8 @@ async function removePhoto(path: string | null) {
   await getSupabase().storage.from(BUCKET).remove([path]);
 }
 
-/** 책: 압축한 사진(로컬 JPEG)을 올리고 표지로 지정 */
-export async function setPhotoCover(target: CoverTarget, jpegUri: string): Promise<void> {
+/** 로컬 JPEG 를 covers/{user_id}/{id}.jpg 로 올리고 경로를 돌려줌 */
+async function uploadPhoto(jpegUri: string): Promise<string> {
   const supabase = getSupabase();
   const { data: auth } = await supabase.auth.getUser();
   const userId = auth.user?.id;
@@ -148,9 +168,35 @@ export async function setPhotoCover(target: CoverTarget, jpegUri: string): Promi
   if (upload.error) {
     throw new ApiError('internal', '사진을 올리지 못했어요. 잠시 후 다시 시도해 주세요.');
   }
+  return path;
+}
+
+/** 책: 압축한 사진(로컬 JPEG)을 올리고 표지로 지정 */
+export async function setPhotoCover(target: CoverTarget, jpegUri: string): Promise<void> {
+  const path = await uploadPhoto(jpegUri);
   try {
     const previous = await saveOverride(target, { cover_image_path: path, tmdb_poster_path: null });
-    await removePhoto(previous);
+    await removePhoto(previous?.cover_image_path ?? null);
+    afterCoverChange();
+  } catch (e) {
+    await removePhoto(path);
+    throw e;
+  }
+}
+
+/**
+ * 11 책장 — 책등 사진(잘라 압축한 로컬 JPEG)을 올리고 책등으로 지정. 표지 사진과 같은 버킷 · 권한.
+ * 사진과 고른 색은 둘 중 하나라 고른 색은 비움 (domain/spinePhoto). 온라인 전용(표지 사진과 같음).
+ */
+export async function setSpinePhoto(target: CoverTarget, jpegUri: string): Promise<void> {
+  const path = await uploadPhoto(jpegUri);
+  try {
+    const previous = await saveOverride(
+      target,
+      { spine_image_path: path, spine_color: null },
+      '책등 사진을 저장하지 못했어요.',
+    );
+    await removePhoto(previous?.spine_image_path ?? null);
     afterCoverChange();
   } catch (e) {
     await removePhoto(path);
@@ -165,7 +211,7 @@ export async function setTmdbPoster(workId: string, posterPath: string): Promise
     { workId },
     { cover_image_path: null, tmdb_poster_path: posterPath },
   );
-  await removePhoto(previous);
+  await removePhoto(previous?.cover_image_path ?? null);
   afterCoverChange();
 }
 
@@ -179,7 +225,7 @@ export async function resetCover(target: CoverTarget): Promise<void> {
   const { error } = await getSupabase()
     .from('user_cover_overrides')
     .update(
-      existing.spine_color
+      keepsAny(existing, ['cover_image_path', 'tmdb_poster_path'])
         ? { cover_image_path: null, tmdb_poster_path: null }
         : { deleted_at: new Date().toISOString() },
     )
@@ -191,25 +237,35 @@ export async function resetCover(target: CoverTarget): Promise<void> {
 
 /**
  * 11 책장 길게 누르기 — 책등 색 바꾸기. null 이면 원래 색(판본·표지·장르)으로.
- * 표지 사진·포스터와 같은 행이라, 지울 때 표지 칸이 남아 있으면 그 칸만 비움.
+ * 책등 사진이 있으면 함께 지움(사진과 고른 색은 둘 중 하나 — "색으로 돌아가기").
+ * 표지 사진·포스터와 같은 행이라, 지울 때 표지 칸이 남아 있으면 책등 칸만 비움.
  */
 export async function setSpineColor(target: CoverTarget, color: string | null): Promise<void> {
   const message = '책등 색을 바꾸지 못했어요.';
   if (color === null) {
     const existing = await findExisting(target);
-    if (!existing?.spine_color) return;
-    const keep = existing.cover_image_path || existing.tmdb_poster_path;
+    if (!existing?.spine_color && !existing?.spine_image_path) return;
     const { error } = await getSupabase()
       .from('user_cover_overrides')
-      .update(keep ? { spine_color: null } : { deleted_at: new Date().toISOString() })
+      .update(
+        keepsAny(existing, ['spine_color', 'spine_image_path'])
+          ? { spine_color: null, spine_image_path: null }
+          : { deleted_at: new Date().toISOString() },
+      )
       .eq('id', existing.id);
     if (error) throw new ApiError('internal', message);
+    await removePhoto(existing.spine_image_path);
     afterCoverChange();
     return;
   }
   const hex = normalizeSpineColor(color);
   if (!hex) throw new ApiError('bad_request', '색이 올바르지 않아요.');
-  await saveOverride(target, { spine_color: hex }, message);
+  const previous = await saveOverride(
+    target,
+    { spine_color: hex, spine_image_path: null },
+    message,
+  );
+  await removePhoto(previous?.spine_image_path ?? null);
   afterCoverChange();
 }
 

@@ -6,7 +6,6 @@ import { GestureDetector, usePinchGesture } from 'react-native-gesture-handler';
 
 import {
   cellWidth,
-  frameSize,
   WALL_COLUMNS_MOBILE,
   wallCountLabel,
   zoomColumns,
@@ -16,7 +15,8 @@ import {
 import type { WorkListItem } from '@/domain/workList';
 import { showActions } from '@/lib/actionSheet';
 import { useTheme } from '@/theme/ThemeProvider';
-import { DEFAULT_WALL_DECOR, effectiveWallDecor, FRAME_BORDER, type WallDecor } from '@/domain/decor';
+import { DEFAULT_WALL_DECOR, FRAME_BORDER, type WallDecor } from '@/domain/decor';
+import type { BandMetrics } from '@/domain/wallLayout';
 import { wallPalette } from '@/theme/decor';
 import { fonts, spacing } from '@/theme/tokens';
 
@@ -35,7 +35,7 @@ type Props = {
   header: ReactElement;
   /** 정렬·'볼 예정'이 바뀌면 처음 18편부터 */
   resetKey: string;
-  /** 21 서재 꾸미기 — 벽지 · 액자 */
+  /** 21 서재 꾸미기 — 벽지 · 액자 · 배치 · 큰 액자 */
   decor?: WallDecor;
 };
 
@@ -55,7 +55,8 @@ const changeStatus = (it: WorkListItem) =>
   });
 
 /**
- * 10 영화 서재 · 포스터 벽 (iOS) — 흰 액자 포스터 3열, 줄마다 위쪽 조명.
+ * 10 영화 서재 · 포스터 벽 (iOS) — 액자 포스터 3열(정렬 그리드 또는 살롱), 줄마다 위쪽 조명.
+ * 큰 액자를 켜면 평점 4.5 이상은 2×2 칸.
  * 두 손가락으로 벌리면 2열(크게), 오므리면 4열(작게). 18편씩 이어 붙이는 무한 스크롤,
  * 더 있으면 아래 가장자리를 벽 색으로 흐리게, 끝에 "48편 중 N편".
  * 포스터 탭 → 상세, 길게 누르기 → 상태 바꾸기 · 상세 보기.
@@ -70,16 +71,22 @@ export function PosterWall({
   decor = DEFAULT_WALL_DECOR,
 }: Props) {
   const { scheme, colors } = useTheme();
-  const { wallpaper, frame } = effectiveWallDecor(decor);
+  const { wallpaper, frame, layout, bigFrames } = decor;
   const wall = wallPalette(wallpaper, frame, scheme);
   const border = FRAME_BORDER[frame];
   const [columns, setColumns] = useState(WALL_COLUMNS_MOBILE);
   const gap = columns >= 4 ? spacing.md : spacing.lg;
-  const size = useMemo(
-    () => frameSize(cellWidth(width, columns, gap), border.ratio, border.min),
-    [width, columns, gap, border],
+  const metrics = useMemo<BandMetrics>(
+    () => ({ cell: cellWidth(width, columns, gap), gap, border, layout }),
+    [width, columns, gap, border, layout],
   );
-  const { rows, shown, total, done, more, reset } = useWall(items, sort, showPlanned, columns);
+  const { rows, shown, total, done, more, reset } = useWall(
+    items,
+    sort,
+    showPlanned,
+    columns,
+    bigFrames,
+  );
 
   // 정렬·'볼 예정'을 바꾸면 처음 18편부터
   const [seenKey, setSeenKey] = useState(resetKey);
@@ -109,14 +116,13 @@ export function PosterWall({
     ({ item }: { item: WallRow<WorkListItem> }) => (
       <WallRowView
         row={item}
-        size={size}
-        gap={gap}
+        metrics={metrics}
         wall={wall}
         onPress={openWork}
         onLongPress={actions}
       />
     ),
-    [size, gap, wall, actions],
+    [metrics, wall, actions],
   );
 
   const footer =
@@ -129,7 +135,7 @@ export function PosterWall({
       <View collapsable={false} style={[styles.root, { backgroundColor: wall.wall }]}>
         <WallBackdrop backdrop={wall.backdrop} />
         <FlashList
-          key={`${resetKey}:${columns}`}
+          key={`${resetKey}:${columns}:${layout}:${bigFrames}`}
           data={rows}
           keyExtractor={(r) => r.key}
           getItemType={(r) => r.kind}

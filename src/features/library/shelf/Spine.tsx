@@ -1,4 +1,5 @@
-import { memo } from 'react';
+import { Image } from 'expo-image';
+import { memo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { verticalChars, type ShelfBook } from '@/domain/shelf';
@@ -25,10 +26,14 @@ const RIBBON_IN = 12;
 
 /**
  * 책등 한 권 (11 · W5) — 일반 View 로 그림: 색 면 + 위아래 띠 + 세로쓰기 제목(한 글자씩) + 아래 출판사.
+ * 책등 사진(domain/spinePhoto)이 있으면 색 · 글자 대신 사진 — 못 불러오면(오프라인 등) 색으로.
  * 지금 읽는 중이면 위에 빨간 책갈피, 읽을 예정이면 반투명.
  */
 export const Spine = memo(function Spine({ book, shelf, onPress, onLongPress, lifted }: Props) {
-  const { item, width, height, color, textColor, reading, planned } = book;
+  const { item, width, height, color, textColor, reading, planned, photo } = book;
+  // 사진을 못 불러오면 그 URL 동안은 색 책등으로
+  const [failed, setFailed] = useState<string | null>(null);
+  const showPhoto = !!photo && failed !== photo.uri;
 
   // 글자 크기 — 두께에 맞춰 (얇은 책은 작게), 제목은 남는 높이만큼만
   const titleSize = Math.max(9, Math.min(15, Math.floor(width * 0.5)));
@@ -50,7 +55,7 @@ export const Spine = memo(function Spine({ book, shelf, onPress, onLongPress, li
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityHint={
-        isWeb ? '요약을 보여 줘요' : '작품 상세로 가요. 길게 누르면 책등 색을 바꿀 수 있어요'
+        isWeb ? '요약을 보여 줘요' : '작품 상세로 가요. 길게 누르면 책등 색 · 사진을 바꿀 수 있어요'
       }
       accessibilityState={isWeb ? { selected: !!lifted } : undefined}
       onPress={() => onPress(book)}
@@ -64,40 +69,55 @@ export const Spine = memo(function Spine({ book, shelf, onPress, onLongPress, li
           transform: [{ translateY: lifted ? -LIFT : s.hovered ? -4 : s.pressed ? -2 : 0 }],
         },
       ]}>
-      <View
-        style={[
-          styles.body,
-          {
-            backgroundColor: color,
-            opacity: planned ? 0.5 : 1,
-            paddingTop: padTop,
-            paddingBottom: PAD,
-          },
-        ]}>
-        {/* 위아래 장식 띠 — 실제 책등의 헤드밴드 느낌 */}
-        <View style={[styles.band, styles.bandTop, { backgroundColor: textColor }]} />
-        <Text
-          allowFontScaling={false}
-          numberOfLines={titleChars.length || 1}
+      {showPhoto ? (
+        <View style={[styles.body, { backgroundColor: color, opacity: planned ? 0.5 : 1 }]}>
+          <Image
+            source={{ uri: photo.uri, cacheKey: photo.cacheKey ?? undefined }}
+            recyclingKey={photo.cacheKey ?? photo.uri}
+            contentFit="cover"
+            transition={120}
+            cachePolicy="disk"
+            onError={() => setFailed(photo.uri)}
+            style={StyleSheet.absoluteFill}
+            accessible={false}
+          />
+        </View>
+      ) : (
+        <View
           style={[
-            styles.title,
-            { color: textColor, fontSize: titleSize, lineHeight: titleLine, width },
+            styles.body,
+            {
+              backgroundColor: color,
+              opacity: planned ? 0.5 : 1,
+              paddingTop: padTop,
+              paddingBottom: PAD,
+            },
           ]}>
-          {titleChars.join('\n')}
-        </Text>
-        {pubChars.length ? (
+          {/* 위아래 장식 띠 — 실제 책등의 헤드밴드 느낌 */}
+          <View style={[styles.band, styles.bandTop, { backgroundColor: textColor }]} />
           <Text
             allowFontScaling={false}
-            numberOfLines={pubChars.length}
+            numberOfLines={titleChars.length || 1}
             style={[
-              styles.publisher,
-              { color: textColor, fontSize: pubSize, lineHeight: pubLine, width },
+              styles.title,
+              { color: textColor, fontSize: titleSize, lineHeight: titleLine, width },
             ]}>
-            {pubChars.join('\n')}
+            {titleChars.join('\n')}
           </Text>
-        ) : null}
-        <View style={[styles.band, styles.bandBottom, { backgroundColor: textColor }]} />
-      </View>
+          {pubChars.length ? (
+            <Text
+              allowFontScaling={false}
+              numberOfLines={pubChars.length}
+              style={[
+                styles.publisher,
+                { color: textColor, fontSize: pubSize, lineHeight: pubLine, width },
+              ]}>
+              {pubChars.join('\n')}
+            </Text>
+          ) : null}
+          <View style={[styles.band, styles.bandBottom, { backgroundColor: textColor }]} />
+        </View>
+      )}
       {/* 책 사이 그늘 — 왼쪽 가장자리를 조금 어둡게 */}
       <View pointerEvents="none" style={[styles.edge, { backgroundColor: shelf.shadow }]} />
       {reading ? (

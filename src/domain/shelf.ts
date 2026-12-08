@@ -6,7 +6,8 @@
  * - 두께: 실제 두께 → 쪽수로 추정 → 기본값, 화면에서 읽히도록 최소·최대로 자름
  * - 색: 사용자 오버라이드 > 판본 책등 색 > 표지 대표색 첫 색 > 분야(장르) 색
  * - 글자색: 책등 색 밝기로 검정/흰색 중 대비가 큰 쪽
- * - 선반: 폭에 맞춰 칸을 나누고 묶음(연도)의 마지막 칸 끝에 북엔드
+ * - 선반: 폭에 맞춰 칸을 나누고 묶음(연도)의 마지막 칸 끝에 북엔드(꾸미기에서 끌 수 있음)
+ * - 소품(꾸미기 21, P2): 화분 · 조명을 두 칸에 하나씩 번갈아 — shelfPropFor
  */
 import { DEFAULT_BOOK_HEIGHT_MM, estimateThicknessMm } from './bookSize';
 import { genreColor } from './genre';
@@ -37,6 +38,10 @@ export type SpineInfo = {
   editionColor: string | null;
   /** 사용자가 고른 책등 색 (user_cover_overrides.spine_color) */
   overrideColor: string | null;
+  /** 사용자가 찍은 책등 사진 — 서명 URL (user_cover_overrides.spine_image_path, domain/spinePhoto) */
+  photoUrl?: string | null;
+  /** 사진 디스크 캐시 키 — 서명 URL 은 매번 바뀌므로 Storage 경로 */
+  photoCacheKey?: string | null;
 };
 
 type ColorInput = Pick<WorkListItem, 'palette' | 'genres'> & { spine?: SpineInfo | null };
@@ -200,6 +205,8 @@ export type ShelfBook<T extends ShelfItem = WorkListItem> = {
   reading: boolean;
   /** 읽을 예정 → 반투명 */
   planned: boolean;
+  /** 책등 사진 — 있으면 색 · 세로쓰기 대신 사진 (못 받으면 null → 색으로) */
+  photo: { uri: string; cacheKey: string | null } | null;
 };
 
 export type ShelfItem = Pick<WorkListItem, 'workId' | 'palette' | 'genres' | 'status'> & {
@@ -216,6 +223,9 @@ export function toShelfBook<T extends ShelfItem>(item: T, scale: SpineScale): Sh
     textColor: spineTextColor(color),
     reading: item.status === 'in_progress',
     planned: item.status === 'planned',
+    photo: item.spine?.photoUrl
+      ? { uri: item.spine.photoUrl, cacheKey: item.spine.photoCacheKey ?? null }
+      : null,
   };
 }
 
@@ -228,25 +238,62 @@ export type ShelfMetrics = {
   gap: number;
   /** 북엔드 폭 */
   bookendWidth: number;
+  /** 묶음 마지막 칸에 북엔드를 세울지 (기본 켬) */
+  bookend?: boolean;
+  /** 소품(화분 · 조명) 하나가 차지하는 폭 */
+  propWidth?: number;
 };
+
+// ───────────────────────── 소품 ─────────────────────────
+
+/** 책 사이에 놓는 소품 — 북엔드는 묶음 끝에 따로 */
+export type ShelfPropKind = 'plant' | 'lamp';
+
+/** 소품을 놓는 간격 — 전체 칸 번호(0부터) 기준 두 칸에 하나 (1, 3, 5…번째 칸) */
+export const SHELF_PROP_EVERY = 2;
+
+/**
+ * 이 칸에 놓을 소품 — 전체 칸 번호(묶음과 상관없이 위에서부터 0, 1, 2…)로 정함.
+ * 두 칸마다 하나(첫 칸은 비워 책이 먼저 보이게), 켠 소품을 화분 → 조명 차례로 번갈아.
+ * 화분은 칸 오른쪽 끝(북엔드 바깥), 조명은 칸 왼쪽 끝 — shelfPropSide.
+ * 같은 목록이면 언제나 같은 자리(무한 스크롤로 칸을 더 붙여도 앞 칸 소품은 그대로).
+ */
+export function shelfPropFor(
+  index: number,
+  on: { plant: boolean; lamp: boolean },
+): ShelfPropKind | null {
+  const kinds = (['plant', 'lamp'] as const).filter((k) => on[k]);
+  if (!kinds.length || index % SHELF_PROP_EVERY !== SHELF_PROP_EVERY - 1) return null;
+  return kinds[Math.floor(index / SHELF_PROP_EVERY) % kinds.length];
+}
+
+export const shelfPropSide = (kind: ShelfPropKind): 'left' | 'right' =>
+  kind === 'lamp' ? 'left' : 'right';
+
+/** 소품 · 북엔드를 켜고 끄는 값 (decor.ShelfProps 와 같은 모양) */
+export type ShelfPropsOn = { bookend: boolean; plant: boolean; lamp: boolean };
+
+const NO_PROPS: ShelfPropsOn = { bookend: true, plant: false, lamp: false };
 
 const rowWidth = (books: readonly { width: number }[], gap: number) =>
   books.reduce((sum, b, i) => sum + b.width + (i ? gap : 0), 0);
 
 /**
  * 한 묶음의 책을 선반 칸으로 — 앞에서부터 폭이 찰 때까지 채우고 다음 칸으로.
- * 마지막 칸에는 북엔드 자리가 있어야 함: 모자라면 마지막 책을 새 칸으로 넘김.
+ * reserve(i) 는 i 번째 칸에서 소품이 먼저 차지하는 폭(간격 포함) — 그만큼 책을 덜 꽂음.
+ * 마지막 칸에는 북엔드 자리가 있어야 함(켰을 때): 모자라면 마지막 책을 새 칸으로 넘김.
  */
 export function splitShelves<B extends { width: number }>(
   books: readonly B[],
-  { width, gap, bookendWidth }: ShelfMetrics,
+  { width, gap, bookendWidth, bookend = true }: ShelfMetrics,
+  reserve: (row: number) => number = () => 0,
 ): B[][] {
   const rows: B[][] = [];
   let cur: B[] = [];
   let used = 0;
   for (const b of books) {
     const add = (cur.length ? gap : 0) + b.width;
-    if (cur.length && used + add > width) {
+    if (cur.length && used + add > width - reserve(rows.length)) {
       rows.push(cur);
       cur = [];
       used = 0;
@@ -256,8 +303,14 @@ export function splitShelves<B extends { width: number }>(
   }
   if (cur.length) rows.push(cur);
 
-  const last = rows[rows.length - 1];
-  if (last && last.length > 1 && rowWidth(last, gap) + gap + bookendWidth > width) {
+  const li = rows.length - 1;
+  const last = rows[li];
+  if (
+    bookend &&
+    last &&
+    last.length > 1 &&
+    rowWidth(last, gap) + gap + bookendWidth > width - reserve(li)
+  ) {
     rows.push([last.pop()!]);
   }
   return rows;
@@ -265,23 +318,48 @@ export function splitShelves<B extends { width: number }>(
 
 export type ShelfRow<B> =
   | { kind: 'plaque'; key: string; label: string; count: number }
-  | { kind: 'shelf'; key: string; books: B[]; bookend: boolean };
+  | {
+      kind: 'shelf';
+      key: string;
+      books: B[];
+      bookend: boolean;
+      /** 이 칸의 소품 (화분은 오른쪽 끝, 조명은 왼쪽 끝) */
+      prop: ShelfPropKind | null;
+    };
 
-/** 묶음(연도) → 명패 + 선반 칸들. 묶음마다 마지막 칸 끝에 북엔드 */
+/**
+ * 묶음(연도) → 명패 + 선반 칸들. 북엔드를 켜면 묶음마다 마지막 칸 끝에,
+ * 화분 · 조명을 켜면 전체 칸 번호로 두 칸에 하나씩(shelfPropFor) — 그 칸은 소품 폭만큼 책을 덜 꽂음.
+ */
 export function shelfRows<T, B extends { width: number }>(
   groups: readonly LibraryGroup<T>[],
   toBook: (item: T) => B,
   metrics: ShelfMetrics,
+  props: ShelfPropsOn = NO_PROPS,
 ): ShelfRow<B>[] {
   const rows: ShelfRow<B>[] = [];
+  const propWidth = metrics.propWidth ?? 0;
+  const m = { ...metrics, bookend: props.bookend };
+  let n = 0; // 전체 칸 번호
   groups.forEach((g, gi) => {
     const id = `${g.key}:${gi}`;
     if (g.label)
       rows.push({ kind: 'plaque', key: `p:${id}`, label: g.label, count: g.items.length });
-    const shelves = splitShelves(g.items.map(toBook), metrics);
-    shelves.forEach((books, i) =>
-      rows.push({ kind: 'shelf', key: `s:${id}:${i}`, books, bookend: i === shelves.length - 1 }),
+    const start = n;
+    const prop = (i: number) => (propWidth > 0 ? shelfPropFor(start + i, props) : null);
+    const shelves = splitShelves(g.items.map(toBook), m, (i) =>
+      prop(i) ? propWidth + metrics.gap : 0,
     );
+    shelves.forEach((books, i) =>
+      rows.push({
+        kind: 'shelf',
+        key: `s:${id}:${i}`,
+        books,
+        bookend: props.bookend && i === shelves.length - 1,
+        prop: prop(i),
+      }),
+    );
+    n += shelves.length;
   });
   return rows;
 }

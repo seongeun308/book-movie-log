@@ -2,11 +2,13 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
+import { Button } from '@/components/Button';
 import { closeModal } from '@/components/ModalFrame';
 import { SymbolView } from '@/components/Symbol';
 import { Text } from '@/components/Text';
 import { coverTarget } from '@/domain/cover';
 import { spineColor, spineColorChoices, spineTextColor } from '@/domain/shelf';
+import { isWeb } from '@/lib/responsive';
 import { showSaveError } from '@/lib/saveError';
 import { useSetSpineColor } from '@/queries/covers';
 import { useWorkList } from '@/queries/workList';
@@ -14,6 +16,7 @@ import { useTheme } from '@/theme/ThemeProvider';
 import { radius, spacing } from '@/theme/tokens';
 
 import { SheetBody } from '../record/StatusSheet';
+import { startSpinePhoto } from './spinePhoto';
 
 export type SpineSheetParams = { workId: string };
 
@@ -23,7 +26,8 @@ const SWATCH = 44;
  * 11 책 길게 누르기 → 책등 색 바꾸기 (W5 요약 카드에서도).
  * 표지 대표색 먼저, 이어서 흔한 책등 색. "원래 색"은 사용자 지정을 지움(판본·표지·장르 색으로).
  * 저장은 user_cover_overrides.spine_color (최신 회차 판본에, 판본이 없으면 작품에).
- * 책등 사진(실제 책등으로 바꾸기)은 P2 — 준비 중.
+ * 아래 "책등 사진": 카메라 · 앨범 → 틀 맞추기(/spine-photo). 사진이 있으면 "사진 지우고 색으로".
+ * 사진과 고른 색은 둘 중 하나 — 색을 고르면 사진은 지워짐 (domain/spinePhoto).
  */
 export function SpineColorSheet() {
   const { workId } = useLocalSearchParams<SpineSheetParams>();
@@ -67,7 +71,8 @@ export function SpineColorSheet() {
     );
   }
 
-  const overridden = current.source === 'override';
+  const hasPhoto = !!item.spine?.photoUrl || !!item.spine?.photoCacheKey;
+  const overridden = !hasPhoto && current.source === 'override';
 
   return (
     <SheetBody caption="책등 색 바꾸기" title={item.title}>
@@ -75,8 +80,8 @@ export function SpineColorSheet() {
         <Swatch
           color={original.color}
           label="원래 색"
-          selected={!overridden}
-          onPress={() => (overridden ? choose(null) : router.back())}
+          selected={!overridden && !hasPhoto}
+          onPress={() => (overridden || hasPhoto ? choose(null) : router.back())}
         />
         {choices.map((c) => (
           <Swatch
@@ -91,9 +96,33 @@ export function SpineColorSheet() {
       <Text variant="caption" color="textSecondary">
         표지에서 뽑은 색이 앞에 있어요. 고른 색은 내 책장에만 보여요.
       </Text>
-      <View style={[styles.soon, { borderColor: colors.border }]}>
-        <SymbolView name="camera" tintColor={colors.textDisabled} size={18} />
-        <Text color="textDisabled">책등 사진 찍기 · 준비 중</Text>
+      <View style={[styles.photo, { borderColor: colors.border }]}>
+        <View style={styles.photoHead}>
+          <SymbolView name="camera" tintColor={colors.textSecondary} size={18} />
+          <Text variant="bodyMedium">책등 사진</Text>
+        </View>
+        <Text variant="caption" color="textSecondary">
+          {hasPhoto
+            ? '지금 책장에 찍은 책등 사진이 보여요. 위에서 색을 고르면 사진 대신 그 색으로 바뀌어요.'
+            : '실제 책등을 찍어 책장에 그대로 꽂아요. 내 책장에만 보여요.'}
+        </Text>
+        <View style={styles.photoButtons}>
+          {isWeb ? null : (
+            <Button
+              label={hasPhoto ? '다시 찍기' : '사진 찍기'}
+              variant="secondary"
+              onPress={() => void startSpinePhoto(item.workId, 'camera', { closeFirst: true })}
+            />
+          )}
+          <Button
+            label={isWeb ? '사진 고르기' : '앨범에서'}
+            variant="secondary"
+            onPress={() => void startSpinePhoto(item.workId, 'library', { closeFirst: true })}
+          />
+          {hasPhoto ? (
+            <Button label="사진 지우고 색으로" variant="ghost" onPress={() => choose(null)} />
+          ) : null}
+        </View>
       </View>
     </SheetBody>
   );
@@ -151,12 +180,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  soon: {
-    flexDirection: 'row',
-    alignItems: 'center',
+  photo: {
     gap: spacing.sm,
     padding: spacing.md,
     borderRadius: radius.card,
     borderWidth: StyleSheet.hairlineWidth,
   },
+  photoHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  photoButtons: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
 });

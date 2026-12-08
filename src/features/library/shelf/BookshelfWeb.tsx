@@ -27,6 +27,7 @@ const WEB_DIMS: ShelfDims = {
   rowHeight: Math.round(270 * SHELF_SCALE_WEB.heightPxPerMm) + 24,
   gap: 2,
   bookendWidth: 22,
+  propWidth: 46,
   inset: 16,
 };
 /** 선반 판(윗면 5 + 앞면 12 + 그림자 5) — 요약 카드를 판 위에 맞춤 */
@@ -43,7 +44,7 @@ type Props = {
   header: ReactElement;
   /** 정렬·필터가 바뀌면 처음 칸부터 */
   resetKey: string;
-  /** 21 서재 꾸미기 — 벽지 · 책장 재질 */
+  /** 21 서재 꾸미기 — 벽지 · 책장 재질 · 소품 */
   decor?: ShelfDecor;
 };
 
@@ -68,6 +69,7 @@ export function BookshelfWeb({
     width,
     SHELF_SCALE_WEB,
     WEB_DIMS,
+    decor.props,
   );
   const [selected, setSelected] = useState<string | null>(null);
 
@@ -109,7 +111,7 @@ export function BookshelfWeb({
               pick && row.kind === 'shelf' ? (
                 <SummaryCard
                   book={pick}
-                  left={cardLeft(row.books, pick, width)}
+                  left={cardLeft(row.books, pick, width, row.prop === 'lamp')}
                   onClose={() => setSelected(null)}
                 />
               ) : null
@@ -162,9 +164,9 @@ export function BookshelfWeb({
   );
 }
 
-/** 요약 카드 왼쪽 위치 — 고른 책 오른쪽, 자리가 없으면 왼쪽 */
-function cardLeft(books: readonly Book[], pick: Book, width: number): number {
-  let x = WEB_DIMS.inset;
+/** 요약 카드 왼쪽 위치 — 고른 책 오른쪽, 자리가 없으면 왼쪽 (왼쪽 끝 조명 자리는 건너뜀) */
+function cardLeft(books: readonly Book[], pick: Book, width: number, lamp: boolean): number {
+  let x = WEB_DIMS.inset + (lamp ? WEB_DIMS.propWidth + WEB_DIMS.gap : 0);
   for (const b of books) {
     if (b === pick) break;
     x += b.width + WEB_DIMS.gap;

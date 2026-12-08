@@ -27,6 +27,10 @@ export type CoverOverride = {
   tmdbPosterPath: string | null;
   /** 책장 책등 색 (11 길게 누르기) — 표지와 같은 행에 둠 */
   spineColor?: string | null;
+  /** 책등 사진 Storage 경로 ({user_id}/{id}.jpg, domain/spinePhoto) */
+  spinePhotoPath?: string | null;
+  /** 책등 사진 서명 URL */
+  spinePhotoUrl?: string | null;
 };
 
 /** 오버라이드를 걸 대상 — 책은 판본이 있으면 판본, 없으면 작품 */

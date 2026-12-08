@@ -1,11 +1,12 @@
 import { memo, type ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import type { ShelfBook, ShelfRow } from '@/domain/shelf';
+import { shelfPropSide, type ShelfBook, type ShelfRow } from '@/domain/shelf';
 import type { WorkListItem } from '@/domain/workList';
 import type { ShelfPalette } from '@/theme/decor';
 import { fonts, spacing } from '@/theme/tokens';
 
+import { ShelfProp } from './ShelfProp';
 import { Spine } from './Spine';
 
 export type Book = ShelfBook<WorkListItem>;
@@ -16,6 +17,8 @@ export type ShelfDims = {
   rowHeight: number;
   gap: number;
   bookendWidth: number;
+  /** 소품(화분 · 조명) 폭 */
+  propWidth: number;
   /** 선반 판 좌우 여백 */
   inset: number;
 };
@@ -32,7 +35,10 @@ type Props = {
   overlay?: ReactNode;
 };
 
-/** 책장 한 줄 — 연도 명패 또는 책이 선 선반 한 칸(묶음 마지막 칸은 북엔드) */
+/**
+ * 책장 한 줄 — 연도 명패 또는 책이 선 선반 한 칸.
+ * 묶음 마지막 칸은 북엔드(켰을 때), 소품 칸은 조명이 왼쪽 끝 · 화분이 오른쪽 끝(북엔드 바깥).
+ */
 export const ShelfRowView = memo(function ShelfRowView({
   row,
   shelf,
@@ -57,6 +63,10 @@ export const ShelfRowView = memo(function ShelfRowView({
     );
   }
 
+  const side = row.prop ? shelfPropSide(row.prop) : null;
+  const prop = row.prop ? (
+    <ShelfProp kind={row.prop} width={dims.propWidth} colors={shelf.prop} />
+  ) : null;
   return (
     <View style={styles.shelf}>
       <View
@@ -64,6 +74,7 @@ export const ShelfRowView = memo(function ShelfRowView({
           styles.books,
           { height: dims.rowHeight, gap: dims.gap, paddingHorizontal: dims.inset },
         ]}>
+        {side === 'left' ? prop : null}
         {row.books.map((b) => (
           <Spine
             key={b.item.workId}
@@ -75,6 +86,13 @@ export const ShelfRowView = memo(function ShelfRowView({
           />
         ))}
         {row.bookend ? <Bookend shelf={shelf} width={dims.bookendWidth} /> : null}
+        {side === 'right' ? (
+          <>
+            {/* 남는 폭을 띄워 화분을 끝으로 (간격 하나는 소품 자리에 이미 셈) */}
+            <View style={[styles.flex, { marginLeft: -dims.gap }]} />
+            {prop}
+          </>
+        ) : null}
       </View>
       {/* 선반 판: 윗면 · 앞면 · 아래 그림자 */}
       <View
@@ -125,6 +143,7 @@ const styles = StyleSheet.create({
   plaqueCount: { fontFamily: fonts.sans, fontSize: 13, lineHeight: 18 },
   shelf: { marginBottom: spacing.lg },
   books: { flexDirection: 'row', alignItems: 'flex-end' },
+  flex: { flex: 1 },
   boardTop: { height: 5, borderTopLeftRadius: 2, borderTopRightRadius: 2 },
   boardFront: { height: 12 },
   boardShadow: { height: 5, marginHorizontal: 4, opacity: 0.8 },

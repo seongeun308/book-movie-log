@@ -1,10 +1,9 @@
 import { useMemo, type ReactNode } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, Switch, View } from 'react-native';
 
 import { SymbolView } from '@/components/Symbol';
 import { Text } from '@/components/Text';
 import {
-  effectiveWallDecor,
   FRAME_BORDER,
   FRAME_STYLE_LABEL,
   FRAME_STYLES,
@@ -12,18 +11,24 @@ import {
   SHELF_MATERIALS,
   SHELF_PAPER_LABEL,
   SHELF_PAPERS,
-  SHELF_PROPS_COMING,
+  SHELF_PROP_LABEL,
+  SHELF_PROPS,
   WALL_LAYOUT_LABEL,
+  WALL_LAYOUTS,
   WALL_PAPER_LABEL,
   WALL_PAPERS,
+  type ShelfProp as ShelfPropName,
+  type WallLayout,
   type DecorTab,
   type LibraryDecor,
   type ShelfDecor,
   type WallDecor,
 } from '@/domain/decor';
-import { cellWidth, frameSize } from '@/domain/posterWall';
-import { SHELF_SCALE_MOBILE, splitShelves, toShelfBook } from '@/domain/shelf';
+import { cellWidth, wallRows, type WallRow } from '@/domain/posterWall';
+import { SHELF_SCALE_MOBILE, shelfRows, toShelfBook, type ShelfRow } from '@/domain/shelf';
+import { BIG_FRAME_MIN_RATING, type BandMetrics } from '@/domain/wallLayout';
 import { MOBILE_DIMS } from '@/features/library/shelf/Bookshelf';
+import { ShelfProp } from '@/features/library/shelf/ShelfProp';
 import { ShelfRowView, type Book } from '@/features/library/shelf/ShelfRowView';
 import { WallRowView } from '@/features/library/wall/WallRowView';
 import { WallBackdrop } from '@/features/library/WallBackdrop';
@@ -66,10 +71,11 @@ export function DecorPreview({
   samples: PreviewSamples;
   width: number;
 }) {
+  const props = SHELF_PROPS.filter((p) => decor.shelf.props[p]).map((p) => SHELF_PROP_LABEL[p]);
   const label =
     tab === 'wall'
-      ? `미리보기: ${WALL_PAPER_LABEL[decor.wall.wallpaper]} 벽, 액자 ${FRAME_STYLE_LABEL[decor.wall.frame]}`
-      : `미리보기: ${SHELF_PAPER_LABEL[decor.shelf.wallpaper]} 벽, ${SHELF_MATERIAL_LABEL[decor.shelf.material]} 책장`;
+      ? `미리보기: ${WALL_PAPER_LABEL[decor.wall.wallpaper]} 벽, 액자 ${FRAME_STYLE_LABEL[decor.wall.frame]}, ${WALL_LAYOUT_LABEL[decor.wall.layout]}${decor.wall.bigFrames ? ', 큰 액자' : ''}`
+      : `미리보기: ${SHELF_PAPER_LABEL[decor.shelf.wallpaper]} 벽, ${SHELF_MATERIAL_LABEL[decor.shelf.material]} 책장${props.length ? `, 소품 ${props.join(' · ')}` : ''}`;
   return (
     <View accessible accessibilityLabel={label} style={[styles.preview, { width }]}>
       <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
@@ -93,30 +99,40 @@ function WallPreview({
   width: number;
 }) {
   const { scheme } = useTheme();
-  const { wallpaper, frame } = effectiveWallDecor(decor);
+  const { wallpaper, frame, layout, bigFrames } = decor;
   const wall = wallPalette(wallpaper, frame, scheme);
-  const columns = width >= 520 ? 4 : 3;
+  // 넓은 모달(웹)은 6열 — 두 줄이어도 선택지가 가려지지 않게
+  const columns = width >= 520 ? 6 : 3;
   const gap = spacing.lg;
   const border = FRAME_BORDER[frame];
-  const size = frameSize(cellWidth(width - PAD * 2, columns, gap), border.ratio, border.min);
-  const items = movies.slice(0, columns);
+  const metrics = useMemo<BandMetrics>(
+    () => ({ cell: cellWidth(width - PAD * 2, columns, gap), gap, border, layout }),
+    [width, columns, gap, border, layout],
+  );
+  // 앞 두 줄까지(큰 액자 띠는 그것만으로 두 줄) — 살롱 · 큰 액자가 어떻게 섞이는지 보이게
+  const rows = useMemo(() => {
+    const picked: WallRow<PreviewSamples['movies'][number]>[] = [];
+    let units = 0;
+    for (const r of wallRows(movies.slice(0, columns * 2), 'title', columns, { bigFrames })) {
+      if (r.kind !== 'cells' || units + r.units > 2) continue;
+      units += r.units;
+      picked.push(r);
+    }
+    return picked;
+  }, [movies, columns, bigFrames]);
+  const count = rows.reduce((n, r) => n + (r.kind === 'cells' ? r.items.length : 0), 0);
   return (
     <View style={[styles.stage, { backgroundColor: wall.wall }]}>
       <WallBackdrop backdrop={wall.backdrop} />
       <WallRowView
-        row={{ kind: 'head', key: 'h', label: String(new Date().getFullYear()), count: items.length }}
-        size={size}
-        gap={gap}
+        row={{ kind: 'head', key: 'h', label: String(new Date().getFullYear()), count }}
+        metrics={metrics}
         wall={wall}
         onPress={noop}
       />
-      <WallRowView
-        row={{ kind: 'cells', key: 'c', items }}
-        size={size}
-        gap={gap}
-        wall={wall}
-        onPress={noop}
-      />
+      {rows.map((r) => (
+        <WallRowView key={r.key} row={r} metrics={metrics} wall={wall} onPress={noop} />
+      ))}
     </View>
   );
 }
@@ -132,42 +148,67 @@ function ShelfPreview({
 }) {
   const { scheme } = useTheme();
   const shelf = shelfPalette(decor.wallpaper, decor.material, scheme);
-  const inner = width - PAD * 2;
-  const row = useMemo<Book[]>(() => {
-    const all = books.map((b) => toShelfBook(b, SHELF_SCALE_MOBILE));
-    return (
-      splitShelves(all, {
-        width: inner - MOBILE_DIMS.inset * 2,
-        gap: MOBILE_DIMS.gap,
-        bookendWidth: MOBILE_DIMS.bookendWidth,
-      })[0] ?? []
-    );
-  }, [books, inner]);
-  // 첫 칸이 꽉 차면 북엔드 자리가 없을 수 있어 하나 덜어 냄
-  const fits =
-    row.reduce((s, b) => s + b.width + MOBILE_DIMS.gap, 0) + MOBILE_DIMS.bookendWidth <=
-    inner - MOBILE_DIMS.inset * 2;
-  const shown = fits ? row : row.slice(0, -1);
+  const inner = width - PAD * 2 - MOBILE_DIMS.inset * 2;
+  // 서재와 같은 규칙(shelfRows)으로 앞 두 칸까지. 미리보기라 켠 소품은 꼭 보이게 —
+  // 놓일 칸이 안 보이면 보이는 칸에 놓고(칸이 하나면 둘로 나눔), 북엔드는 보이는 마지막 칸 끝에
+  const rows = useMemo<ShelfRow<Book>[]>(() => {
+    const m = {
+      width: inner,
+      gap: MOBILE_DIMS.gap,
+      bookendWidth: MOBILE_DIMS.bookendWidth,
+      propWidth: MOBILE_DIMS.propWidth,
+    };
+    let shown = shelfRows(
+      [{ key: 'all', label: '', items: [...books] }],
+      (b) => toShelfBook(b, SHELF_SCALE_MOBILE),
+      m,
+      { ...decor.props, bookend: false },
+    )
+      .filter((r): r is Extract<ShelfRow<Book>, { kind: 'shelf' }> => r.kind === 'shelf')
+      .slice(0, 2);
+    const kinds = (['plant', 'lamp'] as const).filter((k) => decor.props[k]);
+    const missing = kinds.filter((k) => !shown.some((r) => r.prop === k));
+    if (missing.length && shown.length === 1 && kinds.length === 2) {
+      const half = Math.ceil(shown[0].books.length / 2);
+      shown = [
+        { ...shown[0], books: shown[0].books.slice(0, half), prop: null },
+        { ...shown[0], key: 's2', books: shown[0].books.slice(half), prop: null },
+      ];
+    }
+    for (const k of kinds.filter((k) => !shown.some((r) => r.prop === k))) {
+      const free = [...shown].reverse().find((r) => !r.prop);
+      if (free) free.prop = k;
+    }
+    return shown.map((r, i) => {
+      const bookend = decor.props.bookend && i === shown.length - 1;
+      const room =
+        inner -
+        (r.prop ? m.propWidth + m.gap : 0) -
+        (bookend ? m.bookendWidth + m.gap : 0);
+      const fit: Book[] = [];
+      let used = 0;
+      for (const b of r.books) {
+        const add = (fit.length ? m.gap : 0) + b.width;
+        if (used + add > room) break;
+        used += add;
+        fit.push(b);
+      }
+      return { ...r, books: fit, bookend };
+    });
+  }, [books, inner, decor.props]);
+  const count = rows.reduce((n, r) => n + (r.kind === 'shelf' ? r.books.length : 0), 0);
   return (
     <View style={[styles.stage, { backgroundColor: shelf.wall }]}>
       <WallBackdrop backdrop={shelf.backdrop} />
       <ShelfRowView
-        row={{
-          kind: 'plaque',
-          key: 'p',
-          label: String(new Date().getFullYear()),
-          count: shown.length,
-        }}
+        row={{ kind: 'plaque', key: 'p', label: String(new Date().getFullYear()), count }}
         shelf={shelf}
         dims={MOBILE_DIMS}
         onPress={noop}
       />
-      <ShelfRowView
-        row={{ kind: 'shelf', key: 's', books: shown, bookend: true }}
-        shelf={shelf}
-        dims={MOBILE_DIMS}
-        onPress={noop}
-      />
+      {rows.map((r) => (
+        <ShelfRowView key={r.key} row={r} shelf={shelf} dims={MOBILE_DIMS} onPress={noop} />
+      ))}
     </View>
   );
 }
@@ -237,8 +278,24 @@ export function DecorOptions({
             );
           })}
         </Section>
-        <Coming title="배치" value={`${WALL_LAYOUT_LABEL.grid} · ${WALL_LAYOUT_LABEL.salon}`} />
-        <Coming title="평점 높은 작품 큰 액자" />
+        <Section title="배치">
+          {WALL_LAYOUTS.map((l) => (
+            <Tile
+              key={l}
+              label={WALL_LAYOUT_LABEL[l]}
+              width={tile}
+              selected={decor.wall.layout === l}
+              onPress={() => setWall({ layout: l })}>
+              <LayoutSample layout={l} />
+            </Tile>
+          ))}
+        </Section>
+        <Toggle
+          label="평점 높은 작품 큰 액자"
+          description={`별 ${BIG_FRAME_MIN_RATING} 이상인 작품을 두 칸 크기 액자로 걸어요.`}
+          value={decor.wall.bigFrames}
+          onChange={(bigFrames) => setWall({ bigFrames })}
+        />
       </View>
     );
   }
@@ -275,21 +332,43 @@ export function DecorOptions({
           );
         })}
       </Section>
-      <Coming title="소품" value={SHELF_PROPS_COMING.join(' · ')} />
+      <Section title="소품" multiple>
+        {SHELF_PROPS.map((p) => (
+          <Tile
+            key={p}
+            label={SHELF_PROP_LABEL[p]}
+            width={tile}
+            role="checkbox"
+            selected={decor.shelf.props[p]}
+            onPress={() => setShelf({ props: { ...decor.shelf.props, [p]: !decor.shelf.props[p] } })}>
+            <PropSample prop={p} wallpaper={decor.shelf} />
+          </Tile>
+        ))}
+      </Section>
       <Text variant="caption" color="textSecondary">
+        소품은 여러 개 고를 수 있어요. 북엔드는 묶음 끝에, 화분 · 조명은 두 칸에 하나씩 놓여요.
         벽지와 책장 재질은 쌓아보기의 벽 · 바닥에도 같이 쓰여요.
       </Text>
     </View>
   );
 }
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
+function Section({
+  title,
+  multiple = false,
+  children,
+}: {
+  title: string;
+  /** 여러 개 고르기(체크) — 아니면 하나만(라디오) */
+  multiple?: boolean;
+  children: ReactNode;
+}) {
   return (
     <View style={styles.section}>
       <Text variant="bodyMedium" accessibilityRole="header">
         {title}
       </Text>
-      <View accessibilityRole="radiogroup" style={styles.tiles}>
+      <View accessibilityRole={multiple ? undefined : 'radiogroup'} style={styles.tiles}>
         {children}
       </View>
     </View>
@@ -301,18 +380,20 @@ function Tile({
   width,
   selected,
   onPress,
+  role = 'radio',
   children,
 }: {
   label: string;
   width: number;
   selected: boolean;
   onPress: () => void;
+  role?: 'radio' | 'checkbox';
   children: ReactNode;
 }) {
   const { colors } = useTheme();
   return (
     <Pressable
-      accessibilityRole="radio"
+      accessibilityRole={role}
       accessibilityLabel={label}
       accessibilityState={{ selected, checked: selected }}
       onPress={onPress}
@@ -352,27 +433,90 @@ function Tile({
   );
 }
 
-/** P2 · 준비 중 — 고를 수 없는 줄 */
-function Coming({ title, value }: { title: string; value?: string }) {
+/** 켜고 끄는 줄 — 큰 액자 */
+function Toggle({
+  label,
+  description,
+  value,
+  onChange,
+}: {
+  label: string;
+  description: string;
+  value: boolean;
+  onChange: (v: boolean) => void;
+}) {
   const { colors } = useTheme();
   return (
-    <View
-      accessible
-      accessibilityLabel={`${title}${value ? `, ${value}` : ''}, 준비 중`}
-      style={[styles.coming, { borderColor: colors.border }]}>
+    <View style={[styles.toggle, { borderColor: colors.border }]}>
       <View style={styles.flex}>
-        <Text color="textSecondary">{title}</Text>
-        {value ? (
-          <Text variant="caption" color="textSecondary">
-            {value}
-          </Text>
-        ) : null}
-      </View>
-      <View style={[styles.pill, { backgroundColor: colors.surface }]}>
-        <Text variant="small" color="textSecondary">
-          준비 중
+        <Text>{label}</Text>
+        <Text variant="caption" color="textSecondary">
+          {description}
         </Text>
       </View>
+      <Switch accessibilityLabel={label} value={value} onValueChange={onChange} />
+    </View>
+  );
+}
+
+/** 배치 견본 — 정렬 그리드는 같은 크기 3×2, 살롱은 크기 · 높이가 섞인 액자 */
+const LAYOUT_SAMPLES: Record<WallLayout, [number, number, number, number][]> = {
+  // [left, top, width, height] (%)
+  grid: [
+    [10, 14, 22, 30],
+    [39, 14, 22, 30],
+    [68, 14, 22, 30],
+    [10, 56, 22, 30],
+    [39, 56, 22, 30],
+    [68, 56, 22, 30],
+  ],
+  salon: [
+    [8, 12, 30, 40],
+    [44, 18, 18, 24],
+    [68, 10, 24, 32],
+    [12, 60, 20, 26],
+    [40, 50, 26, 36],
+    [72, 52, 18, 26],
+  ],
+};
+
+function LayoutSample({ layout }: { layout: WallLayout }) {
+  const { scheme } = useTheme();
+  return (
+    <View style={[styles.flex, { backgroundColor: wallSwatch('gallery', scheme).color }]}>
+      {LAYOUT_SAMPLES[layout].map(([left, top, w, h], i) => (
+        <View
+          key={i}
+          style={[
+            styles.layoutFrame,
+            { left: `${left}%`, top: `${top}%`, width: `${w}%`, height: `${h}%` },
+          ]}
+        />
+      ))}
+    </View>
+  );
+}
+
+/** 소품 견본 — 고른 벽지 위에 소품 하나 (북엔드는 책 한 권에 기대 선 모습) */
+function PropSample({ prop, wallpaper }: { prop: ShelfPropName; wallpaper: ShelfDecor }) {
+  const { scheme } = useTheme();
+  const look = shelfPalette(wallpaper.wallpaper, wallpaper.material, scheme);
+  return (
+    <View style={[styles.propStage, { backgroundColor: look.wall }]}>
+      <View style={styles.propRow}>
+        {prop === 'bookend' ? (
+          <>
+            <View style={[styles.propBook, { backgroundColor: '#7891B6' }]} />
+            <View style={styles.propBookend}>
+              <View style={[styles.propBookendPlate, { backgroundColor: look.bookend }]} />
+              <View style={[styles.propBookendBase, { backgroundColor: look.bookend }]} />
+            </View>
+          </>
+        ) : (
+          <ShelfProp kind={prop} width={prop === 'lamp' ? 22 : 26} colors={look.prop} />
+        )}
+      </View>
+      <View style={[styles.propBoard, { backgroundColor: look.boardTop }]} />
     </View>
   );
 }
@@ -403,13 +547,26 @@ const styles = StyleSheet.create({
   boardStage: { flex: 1, justifyContent: 'center', paddingHorizontal: 6 },
   boardTop: { height: 6, borderTopLeftRadius: 2, borderTopRightRadius: 2 },
   boardFront: { height: 14 },
-  coming: {
+  toggle: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
-    paddingVertical: spacing.md,
+    paddingTop: spacing.md,
     borderTopWidth: StyleSheet.hairlineWidth,
   },
   flex: { flex: 1 },
-  pill: { paddingHorizontal: spacing.sm, paddingVertical: 2, borderRadius: radius.pill },
+  layoutFrame: {
+    position: 'absolute',
+    backgroundColor: '#6F8296',
+    borderWidth: 2,
+    borderColor: '#FFFFFF',
+    boxShadow: '0 1px 2px rgba(0,0,0,0.25)',
+  },
+  propStage: { flex: 1, justifyContent: 'flex-end', paddingHorizontal: 8, overflow: 'hidden' },
+  propRow: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'center', gap: 1 },
+  propBook: { width: 10, height: 38, borderTopLeftRadius: 1, borderTopRightRadius: 1 },
+  propBookend: { width: 12, height: 26, justifyContent: 'flex-end' },
+  propBookendPlate: { flex: 1, width: 3 },
+  propBookendBase: { height: 2, width: '100%' },
+  propBoard: { height: 6, marginHorizontal: -8, marginBottom: 8 },
 });

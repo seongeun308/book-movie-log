@@ -10,8 +10,7 @@ import { SymbolView } from '@/components/Symbol';
 import { Text } from '@/components/Text';
 import {
   cellWidth,
-  frameSize,
-  popoverLeft,
+  popoverLeftAt,
   posterLook,
   WALL_WEB,
   wallColumns,
@@ -22,7 +21,8 @@ import {
 import { statusLabel } from '@/domain/status';
 import type { WorkListItem } from '@/domain/workList';
 import { useTheme } from '@/theme/ThemeProvider';
-import { DEFAULT_WALL_DECOR, effectiveWallDecor, FRAME_BORDER, type WallDecor } from '@/domain/decor';
+import { DEFAULT_WALL_DECOR, FRAME_BORDER, type WallDecor } from '@/domain/decor';
+import type { BandMetrics } from '@/domain/wallLayout';
 import { wallPalette } from '@/theme/decor';
 import { fonts, radius, spacing } from '@/theme/tokens';
 
@@ -43,8 +43,7 @@ type Props = {
   /** 정렬·필터·'볼 예정'이 바뀌면 처음 18편부터 */
   resetKey: string;
   onChangeStatus: (item: WorkListItem) => void;
-  /** 벽 꾸미기(21) 자리 — 지금은 기본 벽 하나 */
-  /** 21 서재 꾸미기 — 벽지 · 액자 */
+  /** 21 서재 꾸미기 — 벽지 · 액자 · 배치 · 큰 액자 */
   decor?: WallDecor;
 };
 
@@ -65,15 +64,21 @@ export function PosterWallWeb({
   decor = DEFAULT_WALL_DECOR,
 }: Props) {
   const { scheme, colors } = useTheme();
-  const { wallpaper, frame } = effectiveWallDecor(decor);
+  const { wallpaper, frame, layout, bigFrames } = decor;
   const wall = wallPalette(wallpaper, frame, scheme);
   const border = FRAME_BORDER[frame];
   const columns = wallColumns(width);
-  const size = useMemo(
-    () => frameSize(cellWidth(width, columns, WALL_WEB.gap), border.ratio, border.min),
-    [width, columns, border],
+  const metrics = useMemo<BandMetrics>(
+    () => ({ cell: cellWidth(width, columns, WALL_WEB.gap), gap: WALL_WEB.gap, border, layout }),
+    [width, columns, border, layout],
   );
-  const { rows, shown, total, done, more, reset } = useWall(items, sort, showPlanned, columns);
+  const { rows, shown, total, done, more, reset } = useWall(
+    items,
+    sort,
+    showPlanned,
+    columns,
+    bigFrames,
+  );
   const [selected, setSelected] = useState<string | null>(null);
 
   // 정렬·필터를 바꾸면 처음 18편부터, 연 카드도 닫음
@@ -100,28 +105,25 @@ export function PosterWallWeb({
   );
 
   const renderItem = ({ item: row }: { item: WallRow<WorkListItem> }) => {
-    const index = row.kind === 'cells' ? row.items.findIndex((it) => it.workId === selected) : -1;
-    const pick = row.kind === 'cells' && index >= 0 ? row.items[index] : null;
+    const pick = row.kind === 'cells' && row.items.some((it) => it.workId === selected);
     return (
       <View style={[styles.band, pick && styles.raised]}>
         <PageContainer>
           <WallRowView
             row={row}
-            size={size}
-            gap={WALL_WEB.gap}
+            metrics={metrics}
             wall={wall}
             onPress={toggle}
             selectedId={selected}
-            overlay={
-              pick ? (
-                <SummaryCard
-                  item={pick}
-                  left={popoverLeft(index, size.width, WALL_WEB.gap, CARD_WIDTH, width)}
-                  onClose={() => setSelected(null)}
-                  onChangeStatus={onChangeStatus}
-                />
-              ) : null
-            }
+            overlay={(f) => (
+              <SummaryCard
+                item={f.item}
+                left={popoverLeftAt(f.x, f.size.width, WALL_WEB.gap, CARD_WIDTH, width)}
+                top={f.y + spacing.xl}
+                onClose={() => setSelected(null)}
+                onChangeStatus={onChangeStatus}
+              />
+            )}
           />
         </PageContainer>
       </View>
@@ -132,11 +134,11 @@ export function PosterWallWeb({
     <View style={[styles.root, { backgroundColor: wall.wall }]}>
       <WallBackdrop backdrop={wall.backdrop} />
       <FlatList
-        key={`${resetKey}:${columns}`}
+        key={`${resetKey}:${columns}:${layout}:${bigFrames}`}
         data={rows}
         keyExtractor={(r) => r.key}
         renderItem={renderItem}
-        extraData={`${selected}:${size.width}`}
+        extraData={`${selected}:${metrics.cell}:${layout}`}
         ListHeaderComponent={
           // 머리는 화면 바탕 위, 벽지는 그 아래부터
           <View style={[styles.head, { backgroundColor: colors.background }]}>{header}</View>
@@ -173,11 +175,13 @@ export function PosterWallWeb({
 function SummaryCard({
   item,
   left,
+  top,
   onClose,
   onChangeStatus,
 }: {
   item: WorkListItem;
   left: number;
+  top: number;
   onClose: () => void;
   onChangeStatus: (item: WorkListItem) => void;
 }) {
@@ -187,7 +191,7 @@ function SummaryCard({
   return (
     <View
       accessibilityRole="summary"
-      style={[styles.card, { left, backgroundColor: colors.card, borderColor: colors.border }]}>
+      style={[styles.card, { left, top, backgroundColor: colors.card, borderColor: colors.border }]}>
       <View style={styles.cardTop}>
         <Cover
           uri={item.coverUrl}
@@ -244,7 +248,6 @@ const styles = StyleSheet.create({
   fade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: FADE },
   card: {
     position: 'absolute',
-    top: spacing.xl,
     width: CARD_WIDTH,
     padding: spacing.lg,
     gap: spacing.md,

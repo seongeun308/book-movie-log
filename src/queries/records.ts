@@ -11,6 +11,7 @@ import {
   type ChangeStatusInput,
   type RecordMeta,
 } from '@/repositories/records';
+import { needsExtras } from '@/domain/workExtras';
 import { needsInfoRefresh } from '@/domain/workInfo';
 import {
   fetchWorkDetail,
@@ -18,7 +19,7 @@ import {
   type WorkDetail,
   type WorkInfo,
 } from '@/repositories/workDetail';
-import { refreshWorkInfo } from '@/repositories/works';
+import { refreshWorkExtras, refreshWorkInfo } from '@/repositories/works';
 
 import { queryClient } from './client';
 import { queryKeys } from './keys';
@@ -55,6 +56,27 @@ export function useWorkInfoRefresh(work: WorkInfo | undefined) {
       return updated;
     },
     enabled: !!work && needsInfoRefresh(work),
+    staleTime: Infinity,
+    gcTime: Infinity,
+    retry: false,
+  });
+}
+
+/**
+ * 책 목차 · 영화 원작 책 — 아직 받지 않았거나 30일이 지났으면 상세를 열 때 한 번 채우고 상세를 새로 받음.
+ * 소개 채우기(useWorkInfoRefresh)와 같은 방식: 세션 동안 작품당 한 번, 실패하면 조용히 넘어감
+ */
+export function useWorkExtrasRefresh(work: WorkInfo | undefined) {
+  const workId = work?.id ?? '';
+  return useQuery({
+    queryKey: queryKeys.works.extrasRefresh(workId),
+    queryFn: async () => {
+      const updated = await refreshWorkExtras(workId);
+      if (updated)
+        await queryClient.invalidateQueries({ queryKey: queryKeys.works.detail(workId) });
+      return updated;
+    },
+    enabled: !!work && needsExtras(work),
     staleTime: Infinity,
     gcTime: Infinity,
     retry: false,

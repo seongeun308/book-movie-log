@@ -1,6 +1,7 @@
 import type { CoverOverride } from '@/domain/cover';
 import type { CommonGenre } from '@/domain/genre';
 import type { IsoDate, RecordState, RecordStatus, WorkType } from '@/domain/types';
+import { type BasedOnBook, parseBasedOn } from '@/domain/workExtras';
 import { type CastMember, parseCast, parseCreators } from '@/domain/workInfo';
 import { getSupabase } from '@/lib/supabase';
 
@@ -42,6 +43,12 @@ export type WorkInfo = {
   infoFetchedAt: string | null;
   /** 다른 영화 출처(TMDB ↔ KOBIS)와 맞춰 본 시각 — null 이면 상세를 열 때 한 번 (domain/workInfo needsCrossCheck) */
   crossCheckedAt: string | null;
+  /** 책 목차 (국립중앙도서관) — 줄마다 한 항목, 앞 공백 두 칸이면 하위 항목 (domain/workExtras tocLines) */
+  toc: string | null;
+  /** 영화 원작 책 (TMDB 원작자 + 카카오, 확실할 때만) */
+  basedOn: BasedOnBook[];
+  /** 목차·원작 책을 받아 본 시각 — null 이거나 30일이 지났으면 상세를 열 때 다시 (domain/workExtras needsExtras) */
+  extrasFetchedAt: string | null;
 };
 
 export type EditionDetail = {
@@ -95,6 +102,9 @@ function toWork(r: any): WorkInfo {
     cast: parseCast(r.cast_members),
     infoFetchedAt: r.info_fetched_at ?? null,
     crossCheckedAt: r.cross_checked_at ?? null,
+    toc: r.toc ?? null,
+    basedOn: parseBasedOn(r.based_on),
+    extrasFetchedAt: r.extras_fetched_at ?? null,
   };
 }
 

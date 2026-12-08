@@ -5,12 +5,15 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/Text';
 import { basicInfoRows, isLongOverview, type InfoRow } from '@/domain/detail';
 import { genreName } from '@/domain/genre';
+import { TOC_FOLDED_LINES, tocLines, type TocLine } from '@/domain/workExtras';
 import { openAuthor } from '@/features/author/openAuthor';
 import { openPerson } from '@/features/person/openPerson';
 import type { WebPressState } from '@/lib/responsive';
 import type { Creator, EditionDetail, WorkInfo } from '@/queries/records';
 import { useTheme } from '@/theme/ThemeProvider';
 import { radius, spacing } from '@/theme/tokens';
+
+import { RelatedBookList, useRelatedBooks } from './RelatedBooks';
 
 type Layout = 'app' | 'web';
 
@@ -23,19 +26,24 @@ const FOLDED_LINES = 5;
 type Block = { key: string; title: string; body: ReactNode; wide?: boolean };
 
 /**
- * 04 · W3 아래쪽 작품 정보 — 기본 정보 → 감독/저자 → 출연 → 카테고리 → 작품 소개.
+ * 04 · W3 아래쪽 작품 정보 — 기본 정보 → 감독/저자 → 출연 → 카테고리 → 작품 소개 → 목차(책) →
+ * 이 저자의 다른 책(책) / 원작 책(영화).
  * 정보마다 카드 한 장. 값이 없는 카드는 통째로 숨김(빈 "준비 중" 칸은 두지 않음).
- * app: 카드를 세로로 / web: 작은 카드는 한 줄에 나란히, 출연·소개는 폭 전체.
+ * app: 카드를 세로로 / web: 작은 카드는 한 줄에 나란히, 출연·소개·목차·관련 책은 폭 전체.
  */
 export function WorkInfoSections({
   work,
   edition,
+  editions,
   layout,
 }: {
   work: WorkInfo;
   edition: EditionDetail | null;
+  /** 이 작품의 판본 전부 — 이 저자의 다른 책에서 같은 책을 빼는 데 씀 */
+  editions: EditionDetail[];
   layout: Layout;
 }) {
+  const related = useRelatedBooks(work, editions);
   const rows = basicInfoRows(work, edition);
   const people = peopleRows(work, edition);
   const blocks: Block[] = [];
@@ -109,6 +117,23 @@ export function WorkInfoSections({
       key: 'overview',
       title: '작품 소개',
       body: <Overview text={work.overview} source={SOURCE_LABEL[work.source] ?? null} />,
+      wide: true,
+    });
+  }
+  const toc = work.type === 'book' ? tocLines(work.toc) : [];
+  if (toc.length) {
+    blocks.push({
+      key: 'toc',
+      title: '목차',
+      body: <Toc lines={toc} layout={layout} />,
+      wide: true,
+    });
+  }
+  if (related) {
+    blocks.push({
+      key: related.key,
+      title: related.title,
+      body: <RelatedBookList related={related} layout={layout} />,
       wide: true,
     });
   }
@@ -338,6 +363,46 @@ function Overview({ text, source }: { text: string; source: string | null }) {
   );
 }
 
+/** 목차 — 하위 항목은 들여 쓰고 작게, 길면 TOC_FOLDED_LINES 줄로 접음. 출처 표시 */
+function Toc({ lines, layout }: { lines: TocLine[]; layout: Layout }) {
+  const [open, setOpen] = useState(false);
+  const long = lines.length > TOC_FOLDED_LINES + 2;
+  const shown = long && !open ? lines.slice(0, TOC_FOLDED_LINES) : lines;
+  return (
+    <View style={styles.overview}>
+      <View style={styles.toc} accessibilityLabel="목차">
+        {shown.map((l, i) => (
+          <Text
+            key={i}
+            variant={l.depth ? 'caption' : layout === 'web' ? 'body' : 'caption'}
+            color={l.depth ? 'textSecondary' : 'text'}
+            style={l.depth ? styles.tocSub : undefined}
+            selectable>
+            {l.text}
+          </Text>
+        ))}
+      </View>
+      <View style={styles.overviewFoot}>
+        {long ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ expanded: open }}
+            hitSlop={10}
+            onPress={() => setOpen((v) => !v)}>
+            <Text variant="caption" style={styles.link}>
+              {open ? '접기' : `더 보기 (${lines.length - TOC_FOLDED_LINES}줄)`}
+            </Text>
+          </Pressable>
+        ) : null}
+        <View style={styles.flex} />
+        <Text variant="small" color="textSecondary">
+          정보 제공 · 국립중앙도서관
+        </Text>
+      </View>
+    </View>
+  );
+}
+
 function AppCard({ title, children }: { title: string; children: ReactNode }) {
   const { colors } = useTheme();
   return (
@@ -401,6 +466,8 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
   },
   overview: { gap: spacing.sm },
+  toc: { gap: spacing.xs, maxWidth: 720 },
+  tocSub: { paddingLeft: spacing.lg },
   overviewText: { maxWidth: 720 },
   overviewFoot: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   link: { textDecorationLine: 'underline' },

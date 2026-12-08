@@ -39,11 +39,12 @@ export function useAuthor(ref: { kac: string | null; name: string | null } | nul
   });
 }
 
-/** 저자 상세 MY 계산용 — 내가 기록한 책 전부 */
-export function useMyBookWorks() {
+/** 저자 상세 MY 계산용 — 내가 기록한 책 전부 (영화 원작 책 카드의 상태 배지도) */
+export function useMyBookWorks(enabled = true) {
   return useQuery({
     queryKey: queryKeys.records.myBooks,
     queryFn: () => fetchMyWorks('book'),
     staleTime: 30_000,
+    enabled,
   });
 }

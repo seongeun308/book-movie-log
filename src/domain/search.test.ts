@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { normalizeTitle } from './edition';
 import {
   bookPersonMatch,
+  famousPersonType,
   extentLabel,
   extentRequests,
   groupSearchItems,
@@ -316,6 +317,125 @@ describe('searchedPeople', () => {
     expect(searchedPeople(items)).toEqual([]);
     expect(searchedPeople(items, 2, '한강')).toEqual([
       { tmdbId: null, name: '한 강', role: 'author', kac: null },
+    ]);
+  });
+});
+
+describe('이름난 인물 이름 = 검색어 (대표작 끌어올리기)', () => {
+  const bk = (
+    id: string,
+    title: string,
+    author: string,
+    query: string,
+    group = `${title}|${author}`,
+  ): SearchItem => ({
+    ...book(id, group),
+    title,
+    creators: [author],
+    matchedPerson: bookPersonMatch([author], [], query),
+  });
+  const mv = (
+    id: string,
+    title: string,
+    person: SearchItem['matchedPerson'] = null,
+  ): SearchItem => ({
+    ...movie(id),
+    title,
+    matchedPerson: person,
+  });
+  const ids = (items: SearchItem[]) => items.map((i) => i.sourceId);
+
+  // "한강" — 제목이 "한강" 인 그림책 여러 권 + 작가 한강 (저자 검색 20권)
+  const hanTitles = [
+    mv('m-han', '한강'),
+    bk('t1', '한강', '김하늘', '한강'),
+    bk('t2', '한강', '윤태호', '한강'),
+    bk('t3', '한강', '한정아', '한강'),
+    bk('t4', '한강', '이루미', '한강'),
+    bk('s1', '한강 스페셜 에디션', '한강', '한강'),
+    bk('x1', '한강에서 보낸 하루', '박아무개', '한강'),
+  ];
+  const hanPeople = [
+    bk('p1', '여수의 사랑', '한강', '한강'),
+    bk('p2', '빛과 실', '한강', '한강'),
+    bk('p2b', '빛과 실', '한강', '한강'), // 같은 책 다른 판본
+    bk('p3', '서랍에 저녁을 넣어 두었다', '한강', '한강'),
+    bk('p4', '작별하지 않는다', '한강', '한강'),
+    bk('p5', '소년이 온다', '한강', '한강'),
+    bk('p6', '채식주의자', '한강', '한강'),
+  ];
+
+  it('"한강" — 종류별 첫 제목 일치 → 작가 한강 대표작 4권 → 나머지 제목 일치 → 나머지', () => {
+    const out = ids(mergeSearchResults('한강', hanTitles, hanPeople, normalizeTitle, 'book', null));
+    expect(out.slice(0, 6)).toEqual(['m-han', 't1', 'p1', 'p2', 'p3', 'p4']);
+    // 다른 판본(p2b)은 대표작으로 두 번 끌어올리지 않음
+    expect(out.indexOf('p2b')).toBeGreaterThan(out.indexOf('t4'));
+    expect(out.slice(6, 9)).toEqual(['t2', 't3', 't4']);
+    expect(out.at(-1)).toBe('x1');
+    expect(out).toHaveLength(hanTitles.length + hanPeople.length);
+  });
+
+  it('이름난 저자 판단 — 서로 다른 책 수', () => {
+    expect(famousPersonType('한강', hanPeople, null)).toBe('book');
+    expect(famousPersonType('한강', hanPeople.slice(0, 3), null)).toBeNull();
+    // 이름 일부만 맞는 저자("한강희")는 셈하지 않음
+    const partial = hanPeople.map((b) => bk(b.sourceId, b.title, '한강희', '한강'));
+    expect(famousPersonType('한강', partial, null)).toBeNull();
+  });
+
+  it('흔한 단어 제목("사랑") — 같은 이름 저자가 책 1권이면 그대로', () => {
+    const titles = [
+      bk('a', '사랑', '김가', '사랑'),
+      bk('b', '사랑', '이나', '사랑'),
+      bk('c', '사랑의 기술', '프롬', '사랑'),
+    ];
+    const people = [bk('d', '마음이 너무 많았던 날들', '사랑', '사랑')];
+    expect(ids(mergeSearchResults('사랑', titles, people, normalizeTitle, 'book', null))).toEqual([
+      'a',
+      'b',
+      'd',
+      'c',
+    ]);
+  });
+
+  const bong = { role: 'director' as const, name: '봉준호', tmdbId: 21684 };
+  const song = { role: 'cast' as const, name: '송강호', tmdbId: 20738 };
+
+  it('"봉준호" — 제목 일치가 없으면 기존 순서 그대로 (감독작 → 나머지)', () => {
+    const titles = [mv('t', '봉준호의 영화 세계'), bk('b', '봉준호 되기', '누군가', '봉준호')];
+    const people = [mv('1', '기생충', bong), mv('2', '살인의 추억', bong), mv('3', '마더', bong)];
+    const out = ids(mergeSearchResults('봉준호', titles, people, normalizeTitle, 'movie', 3.4));
+    expect(out).toEqual(['1', '2', '3', 't', 'b']);
+  });
+
+  it('"송강호" — 다큐 제목 "송강호" 가 있어도 그 뒤로 대표 출연작', () => {
+    const titles = [mv('doc', '송강호'), mv('doc2', '송강호'), mv('t2', '송강호를 찾아서')];
+    const people = [mv('1', '기생충', song), mv('2', '변호인', song), mv('3', '괴물', song)];
+    const out = ids(mergeSearchResults('송강호', titles, people, normalizeTitle, 'movie', 2.6));
+    expect(out).toEqual(['doc', '1', '2', '3', 'doc2', 't2']);
+    // 인기가 낮은(무명) 동명이인이면 끌어올리지 않음 — 제목 일치 먼저
+    const quiet = ids(mergeSearchResults('송강호', titles, people, normalizeTitle, 'book', 0.3));
+    expect(quiet).toEqual(['doc', 'doc2', '1', '2', '3', 't2']);
+  });
+
+  it('"기생충" · "채식주의자" — 제목 일치 작품이 맨 위, 인물 검색어가 아니면 그대로', () => {
+    const parasite = [
+      mv('1', '기생충'),
+      mv('2', '기생충: 흑백판'),
+      bk('b', '기생충 이야기', '서민', '기생충'),
+    ];
+    expect(ids(mergeSearchResults('기생충', parasite, [], normalizeTitle, 'book', null))).toEqual([
+      '1',
+      '2',
+      'b',
+    ]);
+    const veg = [
+      bk('v1', '채식주의자', '한강', '채식주의자'),
+      bk('v2', '채식주의자의 식탁', '누군가', '채식주의자'),
+    ];
+    expect(ids(mergeSearchResults('채식주의자', veg, [], normalizeTitle, 'book', null))).toEqual([
+      'v1',
+      'v2',
     ]);
   });
 });

@@ -57,6 +57,24 @@ export async function refreshWorkInfo(workId: string): Promise<boolean> {
   return !!data?.updated;
 }
 
+/**
+ * 책 목차 · 영화 원작 책을 채움 — work-extras (서버가 작품당 30일에 한 번만 외부 API 호출).
+ * 돌려주는 값: 상세를 다시 읽어야 하는지
+ */
+export async function refreshWorkExtras(workId: string): Promise<boolean> {
+  const { data, error } = await getSupabase().functions.invoke<{ updated: boolean }>(
+    'work-extras',
+    { body: { workId } },
+  );
+  if (error) throw await toApiError(error);
+  // 기기 로컬 DB 는 서버가 이미 채운 작품이라도 예전에 받은 행(새 컬럼 없음)일 수 있어 늘 다시 받아 둠
+  if (LOCAL_DB_ENABLED) {
+    await cacheWork(workId).catch(() => undefined);
+    return true;
+  }
+  return !!data?.updated;
+}
+
 /** 검색 결과를 공유 캐시(works·editions)에 저장 — import-work Edge Function */
 export async function importWork(input: ImportInput): Promise<ImportResult> {
   const { data, error } = await getSupabase().functions.invoke<ImportResult>('import-work', {

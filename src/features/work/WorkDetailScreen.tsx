@@ -11,7 +11,12 @@ import { START_ACTIONS } from '@/domain/status';
 import { openExport } from '@/features/export/openExport';
 import { Alert } from '@/lib/alert';
 import { useIsWideWeb } from '@/lib/responsive';
-import { useWorkDetail, useWorkInfoRefresh, type WorkDetail } from '@/queries/records';
+import {
+  useWorkDetail,
+  useWorkExtrasRefresh,
+  useWorkInfoRefresh,
+  type WorkDetail,
+} from '@/queries/records';
 import { useTheme } from '@/theme/ThemeProvider';
 import { hitSize, radius, spacing } from '@/theme/tokens';
 
@@ -33,6 +38,8 @@ export function WorkDetailScreen() {
   const wide = useIsWideWeb();
   // 소개·출연진이 생기기 전에 저장된 작품이면 한 번 채움
   useWorkInfoRefresh(detail.data?.work);
+  // 책 목차 · 영화 원작 책 (30일마다)
+  useWorkExtrasRefresh(detail.data?.work);
 
   if (detail.isPending) {
     return (
@@ -228,7 +235,12 @@ function Detail({ data, initialRecordId }: { data: WorkDetail; initialRecordId?:
           </>
         ) : null}
 
-        <WorkInfoSections work={work} edition={edition ?? data.editions[0] ?? null} layout="app" />
+        <WorkInfoSections
+          work={work}
+          edition={edition ?? data.editions[0] ?? null}
+          editions={data.editions}
+          layout="app"
+        />
       </ScrollView>
     </>
   );

@@ -29,7 +29,7 @@ function isActive(href: string, pathname: string) {
 
 /**
  * 웹 공통 상단 가로 메뉴 (SCREENS W1~W20 공통 · §5) — 사이드바 없음.
- * 앱 이름 · 홈/기록/서재/통계/MY · 검색창 · "+ 기록 추가" · 프로필.
+ * 앱 이름 · 홈/기록/서재/통계/MY · 검색창 · 프로필. 기록은 검색 결과의 + 나 작품 상세에서.
  * 좁은 화면에서는 두 줄로 접힘(메뉴가 아래 줄로).
  */
 export function WebTopBar() {
@@ -69,20 +69,24 @@ export function WebTopBar() {
         </View>
 
         <View style={[styles.actions, !wide && styles.actionsNarrow]}>
-          {/* 좁은 화면은 자리가 없어 검색창 대신 + 기록 추가(검색 화면)로 */}
-          {wide ? <SearchBox /> : null}
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => router.push('/search')}
-            style={({ hovered, pressed }: WebPressState) => [
-              styles.add,
-              { backgroundColor: colors.primary, opacity: pressed ? 0.75 : hovered ? 0.88 : 1 },
-            ]}>
-            <SymbolView name="plus" tintColor={colors.onPrimary} size={18} />
-            <Text variant="bodyMedium" color="onPrimary">
-              기록 추가
-            </Text>
-          </Pressable>
+          {/* 좁은 화면은 자리가 없어 검색창 대신 검색 아이콘(검색 화면)으로 */}
+          {wide ? (
+            <SearchBox />
+          ) : (
+            <Pressable
+              accessibilityRole="link"
+              accessibilityLabel="영화·책 검색"
+              onPress={() => router.push('/search')}
+              style={({ hovered }: WebPressState) => [
+                styles.avatar,
+                {
+                  backgroundColor: colors.surface,
+                  borderColor: hovered ? colors.borderStrong : colors.border,
+                },
+              ]}>
+              <SymbolView name="magnifyingglass" tintColor={colors.textSecondary} size={18} />
+            </Pressable>
+          )}
           <NavLink
             href="/my"
             accessibilityLabel="MY"
@@ -151,7 +155,7 @@ function SearchBox() {
     setText(current);
   }
   const query = useDebouncedValue(text.trim(), 300);
-  const { openDetail } = useAddFromSearch();
+  const { openDetail, choose } = useAddFromSearch();
 
   // 결과 페이지에서는 입력을 따라 검색어(?q=)를 바꿈
   useEffect(() => {
@@ -205,6 +209,7 @@ function SearchBox() {
           onClose={() => setOpen(false)}
           onSeeAll={submit}
           onOpen={openDetail}
+          onAdd={choose}
         />
       ) : null}
     </View>
@@ -255,14 +260,6 @@ const styles = StyleSheet.create({
     height: '100%',
     fontFamily: fonts.sans,
     fontSize: 15,
-  },
-  add: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-    height: 40,
-    paddingHorizontal: spacing.lg,
-    borderRadius: radius.button,
   },
   avatar: {
     width: 40,

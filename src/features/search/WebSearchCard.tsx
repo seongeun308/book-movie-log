@@ -14,7 +14,7 @@ import {
   type SearchGroup,
   type SearchItem,
 } from '@/domain/search';
-import { REWATCH_LABEL, statusLabel } from '@/domain/status';
+import { REWATCH_LABEL, START_ACTIONS, statusLabel } from '@/domain/status';
 import type { RecordStatus } from '@/domain/types';
 import type { WebPressState } from '@/lib/responsive';
 import type { RecordedSummary } from '@/queries/works';
@@ -27,21 +27,10 @@ type Props = {
   /** 쪽수·러닝타임 (판본 키 → 값) — 늦게 오거나 없을 수 있음 */
   extents: Record<string, SearchExtent> | undefined;
   onStart: (item: SearchItem, status: RecordStatus) => void;
+  /** 표지·제목을 누르면 작품 상세 */
+  onOpen: (item: SearchItem) => void;
   busyId: string | null;
   disabled: boolean;
-};
-
-/** 카드에서 바로 고르는 상태 — 기본 상태(진한 버튼) 먼저 (SCREENS W10) */
-const ACTIONS: Record<SearchItem['type'], { status: RecordStatus; label: string }[]> = {
-  book: [
-    { status: 'in_progress', label: '읽는 중' },
-    { status: 'done', label: '+ 읽음' },
-    { status: 'planned', label: '+ 읽을 예정' },
-  ],
-  movie: [
-    { status: 'done', label: '봤어요' },
-    { status: 'planned', label: '+ 볼 예정' },
-  ],
 };
 
 /** 판본 칩 이름 — "10주년 리커버" / "민음사 2009" / "기본판" */
@@ -55,7 +44,15 @@ function editionName(i: SearchItem) {
  * W10 검색 결과 카드 — 표지 · 제목 · 저자/감독 · 출판사 · 연도 · 쪽수/러닝타임, 판본 묶음(칩으로 고르기),
  * 카드에서 바로 상태 버튼 → W11. 이미 기록한 작품은 "이미 기록했어요 · N회 · ★" + 기록 보기 / 다시 읽기.
  */
-export function WebSearchCard({ group, summary, extents, onStart, busyId, disabled }: Props) {
+export function WebSearchCard({
+  group,
+  summary,
+  extents,
+  onStart,
+  onOpen,
+  busyId,
+  disabled,
+}: Props) {
   const { colors } = useTheme();
   const main = representative(group);
   const [activeKey, setActiveKey] = useState(main.key);
@@ -97,9 +94,20 @@ export function WebSearchCard({ group, summary, extents, onStart, busyId, disabl
     <View
       style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}
       accessibilityLabel={`${type === 'movie' ? '영화' : '책'} ${item.title}`}>
-      <Cover uri={item.coverUrl} title={item.title} type={type} width={92} />
+      <Pressable
+        accessibilityRole="link"
+        accessibilityLabel={`${item.title} 상세 보기`}
+        disabled={disabled}
+        onPress={() => onOpen(item)}
+        style={({ hovered }: WebPressState) => hovered && styles.hovered}>
+        <Cover uri={item.coverUrl} title={item.title} type={type} width={92} />
+      </Pressable>
       <View style={styles.body}>
-        <View style={styles.info}>
+        <Pressable
+          accessibilityRole="link"
+          disabled={disabled}
+          onPress={() => onOpen(item)}
+          style={({ hovered }: WebPressState) => [styles.info, hovered && styles.hovered]}>
           <Text
             variant="small"
             style={{ color: type === 'movie' ? colors.movie : colors.bookText }}>
@@ -118,7 +126,7 @@ export function WebSearchCard({ group, summary, extents, onStart, busyId, disabl
               {facts.join(' · ')}
             </Text>
           ) : null}
-        </View>
+        </Pressable>
 
         {group.items.length > 1 ? (
           <View style={styles.editions}>
@@ -203,7 +211,7 @@ export function WebSearchCard({ group, summary, extents, onStart, busyId, disabl
               />
             </>
           ) : (
-            ACTIONS[type].map((a, i) => (
+            START_ACTIONS[type].map((a, i) => (
               <Button
                 key={a.status}
                 label={a.label}
@@ -231,7 +239,8 @@ const styles = StyleSheet.create({
     height: '100%',
   },
   body: { flex: 1, gap: spacing.sm, minWidth: 0 },
-  info: { gap: 2 },
+  info: { gap: 2, alignSelf: 'flex-start' },
+  hovered: { opacity: 0.75 },
   editions: { gap: spacing.xs },
   editionToggle: {
     flexDirection: 'row',

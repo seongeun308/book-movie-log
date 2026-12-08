@@ -22,6 +22,7 @@ import {
   DATE_FIELD,
   durationDays,
   REWATCH_LABEL,
+  START_ACTIONS,
   statusLabel,
 } from '@/domain/status';
 import type { RecordStatus, WorkType } from '@/domain/types';
@@ -72,6 +73,19 @@ export function WorkDetailWeb({
         mode: 'change',
       },
     });
+  // 아직 기록 없는 작품(검색에서 상세로 온 경우) — 고른 상태로 첫 기록 (W11)
+  const startRecord = (status: RecordStatus) =>
+    router.push({
+      pathname: '/sheets/status',
+      params: {
+        workId: work.id,
+        editionId: data.editions[0]?.id ?? '',
+        type: work.type,
+        title: work.title,
+        mode: 'create',
+        status,
+      },
+    });
   const openNewRound = () =>
     router.push({ pathname: '/sheets/new-round', params: { workId: work.id } });
   const writeReview = () =>
@@ -112,45 +126,55 @@ export function WorkDetailWeb({
           work={work}
           model={model}
           actions={
-            <>
-              {selected ? (
-                <Button label="상태 변경" onPress={openStatus} style={styles.heroButton} />
-              ) : null}
-              <Button
-                label="리뷰 쓰기"
-                variant="secondary"
-                disabled={!selected || !canWriteReview(selected.status)}
-                onPress={writeReview}
-                style={styles.heroButton}
-              />
-              <Button
-                label={work.type === 'movie' ? '대사 남기기' : '문장 남기기'}
-                variant="secondary"
-                onPress={addQuote}
-                style={styles.heroButton}
-              />
-              {selected ? (
+            !selected ? (
+              START_ACTIONS[work.type].map((a, i) => (
                 <Button
-                  label="내보내기"
-                  variant="secondary"
-                  onPress={() => openExport(work.id, 'record', { recordId: selected.id })}
+                  key={a.status}
+                  label={a.label}
+                  variant={i === 0 ? 'primary' : 'secondary'}
+                  onPress={() => startRecord(a.status)}
                   style={styles.heroButton}
                 />
-              ) : null}
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="더 보기"
-                onPress={openMenu}
-                style={({ hovered }: WebPressState) => [
-                  styles.more,
-                  {
-                    backgroundColor: hovered ? colors.surface : colors.card,
-                    borderColor: colors.border,
-                  },
-                ]}>
-                <SymbolView name="ellipsis" tintColor={colors.text} size={20} />
-              </Pressable>
-            </>
+              ))
+            ) : (
+              <>
+                <Button label="상태 변경" onPress={openStatus} style={styles.heroButton} />
+                <Button
+                  label="리뷰 쓰기"
+                  variant="secondary"
+                  disabled={!selected || !canWriteReview(selected.status)}
+                  onPress={writeReview}
+                  style={styles.heroButton}
+                />
+                <Button
+                  label={work.type === 'movie' ? '대사 남기기' : '문장 남기기'}
+                  variant="secondary"
+                  onPress={addQuote}
+                  style={styles.heroButton}
+                />
+                {selected ? (
+                  <Button
+                    label="내보내기"
+                    variant="secondary"
+                    onPress={() => openExport(work.id, 'record', { recordId: selected.id })}
+                    style={styles.heroButton}
+                  />
+                ) : null}
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="더 보기"
+                  onPress={openMenu}
+                  style={({ hovered }: WebPressState) => [
+                    styles.more,
+                    {
+                      backgroundColor: hovered ? colors.surface : colors.card,
+                      borderColor: colors.border,
+                    },
+                  ]}>
+                  <SymbolView name="ellipsis" tintColor={colors.text} size={20} />
+                </Pressable>
+              </>
+            )
           }
           hint={
             selected && !canWriteReview(selected.status)
@@ -176,8 +200,9 @@ export function WorkDetailWeb({
           ) : (
             <View
               style={[styles.empty, { backgroundColor: colors.card, borderColor: colors.border }]}>
-              <Text color="textSecondary">아직 기록이 없어요.</Text>
-              <Button label={REWATCH_LABEL[work.type]} variant="secondary" onPress={openNewRound} />
+              <Text color="textSecondary">
+                아직 기록이 없어요. 위에서 상태를 골라 기록을 시작해 보세요.
+              </Text>
             </View>
           )}
         </PageContainer>

@@ -449,6 +449,13 @@
     }
   },
 
+  // refresh-works 는 사용자 JWT 가 아니라 CRON_SECRET(x-cron-secret 헤더)로 인증 — pg_cron 이 JWT 없이 부름
+  "functions": {
+    "refresh-works": {
+      "verify_jwt": false
+    }
+  },
+
   "edge_runtime": {
     "enabled": true,
     // Supported request policies: `oneshot`, `per_worker`.

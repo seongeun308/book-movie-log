@@ -17,6 +17,7 @@ export const EDGE_DOMAIN_FILES = [
   'author.ts',
   'movieMatch.ts',
   'workExtras.ts',
+  'cacheRefresh.ts',
 ];
 export const HEADER =
   '// 자동 생성 — 원본은 src/domain. `npm run sync:edge` 로 갱신 (직접 고치지 말 것)\n';

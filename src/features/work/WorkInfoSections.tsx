@@ -16,9 +16,12 @@ const SOURCE_LABEL: Record<string, string> = { tmdb: 'TMDB', kakao: '카카오 �
 /** 접었을 때 보여 줄 줄 수 */
 const FOLDED_LINES = 5;
 
+type Block = { key: string; title: string; body: ReactNode; wide?: boolean };
+
 /**
- * 04 · W3 아래쪽 작품 정보 — 기본 정보 → 감독/저자 · 주요 출연 → 카테고리 → 작품 소개.
- * 값이 없는 묶음은 통째로 숨김(빈 "준비 중" 칸은 두지 않음). app: 카드 여러 장 / web: 섹션 하나 안에 묶음.
+ * 04 · W3 아래쪽 작품 정보 — 기본 정보 → 감독/저자 → 출연 → 카테고리 → 작품 소개.
+ * 정보마다 카드 한 장. 값이 없는 카드는 통째로 숨김(빈 "준비 중" 칸은 두지 않음).
+ * app: 카드를 세로로 / web: 작은 카드는 한 줄에 나란히, 출연·소개는 폭 전체.
  */
 export function WorkInfoSections({
   work,
@@ -31,21 +34,32 @@ export function WorkInfoSections({
 }) {
   const rows = basicInfoRows(work, edition);
   const people = peopleRows(work, edition);
-  const blocks: { key: string; title: string; body: ReactNode }[] = [];
+  const blocks: Block[] = [];
 
   if (rows.length) {
     blocks.push({ key: 'basic', title: '기본 정보', body: <Rows rows={rows} layout={layout} /> });
   }
-  if (people.length || work.cast.length) {
+  if (people.length) {
     blocks.push({
       key: 'people',
-      title: work.type === 'movie' ? (work.cast.length ? '감독 · 출연' : '감독') : '저자',
-      body: (
-        <>
-          {people.length ? <Rows rows={people} layout={layout} /> : null}
-          {work.cast.length ? <Cast work={work} layout={layout} /> : null}
-        </>
-      ),
+      title: work.type === 'movie' ? '감독' : people.length > 1 ? '저자 · 옮긴이' : '저자',
+      // 한 줄뿐이면 카드 제목이 곧 라벨이라 이름만
+      body:
+        people.length === 1 ? (
+          <Text variant={layout === 'web' ? 'body' : 'caption'} selectable>
+            {people[0].value}
+          </Text>
+        ) : (
+          <Rows rows={people} layout={layout} />
+        ),
+    });
+  }
+  if (work.cast.length) {
+    blocks.push({
+      key: 'cast',
+      title: '출연',
+      body: <Cast work={work} layout={layout} />,
+      wide: true,
     });
   }
   if (work.commonGenres.length) {
@@ -60,6 +74,7 @@ export function WorkInfoSections({
       key: 'overview',
       title: '작품 소개',
       body: <Overview text={work.overview} source={SOURCE_LABEL[work.source] ?? null} />,
+      wide: true,
     });
   }
   if (!blocks.length) return null;
@@ -116,12 +131,12 @@ function Rows({ rows, layout }: { rows: InfoRow[]; layout: Layout }) {
   );
 }
 
-/** 주요 출연 — 이름 · 배역, 2열 */
+/** 주요 출연 — 이름 · 배역, 앱 2열 · 웹 4열 */
 function Cast({ work, layout }: { work: WorkInfo; layout: Layout }) {
   return (
     <View style={styles.castGrid} accessibilityLabel="주요 출연">
       {work.cast.map((c) => (
-        <View key={c.name} style={styles.castItem}>
+        <View key={c.name} style={[styles.castItem, layout === 'web' && styles.castItemWeb]}>
           <Text variant={layout === 'web' ? 'bodyMedium' : 'caption'} numberOfLines={1}>
             {c.name}
           </Text>
@@ -196,27 +211,29 @@ function AppCard({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-/** 웹 — "작품 정보" 섹션 하나. 기본 정보·인물·카테고리는 왼쪽, 소개는 오른쪽(좁으면 아래로) */
-function WebSection({ blocks }: { blocks: { key: string; title: string; body: ReactNode }[] }) {
+/** 웹 — "작품 정보" 제목 아래 정보별 카드. 작은 카드는 나란히(좁으면 줄바꿈), 넓은 카드는 폭 전체 */
+function WebSection({ blocks }: { blocks: Block[] }) {
   const { colors } = useTheme();
-  const side = blocks.filter((b) => b.key !== 'overview');
-  const overview = blocks.find((b) => b.key === 'overview');
-  const block = (b: (typeof blocks)[number]) => (
-    <View key={b.key} style={styles.webBlock}>
-      <Text variant="heading" accessibilityRole="header">
-        {b.title}
-      </Text>
-      {b.body}
-    </View>
-  );
   return (
     <View style={styles.webSection}>
       <Text variant="title" accessibilityRole="header">
         작품 정보
       </Text>
-      <View style={[styles.webPanel, { backgroundColor: colors.card, borderColor: colors.border }]}>
-        {side.length ? <View style={styles.webSide}>{side.map(block)}</View> : null}
-        {overview ? <View style={styles.webMain}>{block(overview)}</View> : null}
+      <View style={styles.webGrid}>
+        {blocks.map((b) => (
+          <View
+            key={b.key}
+            style={[
+              styles.webCard,
+              b.wide ? styles.webCardWide : styles.webCardSmall,
+              { backgroundColor: colors.card, borderColor: colors.border },
+            ]}>
+            <Text variant="heading" accessibilityRole="header">
+              {b.title}
+            </Text>
+            {b.body}
+          </View>
+        ))}
       </View>
     </View>
   );
@@ -248,16 +265,10 @@ const styles = StyleSheet.create({
   overviewText: { maxWidth: 720 },
   overviewFoot: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   link: { textDecorationLine: 'underline' },
+  castItemWeb: { width: '25%', minWidth: 140 },
   webSection: { gap: spacing.lg },
-  webPanel: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.xxl,
-    padding: spacing.xl,
-    borderRadius: radius.card,
-    borderWidth: 1,
-  },
-  webSide: { flexGrow: 1, flexBasis: 320, maxWidth: 440, gap: spacing.xl },
-  webMain: { flexGrow: 2, flexBasis: 360, minWidth: 0 },
-  webBlock: { gap: spacing.md },
+  webGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.lg },
+  webCard: { padding: spacing.xl, borderRadius: radius.card, borderWidth: 1, gap: spacing.md },
+  webCardSmall: { flexGrow: 1, flexBasis: 280, minWidth: 0 },
+  webCardWide: { width: '100%' },
 });

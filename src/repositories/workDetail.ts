@@ -1,6 +1,7 @@
 import type { CoverOverride } from '@/domain/cover';
 import type { CommonGenre } from '@/domain/genre';
 import type { IsoDate, RecordState, RecordStatus, WorkType } from '@/domain/types';
+import { type CastMember, parseCast } from '@/domain/workInfo';
 import { getSupabase } from '@/lib/supabase';
 
 import { fetchCoverOverrides, localCoverOverrides } from './covers';
@@ -24,6 +25,12 @@ export type WorkInfo = {
   palette: string[] | null;
   runtime: number | null;
   country: string | null;
+  /** 작품 소개 (책: 카카오 / 영화: TMDB) */
+  overview: string | null;
+  /** 영화 주요 출연진 (creators 와 따로) */
+  cast: CastMember[];
+  /** 소개·출연진을 받아 본 시각 — null 이면 상세를 열 때 채움 (domain/workInfo needsInfoRefresh) */
+  infoFetchedAt: string | null;
 };
 
 export type EditionDetail = {
@@ -73,6 +80,9 @@ function toWork(r: any): WorkInfo {
     palette: r.palette,
     runtime: r.runtime,
     country: r.country,
+    overview: r.overview ?? null,
+    cast: parseCast(r.cast_members),
+    infoFetchedAt: r.info_fetched_at ?? null,
   };
 }
 

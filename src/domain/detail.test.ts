@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  basicInfoRows,
+  countryName,
+  isLongOverview,
   roundPeriod,
   defaultDateChoice,
   editionLine,
@@ -126,5 +129,63 @@ describe('roundPeriod', () => {
     );
     expect(roundPeriod(r({ finishedDate: '2026-03-10' }))).toBe('2026.03.10');
     expect(roundPeriod(r({ status: 'planned' }))).toBeNull();
+  });
+});
+
+describe('basicInfoRows', () => {
+  const movie = {
+    type: 'movie' as const,
+    title: '기생충',
+    originalTitle: '기생충',
+    releaseDate: '2019-05-30',
+    runtime: 132,
+    country: 'KR',
+  };
+  it('영화 — 원제가 제목과 같으면 뺌, 국가 코드는 한국어로', () => {
+    expect(basicInfoRows(movie, null)).toEqual([
+      { label: '개봉', value: '2019.05.30' },
+      { label: '상영 시간', value: '132분' },
+      { label: '국가', value: '한국' },
+    ]);
+  });
+  it('책 — 판본 값을 쓰고, 출간일이 없으면 작품 날짜', () => {
+    const book = {
+      ...movie,
+      type: 'book' as const,
+      originalTitle: 'Demian',
+      runtime: null,
+      country: null,
+    };
+    expect(
+      basicInfoRows(book, {
+        publisher: '민음사',
+        publishedDate: null,
+        pageCount: 248,
+        editionLabel: null,
+        isbn13: '9788937460449',
+      }),
+    ).toEqual([
+      { label: '원제', value: 'Demian' },
+      { label: '출판사', value: '민음사' },
+      { label: '출간일', value: '2019.05.30' },
+      { label: '쪽수', value: '248쪽' },
+      { label: 'ISBN', value: '9788937460449' },
+    ]);
+  });
+});
+
+describe('countryName', () => {
+  it('모르는 코드·한국어 이름은 그대로', () => {
+    expect(countryName('us')).toBe('미국');
+    expect(countryName('한국')).toBe('한국');
+    expect(countryName('ZZ')).toBe('ZZ');
+    expect(countryName(null)).toBeNull();
+  });
+});
+
+describe('isLongOverview', () => {
+  it('160자 넘으면 접음', () => {
+    expect(isLongOverview('가'.repeat(160))).toBe(false);
+    expect(isLongOverview('가'.repeat(161))).toBe(true);
   });
 });

@@ -22,7 +22,12 @@ export type TmdbDetails = {
   runtime: number | null;
   genres: { id: number; name: string }[];
   production_countries: { iso_3166_1: string; name: string }[];
-  credits?: { crew: { job: string; name: string }[] };
+  /** 줄거리 — 요청 언어로 번역이 없으면 빈 문자열 */
+  overview?: string | null;
+  credits?: {
+    crew: { job: string; name: string }[];
+    cast?: { name: string; character: string | null; order: number }[];
+  };
 };
 
 export const hasTmdbToken = () => Boolean(Deno.env.get('TMDB_READ_TOKEN'));
@@ -43,8 +48,10 @@ export async function searchTmdbMovies(query: string): Promise<TmdbMovie[]> {
   return data.results;
 }
 
-export function getTmdbMovie(id: string): Promise<TmdbDetails> {
+/** 상세 + 감독·출연진. language 를 주면 그 언어로(한국어 줄거리가 없을 때 'en-US' 로 다시 받기) — 그때는 credits 없이 */
+export function getTmdbMovie(id: string, opts: { language?: string } = {}): Promise<TmdbDetails> {
   if (!/^\d+$/.test(id)) throw new Error('bad tmdb id');
+  if (opts.language) return get<TmdbDetails>(`/movie/${id}`, { language: opts.language });
   return get<TmdbDetails>(`/movie/${id}`, { append_to_response: 'credits' });
 }
 

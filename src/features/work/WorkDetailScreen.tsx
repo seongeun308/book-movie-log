@@ -11,7 +11,7 @@ import { START_ACTIONS } from '@/domain/status';
 import { openExport } from '@/features/export/openExport';
 import { Alert } from '@/lib/alert';
 import { useIsWideWeb } from '@/lib/responsive';
-import { useWorkDetail, type WorkDetail } from '@/queries/records';
+import { useWorkDetail, useWorkInfoRefresh, type WorkDetail } from '@/queries/records';
 import { useTheme } from '@/theme/ThemeProvider';
 import { hitSize, radius, spacing } from '@/theme/tokens';
 
@@ -19,9 +19,11 @@ import { MyRecordCard } from './MyRecordCard';
 import { RoundQuotes, RoundReviews } from './RoundSections';
 import { useDetailModel } from './useDetailModel';
 import { WorkDetailWeb } from './WorkDetailWeb';
+import { WorkInfoSections } from './WorkInfoSections';
 
 /**
- * 04 작품 상세 — 상단 메타 + 내 기록(회차 선택·상태·날짜·평점) + 회차별 리뷰·문장 카드.
+ * 04 작품 상세 — 상단 메타 + 내 기록(회차 선택·상태·날짜·평점) + 회차별 리뷰·문장 카드
+ * + 작품 정보(기본 정보 · 감독/저자 · 출연 · 카테고리 · 소개).
  * 표지 길게 누르기 → 바꾸기 (책: 사진 찍기·앨범 / 영화: TMDB 포스터 목록)
  */
 export function WorkDetailScreen() {
@@ -29,6 +31,8 @@ export function WorkDetailScreen() {
   const { colors } = useTheme();
   const detail = useWorkDetail(id);
   const wide = useIsWideWeb();
+  // 소개·출연진이 생기기 전에 저장된 작품이면 한 번 채움
+  useWorkInfoRefresh(detail.data?.work);
 
   if (detail.isPending) {
     return (
@@ -223,6 +227,8 @@ function Detail({ data, initialRecordId }: { data: WorkDetail; initialRecordId?:
             <RoundQuotes work={work} selected={selected} />
           </>
         ) : null}
+
+        <WorkInfoSections work={work} edition={edition ?? data.editions[0] ?? null} layout="app" />
       </ScrollView>
     </>
   );

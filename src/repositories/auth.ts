@@ -7,7 +7,12 @@ import { assertCanDiscard, discardLocalData } from './local/sync';
 
 export type { Session };
 export { AuthCancelledError, type AuthProvider } from './authTypes';
-export { isAppleSignInAvailable, signInWith } from './authProviders';
+export {
+  canReauthenticateApple,
+  isAppleSignInAvailable,
+  reauthenticateApple,
+  signInWith,
+} from './authProviders';
 
 export async function getSession(): Promise<Session | null> {
   if (!isSupabaseConfigured) return null;

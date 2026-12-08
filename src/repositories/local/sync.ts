@@ -14,20 +14,32 @@ import {
   type OutboxOp,
   type SyncState,
 } from '@/domain/sync';
+import {
+  expiredLocalTombstones,
+  goneUpdateAction,
+  needsFullResync,
+  reviewsOfRecords,
+  rowsMissingOnServer,
+} from '@/domain/retention';
+import { newId } from '@/lib/id';
 import { getSupabase } from '@/lib/supabase';
 
 import { ApiError } from '../errors';
 import {
   applyPulled,
   deleteRow,
+  deleteRows,
   discardLocal,
   getMeta,
   lastUser,
   LOCAL_DB_ENABLED,
+  localRowIds,
   outboxSummary,
   peekOutbox,
+  pendingRowIds,
   readRow,
   readRows,
+  readTombstones,
   removeOutbox,
   retargetOutbox,
   selectUser,
@@ -38,6 +50,8 @@ import {
 
 /**
  * 동기화 엔진 — 올리기(큐 순서대로, 최근 수정 우선) → 받기(server_updated_at 커서 증분).
+ * 서버는 소프트 삭제 묘비를 90일 뒤 영구 삭제(domain/retention) — 60일 넘게 받지 못한 기기는 전체 재동기화하고,
+ * 로컬 묘비도 60일에 먼저 지움. 고치려던 행이 서버에서 사라졌으면 지워진 쪽을 따름(목표 되살리기만 새 id 로).
  * 연결 감지는 따로 두지 않고 "서버에 닿았는지"로 판단(Supabase 가 멈춰도 오프라인으로 봄).
  * 실패하면 2초부터 최대 1분 간격으로 다시 시도하고, 앱이 앞으로 나오거나 기기에서 고치면 바로 시도.
  */
@@ -185,6 +199,10 @@ async function pushAll(): Promise<boolean> {
     const op = await peekOutbox();
     if (!op) return changed;
     const res = await send(op);
+    if (!res.error && res.matched === 0) {
+      changed = (await handleNoMatch(op)) || changed;
+      continue;
+    }
     if (!res.error) {
       await removeOutbox(op.seq);
       continue;
@@ -220,19 +238,53 @@ async function pushAll(): Promise<boolean> {
   }
 }
 
-async function send(op: OutboxOp) {
+async function send(op: OutboxOp): Promise<{ error: any; status: number; matched?: number }> {
   const supabase = getSupabase();
   const payload = pushPayload(op);
-  const res =
-    op.kind === 'insert'
-      ? await supabase.from(op.table).insert({ id: op.rowId, ...payload })
-      : // 최근 수정 우선: 서버 행이 이 수정보다 나중에 고쳐졌으면 0행 (DB set_sync_times 와 짝)
-        await supabase
-          .from(op.table)
-          .update(payload)
-          .eq('id', op.rowId)
-          .lte('updated_at', op.updatedAt);
-  return { error: res.error, status: res.status };
+  if (op.kind === 'insert') {
+    const res = await supabase.from(op.table).insert({ id: op.rowId, ...payload });
+    return { error: res.error, status: res.status };
+  }
+  // 최근 수정 우선: 서버 행이 이 수정보다 나중에 고쳐졌으면 0행 (DB set_sync_times 와 짝)
+  const res = await supabase
+    .from(op.table)
+    .update(payload)
+    .eq('id', op.rowId)
+    .lte('updated_at', op.updatedAt)
+    .select('id');
+  return { error: res.error, status: res.status, matched: res.data?.length };
+}
+
+/**
+ * 고친 행이 0행 — 서버가 더 나중에 고쳤거나(최근 수정 우선, 그대로 버림),
+ * 보존 기간이 지나 서버에서 영구 삭제됨(domain goneUpdateAction). 로컬 값이 바뀌었으면 true
+ */
+async function handleNoMatch(op: OutboxOp): Promise<boolean> {
+  const supabase = getSupabase();
+  const { data, error } = await supabase
+    .from(op.table)
+    .select('id')
+    .eq('id', op.rowId)
+    .maybeSingle();
+  if (error) throw new OfflineError();
+  if (data) {
+    await removeOutbox(op.seq);
+    return false;
+  }
+  const local = await readRow<Record<string, any>>(op.table, op.rowId);
+  if (local && goneUpdateAction(op.table, op.patch, local) === 'reinsert') {
+    // 영구 삭제된 id 로는 다시 넣을 수 없으므로(DB purged_rows) 새 id 로 행 전체를 insert
+    const id = newId();
+    await retargetOutbox(op.table, op.rowId, id);
+    const { user_id: _u, server_updated_at: _s, ...row } = local;
+    await updateOutbox(op.seq, { kind: 'insert', patch: { ...row, id } });
+    await deleteRow(op.table, op.rowId);
+    await writeLocal([{ tbl: op.table, id, data: { ...local, id } }]);
+    return true;
+  }
+  await removeOutbox(op.seq);
+  await deleteRow(op.table, op.rowId);
+  return true;
 }
 
 /** 같은 작품 같은 회차 번호가 서버에 이미 있음 → 서버·기기 회차 다음 번호로 다시 매김 */
@@ -304,9 +356,23 @@ async function pullPages(
 async function pullAll(): Promise<boolean> {
   const supabase = getSupabase();
   const cursor = await getMeta('cursor');
-  const since = pullSince(cursor);
+  const startedAt = new Date();
+  // 오래 받지 못했으면 그 사이 서버가 묘비를 영구 삭제했을 수 있음 → 처음부터 다시 받고 서버에 없는 행을 지움
+  const full = needsFullResync(cursor, await getMeta('pulled_at'), startedAt);
+  const since = full ? null : pullSince(cursor);
   const seen: (string | null)[] = [];
   let changed = 0;
+
+  const replaceMissing = async (tbl: LocalTable, rows: any[], pk: string) => {
+    if (!full) return;
+    const serverIds = new Set(rows.map((r) => String(r[pk])));
+    const missing = rowsMissingOnServer(
+      await localRowIds(tbl),
+      serverIds,
+      await pendingRowIds(tbl),
+    );
+    changed += await deleteRows(tbl, missing);
+  };
 
   for (const tbl of PULL_USER_TABLES) {
     const pk = primaryKey(tbl);
@@ -316,6 +382,7 @@ async function pullAll(): Promise<boolean> {
       return q.order('server_updated_at').order(pk).range(a, b);
     });
     changed += await applyPulled(tbl, rows, pk);
+    await replaceMissing(tbl, rows, pk);
     for (const r of rows) seen.push(r.server_updated_at);
   }
 
@@ -327,11 +394,29 @@ async function pullAll(): Promise<boolean> {
       supabase.rpc(fn, { p_since: since }).order('id').range(a, b),
     );
     changed += await applyPulled(tbl, rows);
+    await replaceMissing(tbl, rows, 'id');
     for (const r of rows) seen.push(r.updated_at);
   }
 
+  changed += await pruneLocalTombstones(startedAt);
   await setMeta('cursor', advanceCursor(cursor, seen) ?? new Date(0).toISOString());
+  await setMeta('pulled_at', startedAt.toISOString());
   return changed > 0;
+}
+
+/** 오래된 묘비를 서버보다 먼저 로컬에서 지움 (domain expiredLocalTombstones) — 지운 행 수 */
+async function pruneLocalTombstones(now: Date): Promise<number> {
+  let n = 0;
+  const records = expiredLocalTombstones(await readTombstones('records'), now);
+  for (const tbl of ['reviews', 'quote_cards', 'goals', 'user_cover_overrides'] as const) {
+    const expired = expiredLocalTombstones(await readTombstones(tbl), now);
+    if (tbl === 'reviews' && records.length) {
+      expired.push(...reviewsOfRecords(await readRows('reviews'), new Set(records)));
+    }
+    n += await deleteRows(tbl, expired);
+  }
+  n += await deleteRows('records', records);
+  return n;
 }
 
 /** 방금 온라인으로 만든 작품(검색 등록 · 직접 등록)을 바로 로컬에 받아 둠 */

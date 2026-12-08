@@ -10,7 +10,7 @@ import { localDbName, type LocalTable, type OutboxOp, type PushTable } from '@/d
  * 행은 서버 행 모양(JSON, snake_case) 그대로 저장 — repositories 의 변환 함수를 그대로 씀.
  *   rows   (tbl, id) → data JSON, work_id 는 작품별 조회용
  *   outbox 올리지 못한 변경 (seq 순서대로 올림)
- *   meta   받기 커서
+ *   meta   받기 커서 · 마지막으로 받은 시각(pulled_at — 전체 재동기화 판단, domain/retention)
  *
  * 파일은 계정마다 따로(domain localDbName). 다른 계정으로 로그인해도 이전 계정의 큐를 지우지 않고,
  * 그 계정으로 다시 로그인하면 이어서 올라감. 지우는 것은 로그아웃 · 계정 삭제 때만(discardLocal).
@@ -182,6 +182,50 @@ export async function applyPulled(
 export async function deleteRow(tbl: LocalTable, id: string): Promise<void> {
   const db = await open();
   await db.runAsync('DELETE FROM rows WHERE tbl = ? AND id = ?', [tbl, id]);
+}
+
+/** 삭제 표시(deleted_at)가 있는 로컬 행만 — 오래된 묘비 정리용 */
+export async function readTombstones<T = Row>(tbl: LocalTable): Promise<T[]> {
+  const db = await open();
+  const rows = await db.getAllAsync<{ data: string }>(
+    "SELECT data FROM rows WHERE tbl = ? AND json_extract(data, '$.deleted_at') IS NOT NULL",
+    [tbl],
+  );
+  return rows.map((r) => JSON.parse(r.data) as T);
+}
+
+/** 이 테이블의 로컬 행 id 전부 (전체 재동기화 뒤 서버에 없는 행 찾기) */
+export async function localRowIds(tbl: LocalTable): Promise<string[]> {
+  const db = await open();
+  const rows = await db.getAllAsync<{ id: string }>('SELECT id FROM rows WHERE tbl = ?', [tbl]);
+  return rows.map((r) => r.id);
+}
+
+/** 큐에 올리지 못한 변경이 남은 행 id */
+export async function pendingRowIds(tbl: LocalTable): Promise<Set<string>> {
+  const db = await open();
+  const rows = await db.getAllAsync<{ row_id: string }>(
+    'SELECT DISTINCT row_id FROM outbox WHERE tbl = ?',
+    [tbl],
+  );
+  return new Set(rows.map((r) => r.row_id));
+}
+
+/** 여러 행을 지움 — 큐에 변경이 남은 행은 건너뜀. 실제로 지운 수 */
+export async function deleteRows(tbl: LocalTable, ids: readonly string[]): Promise<number> {
+  if (!ids.length) return 0;
+  const db = await open();
+  let n = 0;
+  await db.withExclusiveTransactionAsync(async (tx) => {
+    for (const id of ids) {
+      const res = await tx.runAsync(
+        'DELETE FROM rows WHERE tbl = ? AND id = ? AND NOT EXISTS (SELECT 1 FROM outbox WHERE tbl = ? AND row_id = ?)',
+        [tbl, id, tbl, id],
+      );
+      n += res.changes;
+    }
+  });
+  return n;
 }
 
 // ───────────────────────── 큐 ─────────────────────────

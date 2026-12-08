@@ -27,3 +27,12 @@ export async function signInWith(provider: AuthProvider): Promise<void> {
 }
 
 export async function signOutProviders(): Promise<void> {}
+
+/** 웹은 Apple 재인증(코드 받기)을 하지 않음 — 계정 삭제는 코드 없이 진행 (domain/accountDeletion) */
+export async function reauthenticateApple(): Promise<string | null> {
+  return null;
+}
+
+export async function canReauthenticateApple(): Promise<boolean> {
+  return false;
+}

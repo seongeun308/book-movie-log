@@ -2,6 +2,7 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { createContext, use, useEffect, useState, type ReactNode } from 'react';
 
 import {
+  canReauthenticateApple,
   getSession,
   isAppleSignInAvailable,
   signInWith,
@@ -76,6 +77,16 @@ export function useAppleSignInAvailable(): boolean {
   const { data } = useQuery({
     queryKey: [...queryKeys.session, 'apple-available'],
     queryFn: isAppleSignInAvailable,
+    staleTime: Infinity,
+  });
+  return data ?? false;
+}
+
+/** 계정 삭제 전 Apple 재인증을 띄울 수 있는지 (iOS) — domain/accountDeletion */
+export function useCanReauthApple(): boolean {
+  const { data } = useQuery({
+    queryKey: [...queryKeys.session, 'apple-reauth'],
+    queryFn: canReauthenticateApple,
     staleTime: Infinity,
   });
   return data ?? false;

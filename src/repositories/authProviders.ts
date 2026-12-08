@@ -47,6 +47,28 @@ export async function signOutProviders(): Promise<void> {
   if (googleConfigured) await GoogleSignin.signOut().catch(() => {});
 }
 
+/**
+ * 계정 삭제 전 Apple 재인증 (iOS) — 서버가 Apple 토큰을 해지할 1회용 authorizationCode(5분)를 받음.
+ * 취소하면 AuthCancelledError. 재인증을 띄울 수 없는 기기면 null.
+ */
+export async function reauthenticateApple(): Promise<string | null> {
+  if (!(await canReauthenticateApple())) return null;
+  try {
+    const credential = await AppleAuthentication.signInAsync();
+    return credential.authorizationCode;
+  } catch (e) {
+    if (e instanceof Error && 'code' in e && e.code === 'ERR_REQUEST_CANCELED') {
+      throw new AuthCancelledError();
+    }
+    throw e;
+  }
+}
+
+/** Apple 재인증을 띄울 수 있는지 — 로그인 켜기 여부와 상관없이 iOS 기기면 (이미 Apple 로 가입한 사용자용) */
+export async function canReauthenticateApple(): Promise<boolean> {
+  return Platform.OS === 'ios' && AppleAuthentication.isAvailableAsync();
+}
+
 let googleConfigured = false;
 
 function configureGoogle() {

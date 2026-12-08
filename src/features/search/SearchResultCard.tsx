@@ -10,15 +10,21 @@ import { radius, spacing } from '@/theme/tokens';
 
 type Props = {
   item: SearchItem;
+  /** 카드를 누르면 작품 상세 */
   onPress: () => void;
+  /** 오른쪽 + 를 누르면 바로 기록 추가 */
+  onAdd: () => void;
   busy?: boolean;
   disabled?: boolean;
   /** 묶음 안의 다른 판본 (들여쓰기) */
   nested?: boolean;
 };
 
-/** 03 검색 결과 카드 — 종류, 표지, 제목, 감독/저자·출판사·연도, 판본 표시, 내 기록 상태 */
-export function SearchResultCard({ item, onPress, busy, disabled, nested }: Props) {
+/**
+ * 03 검색 결과 카드 — 종류, 표지, 제목, 감독/저자·출판사·연도, 판본 표시, 내 기록 상태.
+ * 카드는 작품 상세, 오른쪽 + 는 바로 기록 추가.
+ */
+export function SearchResultCard({ item, onPress, onAdd, busy, disabled, nested }: Props) {
   const { colors } = useTheme();
   const year = item.date?.slice(0, 4);
   const meta =
@@ -28,8 +34,8 @@ export function SearchResultCard({ item, onPress, busy, disabled, nested }: Prop
 
   return (
     <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`${item.type === 'movie' ? '영화' : '책'} ${item.title}${item.editionLabel ? ` ${item.editionLabel}` : ''}, 기록하기`}
+      accessibilityRole="link"
+      accessibilityLabel={`${item.type === 'movie' ? '영화' : '책'} ${item.title}${item.editionLabel ? ` ${item.editionLabel}` : ''}, 상세 보기`}
       accessibilityState={{ disabled: !!disabled, busy: !!busy }}
       disabled={disabled}
       onPress={onPress}
@@ -74,7 +80,16 @@ export function SearchResultCard({ item, onPress, busy, disabled, nested }: Prop
           ) : null}
         </View>
       </View>
-      <View style={[styles.add, { backgroundColor: colors.surface }]}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`${item.title} 기록하기`}
+        disabled={disabled}
+        onPress={onAdd}
+        hitSlop={4}
+        style={({ pressed }) => [
+          styles.add,
+          { backgroundColor: pressed ? colors.border : colors.surface },
+        ]}>
         {busy ? (
           <ActivityIndicator color={colors.text} />
         ) : (
@@ -84,7 +99,7 @@ export function SearchResultCard({ item, onPress, busy, disabled, nested }: Prop
             size={18}
           />
         )}
-      </View>
+      </Pressable>
     </Pressable>
   );
 }

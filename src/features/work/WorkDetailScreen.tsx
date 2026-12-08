@@ -7,7 +7,7 @@ import { SymbolView } from '@/components/Symbol';
 import { SyncBadge } from '@/components/SyncStatus';
 import { Text } from '@/components/Text';
 import { genreName } from '@/domain/genre';
-import { REWATCH_LABEL } from '@/domain/status';
+import { START_ACTIONS } from '@/domain/status';
 import { openExport } from '@/features/export/openExport';
 import { Alert } from '@/lib/alert';
 import { useIsWideWeb } from '@/lib/responsive';
@@ -54,6 +54,8 @@ export function WorkDetailScreen() {
 
 function Detail({ data, initialRecordId }: { data: WorkDetail; initialRecordId?: string }) {
   const { colors } = useTheme();
+  // 검색 시트에서 열면 그 위에 시트로 한 겹 더 올라와 뒤로 버튼이 없음 → 닫기
+  const { from } = useLocalSearchParams<{ from?: string }>();
   const { work, records } = data;
   const {
     selected,
@@ -81,6 +83,19 @@ function Detail({ data, initialRecordId }: { data: WorkDetail; initialRecordId?:
           title: '',
           // 웹을 넓게 열었다 줄이면 WorkDetailWeb 의 headerShown:false 가 남으므로 다시 켬
           headerShown: true,
+          headerLeft:
+            from === 'search'
+              ? () => (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="닫기"
+                    hitSlop={4}
+                    onPress={() => router.back()}
+                    style={styles.headerButton}>
+                    <SymbolView name="xmark" tintColor={colors.text} size={20} />
+                  </Pressable>
+                )
+              : undefined,
           headerRight: selected
             ? () => (
                 <View style={styles.headerButtons}>
@@ -174,15 +189,31 @@ function Detail({ data, initialRecordId }: { data: WorkDetail; initialRecordId?:
             }
           />
         ) : (
+          // 아직 기록 없는 작품(검색에서 상세로 온 경우) — 고른 상태로 첫 기록 (05)
           <View style={[styles.card, { backgroundColor: colors.card }]}>
-            <Text color="textSecondary">아직 기록이 없어요.</Text>
-            <Button
-              label={`${REWATCH_LABEL[work.type]}`}
-              variant="secondary"
-              onPress={() =>
-                router.push({ pathname: '/sheets/new-round', params: { workId: work.id } })
-              }
-            />
+            <Text color="textSecondary">아직 기록이 없어요. 상태를 골라 기록을 시작해 보세요.</Text>
+            <View style={styles.startActions}>
+              {START_ACTIONS[work.type].map((a, i) => (
+                <Button
+                  key={a.status}
+                  label={a.label}
+                  variant={i === 0 ? 'primary' : 'secondary'}
+                  onPress={() =>
+                    router.push({
+                      pathname: '/sheets/status',
+                      params: {
+                        workId: work.id,
+                        editionId: data.editions[0]?.id ?? '',
+                        type: work.type,
+                        title: work.title,
+                        mode: 'create',
+                        status: a.status,
+                      },
+                    })
+                  }
+                />
+              ))}
+            </View>
           </View>
         )}
 
@@ -198,6 +229,7 @@ function Detail({ data, initialRecordId }: { data: WorkDetail; initialRecordId?:
 }
 
 const styles = StyleSheet.create({
+  startActions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.lg },
   content: { padding: spacing.lg, gap: spacing.lg, paddingBottom: spacing.xxxl },
   top: { flexDirection: 'row', gap: spacing.lg },

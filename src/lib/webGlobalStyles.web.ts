@@ -9,6 +9,8 @@ const CSS = `
 [role="button"], [role="link"], [role="tab"], a[href] { cursor: pointer; }
 [aria-disabled="true"] { cursor: default; }
 input:focus-visible, textarea:focus-visible { outline-offset: 0; }
+/* 검색창은 회색 알약 전체가 입력칸이라 안쪽 링이 검은 상자로 보임 → 끔 */
+input[enterkeyhint="search"]:focus-visible { outline: none; }
 `;
 
 if (typeof document !== 'undefined' && !document.getElementById('bml-global')) {

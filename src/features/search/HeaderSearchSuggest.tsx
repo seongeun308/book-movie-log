@@ -1,0 +1,175 @@
+import { ActivityIndicator, Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
+
+import { Cover } from '@/components/Cover';
+import { Text } from '@/components/Text';
+import { groupSearchItems, representative, type SearchItem } from '@/domain/search';
+import type { WebPressState } from '@/lib/responsive';
+import { useWorkSearch } from '@/queries/works';
+import { useTheme } from '@/theme/ThemeProvider';
+import { radius, spacing } from '@/theme/tokens';
+
+import { goManual } from './useAddFromSearch';
+
+const MAX = 6;
+
+/**
+ * 웹 상단 검색창 아래 미리보기 — 입력하는 대로(300ms) 상위 결과 몇 개.
+ * 결과를 누르면 작품 상세, 맨 아래 "모두 보기"는 W10 검색 결과 페이지.
+ */
+export function HeaderSearchSuggest({
+  query,
+  onClose,
+  onSeeAll,
+  onOpen,
+}: {
+  query: string;
+  onClose: () => void;
+  onSeeAll: () => void;
+  /** 작품 상세 열기 — 패널이 닫혀도 끝까지 가도록 부모(검색창)가 가진 훅을 받음 */
+  onOpen: (item: SearchItem) => void;
+}) {
+  const { colors } = useTheme();
+  const search = useWorkSearch(query, 'all');
+  const groups = search.data ? groupSearchItems(search.data.items).slice(0, MAX) : [];
+
+  const pick = (item: SearchItem) => {
+    onClose();
+    onOpen(item);
+  };
+
+  let body;
+  if (search.isError && !search.data) {
+    body = (
+      <View style={styles.note}>
+        <Text variant="bodyMedium">작품 정보를 불러오지 못했어요</Text>
+        <Text variant="caption" color="textSecondary">
+          잠시 후 다시 시도하거나 직접 등록해 주세요.
+        </Text>
+      </View>
+    );
+  } else if (search.isPending) {
+    body = <ActivityIndicator style={styles.note} color={colors.textSecondary} />;
+  } else if (!groups.length) {
+    body = (
+      <View style={styles.note}>
+        <Text variant="body" color="textSecondary">
+          검색 결과가 없어요
+        </Text>
+      </View>
+    );
+  } else {
+    body = (
+      <View style={search.isPlaceholderData && styles.stale}>
+        {groups.map((g) => {
+          const item = representative(g);
+          const meta = [
+            item.type === 'movie' ? '영화' : '책',
+            item.creators.slice(0, 2).join(', '),
+            item.date?.slice(0, 4),
+          ].filter(Boolean);
+          return (
+            <Pressable
+              key={g.key}
+              accessibilityRole="link"
+              onPress={() => pick(item)}
+              style={({ hovered, pressed }: WebPressState) => [
+                styles.row,
+                (hovered || pressed) && { backgroundColor: colors.surface },
+              ]}>
+              <Cover uri={item.coverUrl} title={item.title} type={item.type} width={32} />
+              <View style={styles.rowText}>
+                <Text variant="bodyMedium" numberOfLines={1}>
+                  {item.title}
+                </Text>
+                <Text variant="caption" color="textSecondary" numberOfLines={1}>
+                  {meta.join(' · ')}
+                </Text>
+              </View>
+              {item.recorded ? (
+                <Text variant="small" color="textSecondary">
+                  기록함
+                </Text>
+              ) : null}
+            </Pressable>
+          );
+        })}
+      </View>
+    );
+  }
+
+  return (
+    <View
+      role="list"
+      style={[
+        styles.panel,
+        styles.shadow,
+        { backgroundColor: colors.card, borderColor: colors.border },
+      ]}>
+      {body}
+      <View style={[styles.footer, { borderColor: colors.border }]}>
+        <Pressable
+          accessibilityRole="link"
+          onPress={onSeeAll}
+          style={({ hovered }: WebPressState) => [
+            styles.footerBtn,
+            hovered && { backgroundColor: colors.surface },
+          ]}>
+          <Text variant="caption" numberOfLines={1}>
+            &ldquo;{query}&rdquo; 검색 결과 모두 보기
+          </Text>
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => {
+            onClose();
+            goManual();
+          }}
+          style={({ hovered }: WebPressState) => [
+            styles.footerBtn,
+            hovered && { backgroundColor: colors.surface },
+          ]}>
+          <Text variant="caption" color="textSecondary">
+            직접 등록하기
+          </Text>
+        </Pressable>
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  panel: {
+    position: 'absolute',
+    top: 48,
+    left: 0,
+    width: 360,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: radius.card,
+    paddingTop: spacing.xs,
+    overflow: 'hidden',
+  },
+  shadow: { boxShadow: '0 12px 32px rgba(0,0,0,0.14)' } as ViewStyle,
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+  },
+  rowText: { flex: 1, minWidth: 0 },
+  stale: { opacity: 0.6 },
+  note: { padding: spacing.lg, gap: spacing.xxs, alignItems: 'center' },
+  footer: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    borderTopWidth: StyleSheet.hairlineWidth,
+    marginTop: spacing.xs,
+    padding: spacing.xs,
+  },
+  footerBtn: {
+    flexShrink: 1,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.sm,
+    borderRadius: radius.button,
+  },
+});

@@ -37,12 +37,12 @@ export function useAddFromSearch() {
       },
     });
 
-  const register = (
+  /** 공유 캐시 저장(import-work) 뒤 next — 실패하면 직접 등록 안내 */
+  const importThen = (
     item: SearchItem,
-    mode: Mode,
-    attachToWorkId?: string,
-    status?: RecordStatus,
-  ) => {
+    attachToWorkId: string | undefined,
+    next: (workId: string, editionId: string | null) => void,
+  ) =>
     importWork.mutate(
       item.type === 'movie'
         ? {
@@ -52,7 +52,7 @@ export function useAddFromSearch() {
           }
         : { type: 'book', isbn13: item.isbn13 ?? item.sourceId, attachToWorkId },
       {
-        onSuccess: ({ workId, editionId }) => openSheet(item, workId, editionId, mode, status),
+        onSuccess: ({ workId, editionId }) => next(workId, editionId),
         onError: (e) =>
           Alert.alert(
             item.type === 'movie' ? '영화 정보를 불러오지 못했어요' : '책 정보를 불러오지 못했어요',
@@ -64,6 +64,23 @@ export function useAddFromSearch() {
           ),
       },
     );
+
+  const register = (item: SearchItem, mode: Mode, attachToWorkId?: string, status?: RecordStatus) =>
+    importThen(item, attachToWorkId, (workId, editionId) =>
+      openSheet(item, workId, editionId, mode, status),
+    );
+
+  /**
+   * 결과를 눌러 작품 상세로 — 기록한 작품(다른 판본 포함)은 그 작품, 아니면 공유 캐시에 저장한 뒤 상세.
+   * 기록 없는 작품 상세는 상태 버튼으로 기록을 시작 (W12)
+   */
+  const openDetail = (item: SearchItem) => {
+    // from=search — 앱은 검색 시트 위에 상세가 한 겹 더 올라와 뒤로 버튼이 없으므로 닫기 버튼을 둠
+    const open = (id: string) =>
+      router.push({ pathname: '/work/[id]', params: { id, from: 'search' } });
+    const known = item.recorded?.workId ?? item.otherEdition?.workId;
+    if (known) open(known);
+    else importThen(item, undefined, open);
   };
 
   /** 다른 판본을 기록한 책 → "다른 판본으로 다시 읽기 / 별개의 책으로 추가" (SCREENS 03) */
@@ -103,6 +120,7 @@ export function useAddFromSearch() {
   return {
     choose,
     startWith,
+    openDetail,
     pending: importWork.isPending,
     /** 지금 저장 중인 결과의 sourceId (책은 ISBN) */
     importingId: importing ? ('isbn13' in importing ? importing.isbn13 : importing.sourceId) : null,

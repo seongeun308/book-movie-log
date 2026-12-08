@@ -1,5 +1,5 @@
 import { Link, router, useGlobalSearchParams, usePathname, type Href } from 'expo-router';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   Pressable,
   StyleSheet,
@@ -9,7 +9,10 @@ import {
   type ViewStyle,
 } from 'react-native';
 
+import { HeaderSearchSuggest } from '@/features/search/HeaderSearchSuggest';
+import { useAddFromSearch } from '@/features/search/useAddFromSearch';
 import { useIsWideWeb, type WebPressState } from '@/lib/responsive';
+import { useDebouncedValue } from '@/lib/useDebouncedValue';
 import { useTheme } from '@/theme/ThemeProvider';
 import { fonts, radius, spacing } from '@/theme/tokens';
 
@@ -130,43 +133,87 @@ function NavLink({
   );
 }
 
-/** 상단 검색창 — Enter 로 W10 검색 결과. 결과 페이지에 있는 동안은 그 검색어를 보여 줌 */
+/**
+ * 상단 검색창 — 입력하는 대로(300ms) 아래에 미리보기 결과, Enter 는 W10 검색 결과 페이지.
+ * 결과 페이지에 있는 동안은 미리보기 대신 페이지 결과가 입력을 따라 바뀜.
+ */
 function SearchBox() {
   const { colors } = useTheme();
   const pathname = usePathname();
+  const onResults = pathname === '/search';
   const { q } = useGlobalSearchParams<{ q?: string }>();
-  const current = pathname === '/search' ? (q ?? '') : '';
+  const current = onResults ? (q ?? '') : '';
   const [text, setText] = useState(current);
   const [shown, setShown] = useState(current);
+  const [open, setOpen] = useState(false);
   if (current !== shown) {
     setShown(current);
     setText(current);
   }
+  const query = useDebouncedValue(text.trim(), 300);
+  const { openDetail } = useAddFromSearch();
+
+  // 결과 페이지에서는 입력을 따라 검색어(?q=)를 바꿈
+  useEffect(() => {
+    if (onResults && query && query !== (q ?? '').trim()) router.setParams({ q: query });
+    // q 는 일부러 뺌 — 뒤로 가기로 q 가 바뀌면 위의 shown 처리로 입력칸이 따라감
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [onResults, query]);
+
+  // 결과를 누를 시간을 주고 닫음 (blur 가 click 보다 먼저 옴)
+  const closeTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(closeTimer.current), []);
+
   const submit = () => {
     const next = text.trim();
     if (!next) return;
-    if (pathname === '/search') router.setParams({ q: next });
+    setOpen(false);
+    if (onResults) router.setParams({ q: next });
     else router.push({ pathname: '/search', params: { q: next } });
   };
   return (
-    <View style={[styles.search, { backgroundColor: colors.surface }]}>
-      <SymbolView name="magnifyingglass" tintColor={colors.textSecondary} size={16} />
-      <TextInput
-        value={text}
-        onChangeText={setText}
-        onSubmitEditing={submit}
-        placeholder="영화·책 검색"
-        placeholderTextColor={colors.textDisabled}
-        accessibilityLabel="영화·책 검색"
-        enterKeyHint="search"
-        style={[styles.searchInput, { color: colors.text }]}
-      />
+    <View style={styles.searchWrap}>
+      <View style={[styles.search, { backgroundColor: colors.surface }]}>
+        <SymbolView name="magnifyingglass" tintColor={colors.textSecondary} size={16} />
+        <TextInput
+          value={text}
+          onChangeText={(v) => {
+            setText(v);
+            setOpen(true);
+          }}
+          onFocus={() => {
+            clearTimeout(closeTimer.current);
+            setOpen(true);
+          }}
+          onBlur={() => {
+            closeTimer.current = setTimeout(() => setOpen(false), 200);
+          }}
+          onKeyPress={(e) => {
+            if (e.nativeEvent.key === 'Escape') setOpen(false);
+          }}
+          onSubmitEditing={submit}
+          placeholder="영화·책 검색"
+          placeholderTextColor={colors.textDisabled}
+          accessibilityLabel="영화·책 검색"
+          enterKeyHint="search"
+          style={[styles.searchInput, { color: colors.text }]}
+        />
+      </View>
+      {open && !onResults && query ? (
+        <HeaderSearchSuggest
+          query={query}
+          onClose={() => setOpen(false)}
+          onSeeAll={submit}
+          onOpen={openDetail}
+        />
+      ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  bar: { borderBottomWidth: StyleSheet.hairlineWidth },
+  // 검색 미리보기가 페이지 위로 뜨게
+  bar: { borderBottomWidth: StyleSheet.hairlineWidth, zIndex: 10 },
   inner: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -193,6 +240,7 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   actionsNarrow: { order: 2 } as ViewStyle,
+  searchWrap: { position: 'relative', zIndex: 20 },
   search: {
     flexDirection: 'row',
     alignItems: 'center',

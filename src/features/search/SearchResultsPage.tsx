@@ -170,6 +170,7 @@ function Section({
               summary={workId ? byWork.get(workId) : undefined}
               extents={extents}
               onStart={add.startWith}
+              onOpen={add.openDetail}
               busyId={add.importingId}
               disabled={add.pending}
             />

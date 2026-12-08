@@ -12,6 +12,19 @@ export const STATUS_LABELS: Record<WorkType, Record<RecordStatus, string>> = {
 /** "다시 보기" / "다시 읽기" */
 export const REWATCH_LABEL: Record<WorkType, string> = { movie: '다시 보기', book: '다시 읽기' };
 
+/** 아직 기록 없는 작품에서 바로 고르는 첫 상태 — 기본 상태(진한 버튼) 먼저 (SCREENS W10 · W12) */
+export const START_ACTIONS: Record<WorkType, { status: RecordStatus; label: string }[]> = {
+  book: [
+    { status: 'in_progress', label: '읽는 중' },
+    { status: 'done', label: '+ 읽음' },
+    { status: 'planned', label: '+ 읽을 예정' },
+  ],
+  movie: [
+    { status: 'done', label: '봤어요' },
+    { status: 'planned', label: '+ 볼 예정' },
+  ],
+};
+
 export function statusLabel(type: WorkType, status: RecordStatus): string {
   return STATUS_LABELS[type][status];
 }

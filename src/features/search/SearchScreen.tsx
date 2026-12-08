@@ -60,7 +60,7 @@ function MobileSearch() {
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const query = useDebouncedValue(text.trim(), 300);
   const search = useWorkSearch(query, scope);
-  const { choose, pending, importingId } = useAddFromSearch();
+  const { choose, openDetail, pending, importingId } = useAddFromSearch();
 
   const groups = search.data ? groupSearchItems(search.data.items) : [];
 
@@ -97,7 +97,8 @@ function MobileSearch() {
         nested={nested}
         busy={importingId === i.sourceId}
         disabled={pending}
-        onPress={() => choose(i)}
+        onPress={() => openDetail(i)}
+        onAdd={() => choose(i)}
       />
     );
     return (

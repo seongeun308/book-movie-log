@@ -1,6 +1,7 @@
 import { ActivityIndicator, Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
 
 import { Cover } from '@/components/Cover';
+import { SymbolView } from '@/components/Symbol';
 import { Text } from '@/components/Text';
 import { groupSearchItems, representative, type SearchItem } from '@/domain/search';
 import type { WebPressState } from '@/lib/responsive';
@@ -14,19 +15,22 @@ const MAX = 6;
 
 /**
  * 웹 상단 검색창 아래 미리보기 — 입력하는 대로(300ms) 상위 결과 몇 개.
- * 결과를 누르면 작품 상세, 맨 아래 "모두 보기"는 W10 검색 결과 페이지.
+ * 결과를 누르면 작품 상세, 오른쪽 + 는 바로 기록 추가, 맨 아래 "모두 보기"는 W10 검색 결과 페이지.
  */
 export function HeaderSearchSuggest({
   query,
   onClose,
   onSeeAll,
   onOpen,
+  onAdd,
 }: {
   query: string;
   onClose: () => void;
   onSeeAll: () => void;
   /** 작품 상세 열기 — 패널이 닫혀도 끝까지 가도록 부모(검색창)가 가진 훅을 받음 */
   onOpen: (item: SearchItem) => void;
+  /** 오른쪽 + — 바로 기록 추가 (상태 고르기) */
+  onAdd: (item: SearchItem) => void;
 }) {
   const { colors } = useTheme();
   const search = useWorkSearch(query, 'all');
@@ -35,6 +39,10 @@ export function HeaderSearchSuggest({
   const pick = (item: SearchItem) => {
     onClose();
     onOpen(item);
+  };
+  const add = (item: SearchItem) => {
+    onClose();
+    onAdd(item);
   };
 
   let body;
@@ -90,6 +98,16 @@ export function HeaderSearchSuggest({
                   기록함
                 </Text>
               ) : null}
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`${item.title} 기록하기`}
+                onPress={() => add(item)}
+                style={({ hovered }: WebPressState) => [
+                  styles.add,
+                  { backgroundColor: hovered ? colors.border : colors.surface },
+                ]}>
+                <SymbolView name="plus" tintColor={colors.text} size={16} />
+              </Pressable>
             </Pressable>
           );
         })}
@@ -141,7 +159,8 @@ const styles = StyleSheet.create({
   panel: {
     position: 'absolute',
     top: 48,
-    left: 0,
+    // 검색창이 메뉴 오른쪽 끝이라 오른쪽에 맞춰 왼쪽으로 펼침
+    right: 0,
     width: 360,
     borderWidth: StyleSheet.hairlineWidth,
     borderRadius: radius.card,
@@ -157,6 +176,7 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.sm,
   },
   rowText: { flex: 1, minWidth: 0 },
+  add: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   stale: { opacity: 0.6 },
   note: { padding: spacing.lg, gap: spacing.xxs, alignItems: 'center' },
   footer: {

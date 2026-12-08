@@ -24,6 +24,11 @@ export function prefetchSettings() {
   return queryClient.prefetchQuery(settingsQuery);
 }
 
+/** 앱 시작 화면 고르기처럼 한 번 기다려서 쓸 때 — 받아 둔 값이 있으면 그대로 */
+export function loadSettings(): Promise<AppSettings> {
+  return queryClient.fetchQuery(settingsQuery);
+}
+
 /** 설정 한 항목 바꾸기 — 화면에 먼저 반영, 실패하면 되돌림 */
 export function useUpdateSettings() {
   return useMutation({

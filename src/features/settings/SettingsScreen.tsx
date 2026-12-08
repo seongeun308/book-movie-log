@@ -4,21 +4,25 @@ import { ActivityIndicator, ScrollView, StyleSheet, Switch } from 'react-native'
 
 import { Segmented } from '@/components/Segmented';
 import { Text } from '@/components/Text';
-import type { DefaultDate } from '@/domain/settings';
+import { MenuButton } from '@/components/MenuButton';
+import { REMINDER_TIMES, timeLabel } from '@/domain/reminder';
+import { START_TABS, type DefaultDate, type StartTab } from '@/domain/settings';
 import { useTheme, type ThemePreference } from '@/theme/ThemeProvider';
 import { spacing } from '@/theme/tokens';
 
 import { FORMAT_DESC, useBackupExport } from '@/features/backup/useBackupExport';
+import { useReminderSettings } from '@/features/reminders/useReminderSettings';
 
 import { accountLabel } from './accountLabel';
 import { SettingsBlock, SettingsRow, SettingsSection } from './SettingsRows';
 import { useSettingsModel } from './useSettingsModel';
 
-/** 18 설정 — 아직 없는 기능(Phase 2)은 "준비 중"으로 자리만. 맨 아래 정보 묶음에 약관 · 처리방침 */
+/** 18 설정 — 기록 · 화면 · 알림 · 데이터 · 계정 · 정보(약관 · 처리방침) */
 export function SettingsScreen() {
   const { colors, preference, setPreference } = useTheme();
   const { settings, session, change, confirmSignOut } = useSettingsModel();
   const backup = useBackupExport();
+  const reminder = useReminderSettings();
 
   return (
     <ScrollView
@@ -65,7 +69,13 @@ export function SettingsScreen() {
             onChange={setPreference}
           />
         </SettingsBlock>
-        <SettingsRow label="앱 시작 화면" comingSoon />
+        <SettingsBlock label="앱 시작 화면" description="앱을 새로 열 때 이 탭부터 보여 줘요.">
+          <Segmented<StartTab>
+            options={START_TABS.map((t) => ({ value: t.value, label: t.label }))}
+            value={settings.startTab}
+            onChange={(v) => change({ startTab: v })}
+          />
+        </SettingsBlock>
         <SettingsRow
           label="내보내기 워터마크"
           description="이미지로 내보낼 때 아래쪽에 앱 이름을 작게 넣어요. 내보낼 때마다 바꿀 수도 있어요."
@@ -80,8 +90,50 @@ export function SettingsScreen() {
       </SettingsSection>
 
       <SettingsSection title="알림">
-        <SettingsRow label="읽는 중인 책 리마인드" comingSoon />
-        <SettingsRow label="연말 리캡" comingSoon />
+        <SettingsRow
+          label="읽는 중인 책 리마인드"
+          description="읽는 중인 책에 3일 동안 기록이 없으면, 고른 시각에 알려 드려요."
+          trailing={
+            <Switch
+              accessibilityLabel="읽는 중인 책 리마인드"
+              value={reminder.prefs.reading}
+              onValueChange={(v) => void reminder.toggle('reading', v)}
+            />
+          }
+        />
+        {reminder.prefs.reading ? (
+          <SettingsRow
+            label="알림 시각"
+            trailing={
+              <MenuButton
+                title="알림 시각"
+                label={timeLabel(reminder.prefs.time)}
+                options={REMINDER_TIMES.map((t) => ({ value: t, label: timeLabel(t) }))}
+                value={reminder.prefs.time}
+                onChange={reminder.setTime}
+              />
+            }
+          />
+        ) : null}
+        <SettingsRow
+          label="연말 리캡"
+          description="12월 31일 저녁에 올해의 기록 리캡이 준비됐다고 알려 드려요."
+          trailing={
+            <Switch
+              accessibilityLabel="연말 리캡 알림"
+              value={reminder.prefs.recap}
+              onValueChange={(v) => void reminder.toggle('recap', v)}
+            />
+          }
+        />
+        {reminder.blocked ? (
+          <SettingsRow
+            label="기기 설정에서 알림이 꺼져 있어요"
+            description="허용해야 알림이 와요. 눌러서 설정을 열어요."
+            onPress={reminder.askOpenSettings}
+          />
+        ) : null}
+        <SettingsRow label="올해의 기록 리캡 보기" onPress={() => router.push('/recap')} />
       </SettingsSection>
 
       <SettingsSection title="데이터">
@@ -101,7 +153,6 @@ export function SettingsScreen() {
             backup.pendingFormat === 'csv' && backup.pending ? <ActivityIndicator /> : undefined
           }
         />
-        <SettingsRow label="다른 앱에서 가져오기" comingSoon />
       </SettingsSection>
 
       <SettingsSection title="계정">

@@ -17,6 +17,11 @@ import { SaveErrorToast } from '@/components/SaveErrorToast';
 import { SyncToast } from '@/components/SyncStatus';
 import { WebDialogHost } from '@/components/WebDialogHost';
 import { WebTopBar } from '@/components/WebTopBar';
+import {
+  useNotificationRouting,
+  useReminderScheduler,
+} from '@/features/reminders/useReminderScheduler';
+import { useStartTab } from '@/features/settings/useStartTab';
 import '@/lib/webGlobalStyles';
 import { isWeb, CONTENT_MAX_WIDTH } from '@/lib/responsive';
 import { SessionProvider, useSession } from '@/queries/auth';
@@ -81,13 +86,20 @@ function Navigation() {
   const { scheme, colors } = useTheme();
   const { session, loading } = useSession();
 
+  const userId = session?.user.id;
+  // 18 앱 시작 화면 — 고른 탭으로 옮길 때까지 (최대 1.5초)
+  const startReady = useStartTab(userId, loading);
+
   // 저장된 세션을 읽을 때까지 스플래시 유지 → 로그인 화면이 잠깐 비치지 않게
   useEffect(() => {
-    if (!loading) SplashScreen.hideAsync();
-  }, [loading]);
+    if (!loading && startReady) SplashScreen.hideAsync();
+  }, [loading, startReady]);
+
+  // 18 알림 — 읽는 중인 책 리마인드 · 연말 리캡 예약, 알림을 누르면 그 화면으로 (기기만)
+  useReminderScheduler(userId);
+  useNotificationRouting(userId);
 
   // 상태 시트의 기본 날짜 등 설정을 먼저 받아 둠
-  const userId = session?.user.id;
   useEffect(() => {
     if (userId) void prefetchSettings();
   }, [userId]);
@@ -209,6 +221,15 @@ function Navigation() {
                   }}
                 />
               ))}
+              {/* 연말 리캡 — 넘겨 보는 요약 + 공유 이미지. 웹은 화면이 PageContainer 로 폭을 정함 */}
+              <Stack.Screen
+                name="recap"
+                options={
+                  isWeb
+                    ? { headerShown: false, ...WEB_FULL }
+                    : { headerShown: true, headerBackButtonDisplayMode: 'minimal', title: '' }
+                }
+              />
               {/* 06 리뷰 작성 — 취소/저장 헤더가 있는 모달. 웹 W13 은 화면 폭 전체 페이지(상단·하단 바를 화면이 그림) */}
               <Stack.Screen
                 name="review/[recordId]"

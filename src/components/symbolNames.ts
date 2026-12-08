@@ -18,6 +18,7 @@ export const MATERIAL_NAMES: Record<string, AndroidSymbol> = {
   keyboard: 'keyboard',
   'chart.bar': 'bar_chart',
   'chart.bar.fill': 'bar_chart',
+  sparkles: 'auto_awesome',
   checkmark: 'check',
   'checkmark.circle.fill': 'check_circle',
   'checkmark.square.fill': 'check_box',

@@ -33,6 +33,7 @@ const WITH_TOC = 800;
 const SECTIONS = [
   { id: 'settings-record', label: '기록' },
   { id: 'settings-display', label: '화면' },
+  { id: 'settings-notify', label: '알림' },
   { id: 'settings-data', label: '데이터' },
   { id: 'settings-account', label: '계정' },
   { id: 'settings-info', label: '정보' },
@@ -45,8 +46,9 @@ function scrollToSection(id: string) {
 
 /**
  * W8 설정 (웹) — 별도 페이지, 본문 960px. "‹ MY" + 제목 → 왼쪽 따라오는 목차 + 오른쪽 묶음별 카드.
- * 항목: 기간 막대 · 기본 날짜 · 테마 · 데이터(백업 JSON · CSV, 가져오기는 준비 중) · 로그인 계정 · 로그아웃 ·
- * 계정 삭제 · 정보/TMDB, 맨 아래 버전 · 약관 링크. 알림 · 웹 브라우저 알림 등은 아직 없어 뺌. 계정 삭제는 확인 단계 화면으로.
+ * 항목: 기간 막대 · 기본 날짜 · 테마 · 알림(앱에서 설정 안내 · 올해의 리캡) · 데이터(백업 JSON · CSV) ·
+ * 로그인 계정 · 로그아웃 · 계정 삭제 · 정보/TMDB, 맨 아래 버전 · 약관 링크. 계정 삭제는 확인 단계 화면으로.
+ * 앱 시작 화면은 웹에서 쓰지 않음(주소가 곧 화면) — 앱에서만. 웹 브라우저 알림은 아직 없음.
  */
 export function SettingsWeb() {
   const { colors, preference, setPreference } = useTheme();
@@ -154,6 +156,18 @@ export function SettingsWeb() {
               </Item>
             </Group>
 
+            <Group id="settings-notify" title="알림">
+              <Item
+                label="읽는 중인 책 리마인드 · 연말 리캡"
+                description="알림은 기기에서 보내요. iOS · Android 앱의 설정에서 켜 주세요."
+              />
+              <Item
+                label="올해의 기록 리캡"
+                description="올해 본 영화 · 읽은 책을 한 장씩 넘겨 보고 이미지로 저장해요.">
+                <ActionButton label="보기" onPress={() => router.push('/recap')} />
+              </Item>
+            </Group>
+
             <Group id="settings-data" title="데이터">
               <Item label="백업 · 내보내기 (JSON)" description={FORMAT_DESC.json}>
                 <ActionButton
@@ -172,11 +186,6 @@ export function SettingsWeb() {
                   disabled={backup.pending}
                   onPress={() => backup.run('csv')}
                 />
-              </Item>
-              <Item label="다른 앱에서 가져오기" description="쓰던 기록 앱의 CSV 옮기기">
-                <Text variant="caption" color="textSecondary">
-                  준비 중
-                </Text>
               </Item>
             </Group>
 

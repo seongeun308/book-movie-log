@@ -21,7 +21,7 @@ import { EditNicknameButton } from './EditNicknameButton';
 
 const toLocalDate = (iso: string) => toIsoDate(new Date(iso));
 
-/** 17 MY — 프로필 · 누적 수 · 올해 목표 · 메뉴. 아직 없는 기능(위젯 · 가져오기)은 "준비 중" */
+/** 17 MY — 프로필 · 누적 수 · 올해 목표 · 메뉴. 아직 없는 기능(위젯)은 "준비 중" */
 export function MyScreen() {
   const { colors } = useTheme();
   const profile = useProfile();
@@ -90,6 +90,11 @@ export function MyScreen() {
           onPress={() => router.push('/quotes')}
         />
         <SettingsRow label="서재 꾸미기" icon="paintbrush" onPress={() => openDecor('wall')} />
+        <SettingsRow
+          label="올해의 기록 리캡"
+          icon="sparkles"
+          onPress={() => router.push('/recap')}
+        />
         <SettingsRow label="홈 화면 위젯" icon="square.grid.2x2" comingSoon />
         <SettingsRow
           label="데이터 백업 · 내보내기"
@@ -98,7 +103,6 @@ export function MyScreen() {
           onPress={backup.pending ? undefined : backup.choose}
           trailing={backup.pending ? <ActivityIndicator /> : undefined}
         />
-        <SettingsRow label="다른 앱에서 가져오기" icon="square.and.arrow.down" comingSoon />
       </SettingsSection>
 
       {__DEV__ ? (

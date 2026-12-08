@@ -1,4 +1,4 @@
-import { Platform, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { normalizeNickname } from '@/domain/my';
@@ -7,18 +7,14 @@ import { showSaveError } from '@/lib/saveError';
 import { useUpdateNickname } from '@/queries/profile';
 import { spacing } from '@/theme/tokens';
 
-/** 프로필 수정 = 닉네임 (iOS 입력 알림). Android·웹은 Phase 2 */
+/** 프로필 수정 = 닉네임 (입력 알림) */
 export function EditNicknameButton({ current }: { current: string | null }) {
   const update = useUpdateNickname();
   const save = (value: string | null) =>
     update.mutate(value, { onError: (e) => showSaveError(e, { retry: () => save(value) }) });
 
   const edit = () => {
-    // Alert.prompt 는 iOS 와 웹(lib/alert.web)만 지원
-    if (Platform.OS === 'android') {
-      Alert.alert('프로필 수정', '준비 중이에요.');
-      return;
-    }
+    // Alert.prompt — iOS 는 시스템, Android·웹은 lib/alert.{android,web} 의 앱 안 대화상자
     Alert.prompt(
       '닉네임',
       '비워 두면 닉네임 없이 보여요.',

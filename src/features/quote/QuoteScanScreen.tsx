@@ -17,6 +17,7 @@ import { Button } from '@/components/Button';
 import { SymbolView } from '@/components/Symbol';
 import { Text } from '@/components/Text';
 import { latestRound } from '@/domain/status';
+import { useAndroidBack } from '@/lib/useAndroidBack';
 import { ocrAvailability } from '@/queries/ocr';
 import { useWorkDetail, type WorkDetail } from '@/queries/records';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -36,7 +37,7 @@ type Params = { workId: string; recordId?: string };
 
 /**
  * 13 문장 발췌 (iOS) — 촬영(수평 가이드 · 앨범) → 인식된 줄을 끌어 고르기 → 아래 시트에서 다듬고 저장.
- * 글자 인식은 기기 안 Vision(로컬 모듈 text-recognition) — 사진은 기기 밖으로 나가지 않음.
+ * 글자 인식은 기기 안 Vision · ML Kit(로컬 모듈 text-recognition) — 사진은 기기 밖으로 나가지 않음.
  * 우측 상단 "직접 입력"은 언제든 13 직접 입력(quote/new)으로.
  */
 export function QuoteScanScreen() {
@@ -99,6 +100,8 @@ function Scanner({
     onClose: () => router.back(),
     dirtyFromStart: !!scan.photo,
   });
+  // iOS 는 gestureEnabled: false — Android 뒤로 가기도 취소(확인)로
+  useAndroidBack(true, ed.cancel);
   const workId = detail.work.id;
 
   return (

@@ -14,5 +14,9 @@ android {
   }
 }
 
-// TODO(Android): ML Kit 한국어 인식 — 'com.google.mlkit:text-recognition-korean' 을 넣고
-// TextRecognitionModule.recognizeText 를 구현. 지금은 같은 인터페이스로 "지원 안 함"만 돌려줌.
+dependencies {
+  // ML Kit 글자 인식 — 한국어(한글 + 라틴) 모델을 앱에 넣음(bundled). 첫 실행에 내려받기 없음, 앱 크기 약 +6MB.
+  implementation "com.google.mlkit:text-recognition-korean:16.0.1"
+  // 사진 방향(EXIF) 보정 — expo-camera · expo-image-picker 와 같은 라이브러리
+  implementation "androidx.exifinterface:exifinterface:1.4.1"
+}

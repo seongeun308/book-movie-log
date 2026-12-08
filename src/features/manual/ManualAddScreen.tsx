@@ -4,6 +4,7 @@ import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 're
 
 import { Button } from '@/components/Button';
 import { Chip } from '@/components/Chip';
+import { KeyboardAvoidAndroid } from '@/components/KeyboardAvoidAndroid';
 import { Segmented } from '@/components/Segmented';
 import { Text } from '@/components/Text';
 import { TextField } from '@/components/TextField';
@@ -79,116 +80,119 @@ function ManualAddMobile() {
   };
 
   return (
-    <KeyboardAvoidingView
-      style={styles.flex}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <ScrollView
-        contentInsetAdjustmentBehavior="automatic"
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={styles.content}>
-        <Segmented<WorkType>
-          options={[
-            { value: 'book', label: '책' },
-            { value: 'movie', label: '영화' },
-          ]}
-          value={type}
-          onChange={setType}
-        />
-
-        <TextField
-          label="제목"
-          required
-          value={title}
-          onChangeText={setTitle}
-          returnKeyType="next"
-        />
-        <TextField
-          label={type === 'movie' ? '감독' : '작가'}
-          value={creator}
-          onChangeText={setCreator}
-        />
-        <View style={styles.row}>
-          {type === 'book' ? (
-            <TextField label="출판사" value={publisher} onChangeText={setPublisher} />
-          ) : (
-            <TextField label="국가" value={country} onChangeText={setCountry} />
-          )}
-          <TextField
-            label={type === 'movie' ? '개봉 연도' : '출간 연도'}
-            value={year}
-            onChangeText={setYear}
-            keyboardType="number-pad"
-            maxLength={4}
-            placeholder="2024"
+    // Android 는 edge-to-edge 라 바깥 KeyboardAvoidAndroid 가 헤더 높이까지 셈
+    <KeyboardAvoidAndroid>
+      <KeyboardAvoidingView
+        style={styles.flex}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <ScrollView
+          contentInsetAdjustmentBehavior="automatic"
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={styles.content}>
+          <Segmented<WorkType>
+            options={[
+              { value: 'book', label: '책' },
+              { value: 'movie', label: '영화' },
+            ]}
+            value={type}
+            onChange={setType}
           />
-        </View>
-        {!yearValid ? (
-          <Text variant="caption" color="danger">
-            연도를 네 자리로 입력해 주세요.
-          </Text>
-        ) : null}
 
-        {type === 'book' ? (
-          <>
+          <TextField
+            label="제목"
+            required
+            value={title}
+            onChangeText={setTitle}
+            returnKeyType="next"
+          />
+          <TextField
+            label={type === 'movie' ? '감독' : '작가'}
+            value={creator}
+            onChangeText={setCreator}
+          />
+          <View style={styles.row}>
+            {type === 'book' ? (
+              <TextField label="출판사" value={publisher} onChangeText={setPublisher} />
+            ) : (
+              <TextField label="국가" value={country} onChangeText={setCountry} />
+            )}
             <TextField
-              label="쪽수 (책 두께 계산)"
-              value={pages}
-              onChangeText={setPages}
+              label={type === 'movie' ? '개봉 연도' : '출간 연도'}
+              value={year}
+              onChangeText={setYear}
               keyboardType="number-pad"
-              maxLength={5}
+              maxLength={4}
+              placeholder="2024"
             />
-            <View style={styles.section}>
-              <Text variant="caption" color="textSecondary">
-                판형 (책장 높이 계산)
-              </Text>
-              <View style={styles.chips}>
-                {BOOK_FORMATS.map((f) => (
-                  <Chip
-                    key={f.id}
-                    label={f.label}
-                    selected={format === f.id}
-                    onPress={() => setFormat(format === f.id ? null : f.id)}
-                  />
-                ))}
-              </View>
-            </View>
-          </>
-        ) : (
-          <TextField
-            label="러닝타임 (분)"
-            value={runtime}
-            onChangeText={setRuntime}
-            keyboardType="number-pad"
-            maxLength={4}
-          />
-        )}
-
-        <View style={styles.section}>
-          <Text variant="caption" color="textSecondary">
-            장르
-          </Text>
-          <View style={styles.chips}>
-            {COMMON_GENRES.map((g) => (
-              <Chip
-                key={g.id}
-                label={g.name}
-                dotColor={genreColor(g.id, scheme)}
-                selected={genres.includes(g.id)}
-                onPress={() => toggleGenre(g.id)}
-              />
-            ))}
           </View>
-        </View>
+          {!yearValid ? (
+            <Text variant="caption" color="danger">
+              연도를 네 자리로 입력해 주세요.
+            </Text>
+          ) : null}
 
-        <Button
-          label="다음 · 상태 고르기"
-          onPress={next}
-          disabled={!canSave}
-          loading={create.isPending}
-          fullWidth
-        />
-      </ScrollView>
-    </KeyboardAvoidingView>
+          {type === 'book' ? (
+            <>
+              <TextField
+                label="쪽수 (책 두께 계산)"
+                value={pages}
+                onChangeText={setPages}
+                keyboardType="number-pad"
+                maxLength={5}
+              />
+              <View style={styles.section}>
+                <Text variant="caption" color="textSecondary">
+                  판형 (책장 높이 계산)
+                </Text>
+                <View style={styles.chips}>
+                  {BOOK_FORMATS.map((f) => (
+                    <Chip
+                      key={f.id}
+                      label={f.label}
+                      selected={format === f.id}
+                      onPress={() => setFormat(format === f.id ? null : f.id)}
+                    />
+                  ))}
+                </View>
+              </View>
+            </>
+          ) : (
+            <TextField
+              label="러닝타임 (분)"
+              value={runtime}
+              onChangeText={setRuntime}
+              keyboardType="number-pad"
+              maxLength={4}
+            />
+          )}
+
+          <View style={styles.section}>
+            <Text variant="caption" color="textSecondary">
+              장르
+            </Text>
+            <View style={styles.chips}>
+              {COMMON_GENRES.map((g) => (
+                <Chip
+                  key={g.id}
+                  label={g.name}
+                  dotColor={genreColor(g.id, scheme)}
+                  selected={genres.includes(g.id)}
+                  onPress={() => toggleGenre(g.id)}
+                />
+              ))}
+            </View>
+          </View>
+
+          <Button
+            label="다음 · 상태 고르기"
+            onPress={next}
+            disabled={!canSave}
+            loading={create.isPending}
+            fullWidth
+          />
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </KeyboardAvoidAndroid>
   );
 }
 

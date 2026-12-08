@@ -5,9 +5,9 @@ import { orderLines, type OcrResult } from '@/domain/ocr';
 import { ApiError } from './errors';
 
 /**
- * 13 문장 발췌 (iOS) — 기기 안 글자 인식. 로컬 네이티브 모듈 modules/text-recognition
- * (iOS Vision VNRecognizeTextRequest, 한국어). 사진은 기기 밖으로 나가지 않음.
- * Expo Go · 모듈이 없는 옛 빌드 · Android(ML Kit 준비 전)는 'unsupported' → 화면은 "직접 입력" 안내.
+ * 13 문장 발췌 — 기기 안 글자 인식. 로컬 네이티브 모듈 modules/text-recognition
+ * (iOS Vision VNRecognizeTextRequest · Android ML Kit 한국어 모델). 사진은 기기 밖으로 나가지 않음.
+ * Expo Go · 모듈이 없는 옛 빌드는 'unsupported' → 화면은 "직접 입력" 안내.
  * 웹(W18)은 ocr.web.ts — Edge Function `ocr`(Cloud Vision).
  */
 type NativeTextRecognition = {

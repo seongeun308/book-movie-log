@@ -14,7 +14,7 @@ import { accountLabel } from './accountLabel';
 import { SettingsBlock, SettingsRow, SettingsSection } from './SettingsRows';
 import { useSettingsModel } from './useSettingsModel';
 
-/** 18 설정 — 아직 없는 기능(Phase 2)은 "준비 중"으로 자리만 */
+/** 18 설정 — 아직 없는 기능(Phase 2)은 "준비 중"으로 자리만. 맨 아래 정보 묶음에 약관 · 처리방침 */
 export function SettingsScreen() {
   const { colors, preference, setPreference } = useTheme();
   const { settings, session, change, confirmSignOut } = useSettingsModel();
@@ -118,9 +118,11 @@ export function SettingsScreen() {
       <SettingsSection title="정보">
         <SettingsRow
           label="정보 · 데이터 출처"
-          description="TMDB · 카카오 · 국립중앙도서관"
+          description="TMDB · 카카오 · 국립중앙도서관 · KOBIS · 위키백과"
           onPress={() => router.push('/settings/about')}
         />
+        <SettingsRow label="이용약관" onPress={() => router.push('/terms')} />
+        <SettingsRow label="개인정보 처리방침" onPress={() => router.push('/privacy')} />
         <SettingsRow
           label="버전"
           trailing={<Text color="textSecondary">{Constants.expoConfig?.version ?? '-'}</Text>}

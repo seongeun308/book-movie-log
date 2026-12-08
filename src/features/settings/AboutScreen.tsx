@@ -19,14 +19,19 @@ const SOURCES = [
     url: 'https://developers.kakao.com',
   },
   {
-    name: '국립중앙도서관 ISBN 서지정보',
-    detail: '쪽수 · 판형 · 분류',
+    name: '국립중앙도서관 ISBN 서지정보 · 저자 전거',
+    detail: '쪽수 · 판형 · 분류 · 목차, 저자 정보',
     url: 'https://www.nl.go.kr/seoji/',
   },
   {
     name: '영화진흥위원회 KOBIS',
     detail: '국내 영화 정보 보완',
     url: 'https://www.kobis.or.kr',
+  },
+  {
+    name: '위키백과 · 위키데이터',
+    detail: '인물 약력 · 출생지 (위키백과 글은 CC BY-SA 4.0, 인물 화면에 원문 링크)',
+    url: 'https://ko.wikipedia.org',
   },
 ] as const;
 

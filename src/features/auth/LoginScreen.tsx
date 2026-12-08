@@ -22,6 +22,7 @@ import { radius, spacing, type Palette } from '@/theme/tokens';
 
 import { AppleSignInButton } from './AppleSignInButton';
 import { DevSampleSignIn } from './DevSampleSignIn';
+import { LegalConsentNote } from './LegalConsentNote';
 import { SocialButton } from './SocialButton';
 import { Alert } from '@/lib/alert';
 
@@ -126,9 +127,7 @@ export function LoginScreen() {
           disabled={signIn.isPending}
         />
         {isDevSampleSignInAvailable && <DevSampleSignIn />}
-        <Text variant="caption" color="textSecondary" style={styles.center}>
-          계속하면 서비스 이용약관과 개인정보 처리방침에 동의하게 됩니다.
-        </Text>
+        <LegalConsentNote style={styles.center} />
       </View>
     </SafeAreaView>
   );

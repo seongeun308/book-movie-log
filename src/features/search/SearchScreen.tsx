@@ -141,7 +141,7 @@ function MobileSearch() {
           <TextInput
             value={text}
             onChangeText={setText}
-            placeholder="영화·책 제목, 감독, 저자"
+            placeholder="영화·책 제목, 감독, 배우, 저자"
             placeholderTextColor={colors.textDisabled}
             autoFocus
             returnKeyType="search"

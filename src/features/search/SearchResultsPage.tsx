@@ -203,7 +203,7 @@ function StartBox() {
           onChangeText={setText}
           onSubmitEditing={submit}
           autoFocus
-          placeholder="영화·책 제목, 감독, 저자"
+          placeholder="영화·책 제목, 감독, 배우, 저자"
           placeholderTextColor={colors.textDisabled}
           accessibilityLabel="검색어"
           enterKeyHint="search"

@@ -2,16 +2,36 @@
 // 책: 카카오(ISBN 으로 다시 조회 — 제목·저자) + 국립중앙도서관(쪽수·판형·표지·KDC). 알라딘은 2026-10 종료.
 // 영화: TMDB 상세(감독·장르·러닝타임) 또는 KOBIS 상세. 표지는 URL 만, 대표색만 뽑아 저장 (§12 #11).
 // 작품 소개(책: 카카오 contents / 영화: TMDB overview, 한국어가 없으면 영어)·영화 주요 출연진도 같이 저장.
-// refresh: 소개·출연진이 생기기 전에 저장된 작품을 상세에서 열 때 한 번 채움 (info_fetched_at 이 null 일 때만).
+// refresh: 소개·출연진이 생기기 전에 저장된 작품을 상세에서 열 때 한 번 채움 (info_fetched_at 이 null 일 때),
+//          TMDB 영화인데 감독·출연에 인물 id 가 없으면 한 번 더 (domain/workInfo needsInfoRefresh).
 // 사용자 기록(records)은 여기서 만들지 않음 — 앱이 사용자 권한으로 만듦.
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2';
 
 import { adminClient, userClient } from '../_shared/clients.ts';
-import { type EditionExtent, estimateThicknessMm, extentBackfill, parseBookSize } from '../_shared/domain/bookSize.ts';
-import { canAttachEdition, isValidIsbn13, splitEditionLabel, workGroupKey } from '../_shared/domain/edition.ts';
+import {
+  type EditionExtent,
+  estimateThicknessMm,
+  extentBackfill,
+  parseBookSize,
+} from '../_shared/domain/bookSize.ts';
+import {
+  canAttachEdition,
+  isValidIsbn13,
+  splitEditionLabel,
+  workGroupKey,
+} from '../_shared/domain/edition.ts';
 import { mapKdc, mapKobisGenres, mapTmdbGenres } from '../_shared/domain/genreMap.ts';
 import { isMovieSourceId } from '../_shared/domain/search.ts';
-import { type CastMember, pickCast, pickOverview } from '../_shared/domain/workInfo.ts';
+import {
+  type CastMember,
+  type CreatorEntry,
+  isTmdbMovieId,
+  needsInfoRefresh,
+  parseCast,
+  parseCreators,
+  pickCast,
+  pickOverview,
+} from '../_shared/domain/workInfo.ts';
 import { handle, HttpError, json, readBody } from '../_shared/http.ts';
 import { paletteFromUrl } from '../_shared/palette.ts';
 import { findKakaoBookByIsbn, hasKakaoKey, kakaoDate } from '../_shared/sources/kakao.ts';
@@ -51,9 +71,11 @@ Deno.serve(
       }
       return json(await importMovie(db, body.source, body.sourceId));
     }
-    if (body.type === 'book') return json(await importBook(req, db, body.isbn13, body.attachToWorkId ?? null));
+    if (body.type === 'book')
+      return json(await importBook(req, db, body.isbn13, body.attachToWorkId ?? null));
     if (body.type === 'refresh') {
-      if (!UUID.test(body.workId ?? '')) throw new HttpError(400, 'bad_request', '작품이 올바르지 않아요.');
+      if (!UUID.test(body.workId ?? ''))
+        throw new HttpError(400, 'bad_request', '작품이 올바르지 않아요.');
       return json(await refreshInfo(db, body.workId));
     }
     throw new HttpError(400, 'bad_request', '종류가 올바르지 않아요.');
@@ -78,19 +100,32 @@ async function backfillPalette(
 }
 
 /** 쪽수 없이 저장된 판본(국립중앙도서관 키 전·조회 실패)은 다시 고를 때 쪽수·판형을 채움 */
-async function backfillExtent(db: SupabaseClient, isbn13: string, row: { id: string } & EditionExtent) {
+async function backfillExtent(
+  db: SupabaseClient,
+  isbn13: string,
+  row: { id: string } & EditionExtent,
+) {
   if (row.page_count != null || !hasNlKey()) return;
   const nl = await findNlBook(isbn13).catch((e) => (console.warn('nl', e), null));
   if (!nl) return;
-  const patch = extentBackfill(row, { pageCount: nlPageCount(nl.PAGE), ...parseBookSize(nl.BOOK_SIZE) });
+  const patch = extentBackfill(row, {
+    pageCount: nlPageCount(nl.PAGE),
+    ...parseBookSize(nl.BOOK_SIZE),
+  });
   if (!patch) return;
   const { error } = await db.from('editions').update(patch).eq('id', row.id);
   if (error) console.warn('backfill extent', error);
 }
 
-type WorkInfoPatch = { overview: string | null; cast_members: CastMember[]; info_fetched_at: string };
+type WorkInfoPatch = {
+  overview: string | null;
+  cast_members: CastMember[];
+  info_fetched_at: string;
+  /** TMDB 는 감독도 인물 id 와 함께 다시 씀 */
+  creators?: CreatorEntry[];
+};
 
-/** TMDB 소개(한국어 → 없으면 영어 한 번 더) · 출연진 */
+/** TMDB 소개(한국어 → 없으면 영어 한 번 더) · 출연진(인물 id 포함) */
 async function tmdbInfo(d: TmdbDetails): Promise<WorkInfoPatch> {
   let overview = pickOverview(d.overview);
   if (!overview) {
@@ -107,35 +142,50 @@ function kobisCast(actors: { peopleNm: string; cast: string }[] | undefined): Ca
 }
 
 /**
- * 소개·출연진이 생기기 전에 저장된 작품 — 한 작품에 한 번만 외부 API 를 부름.
- * 외부 호출이 실패하면 info_fetched_at 을 남기지 않아 다음에 다시 열 때 재시도.
+ * 소개·출연진(·인물 id)이 생기기 전에 저장된 작품 — 한 작품에 한 번만 외부 API 를 부름.
+ * 판단은 앱과 같은 needsInfoRefresh: TMDB 로 다시 받으면 감독·출연을 모두 id 가 있는 값으로 바꾸므로 다시 걸리지 않음.
+ * 외부 호출이 실패하면 고치지 않아 다음에 다시 열 때 재시도.
  */
 async function refreshInfo(db: SupabaseClient, workId: string): Promise<RefreshResult> {
   const { data: work } = await db
     .from('works')
-    .select('id, type, source, source_id, info_fetched_at')
+    .select('id, type, source, source_id, info_fetched_at, creators, cast_members')
     .eq('id', workId)
     .maybeSingle();
   if (!work) throw new HttpError(404, 'not_found', '작품을 찾을 수 없어요.');
-  if (work.info_fetched_at || !work.source_id) return { workId, updated: false };
+  const target = {
+    source: work.source,
+    sourceId: work.source_id,
+    infoFetchedAt: work.info_fetched_at,
+    creators: parseCreators(work.creators),
+    cast: parseCast(work.cast_members),
+  };
+  if (!work.source_id || !needsInfoRefresh(target)) return { workId, updated: false };
 
   let patch: WorkInfoPatch | null = null;
-  if (work.source === 'tmdb' && !/^\d+$/.test(work.source_id)) {
+  if (work.source === 'tmdb' && !isTmdbMovieId(work.source_id)) {
     // 형식이 틀린 id(옛 데이터·샘플)는 받을 수 없음 — 받아 본 것으로 두어 다시 묻지 않음
     patch = { overview: null, cast_members: [], info_fetched_at: now() };
   } else if (work.source === 'tmdb' && hasTmdbToken()) {
     const d = await getTmdbMovie(work.source_id).catch((e) => (console.warn('tmdb', e), null));
-    if (d) patch = await tmdbInfo(d);
+    if (d) patch = { ...(await tmdbInfo(d)), creators: tmdbDirectors(d) };
   } else if (work.source === 'kobis' && hasKobisKey()) {
     const d = await getKobisMovie(work.source_id).catch((e) => (console.warn('kobis', e), null));
     if (d) patch = { overview: null, cast_members: kobisCast(d.actors), info_fetched_at: now() };
   } else if (work.source === 'kakao' && hasKakaoKey()) {
-    const k = await findKakaoBookByIsbn(work.source_id).catch((e) => (console.warn('kakao', e), undefined));
+    const k = await findKakaoBookByIsbn(work.source_id).catch(
+      (e) => (console.warn('kakao', e), undefined),
+    );
     // 카카오에 더 이상 없는 책(null)도 받아 본 것으로 — 매번 다시 묻지 않게
-    if (k !== undefined) patch = { overview: pickOverview(k?.contents), cast_members: [], info_fetched_at: now() };
+    if (k !== undefined)
+      patch = { overview: pickOverview(k?.contents), cast_members: [], info_fetched_at: now() };
   }
   if (!patch) return { workId, updated: false };
-  const { error } = await db.from('works').update(patch).eq('id', workId).is('info_fetched_at', null);
+  // 동시에 두 번 열려도 한 번만 — 읽었을 때와 같은 info_fetched_at 일 때만 고침
+  const update = db.from('works').update(patch).eq('id', workId);
+  const { error } = await (work.info_fetched_at
+    ? update.eq('info_fetched_at', work.info_fetched_at)
+    : update.is('info_fetched_at', null));
   if (error) throw error;
   return { workId, updated: true };
 }
@@ -143,7 +193,11 @@ async function refreshInfo(db: SupabaseClient, workId: string): Promise<RefreshR
 /** unique 충돌(동시에 같은 작품을 등록) — 이미 저장된 행을 다시 읽음 */
 const isUniqueViolation = (e: { code?: string } | null) => e?.code === '23505';
 
-async function importMovie(db: SupabaseClient, source: 'tmdb' | 'kobis', sourceId: string): Promise<ImportResult> {
+async function importMovie(
+  db: SupabaseClient,
+  source: 'tmdb' | 'kobis',
+  sourceId: string,
+): Promise<ImportResult> {
   const existing = await db
     .from('works')
     .select('id, cover_url, palette')
@@ -157,7 +211,8 @@ async function importMovie(db: SupabaseClient, source: 'tmdb' | 'kobis', sourceI
 
   let row: Record<string, unknown>;
   if (source === 'tmdb') {
-    if (!hasTmdbToken()) throw new HttpError(503, 'source_unavailable', '영화 정보를 불러올 수 없어요.');
+    if (!hasTmdbToken())
+      throw new HttpError(503, 'source_unavailable', '영화 정보를 불러올 수 없어요.');
     const d = await getTmdbMovie(sourceId).catch(() => {
       throw new HttpError(502, 'source_failed', '영화 정보를 불러오지 못했어요.');
     });
@@ -169,7 +224,7 @@ async function importMovie(db: SupabaseClient, source: 'tmdb' | 'kobis', sourceI
       title: d.title,
       original_title: d.original_title !== d.title ? d.original_title : null,
       release_date: d.release_date || null,
-      creators: tmdbDirectors(d).map((name) => ({ role: 'director', name })),
+      creators: tmdbDirectors(d),
       genres: d.genres.map((g) => String(g.id)),
       common_genres: mapTmdbGenres(d.genres.map((g) => g.id)),
       cover_url: coverUrl,
@@ -180,7 +235,8 @@ async function importMovie(db: SupabaseClient, source: 'tmdb' | 'kobis', sourceI
       fetched_at: now(),
     };
   } else {
-    if (!hasKobisKey()) throw new HttpError(503, 'source_unavailable', '영화 정보를 불러올 수 없어요.');
+    if (!hasKobisKey())
+      throw new HttpError(503, 'source_unavailable', '영화 정보를 불러올 수 없어요.');
     const d = await getKobisMovie(sourceId).catch(() => null);
     if (!d) throw new HttpError(502, 'source_failed', '영화 정보를 불러오지 못했어요.');
     const runtime = Number(d.showTm);
@@ -217,7 +273,8 @@ async function importBook(
   isbn13: string,
   attachToWorkId: string | null,
 ): Promise<ImportResult> {
-  if (!isValidIsbn13(isbn13 ?? '')) throw new HttpError(400, 'bad_request', 'ISBN 이 올바르지 않아요.');
+  if (!isValidIsbn13(isbn13 ?? ''))
+    throw new HttpError(400, 'bad_request', 'ISBN 이 올바르지 않아요.');
 
   // 이미 있는 판본 — 판본은 작품 하나에만 속하므로 attach 요청은 무시하고 기존 작품을 돌려줌
   const existing = await db
@@ -236,7 +293,9 @@ async function importBook(
     throw new HttpError(502, 'source_failed', '책 정보를 불러오지 못했어요.');
   });
   if (!kakao) throw new HttpError(404, 'not_found', '이 ISBN 의 책을 찾지 못했어요.');
-  const nl = hasNlKey() ? await findNlBook(isbn13).catch((e) => (console.warn('nl', e), null)) : null;
+  const nl = hasNlKey()
+    ? await findNlBook(isbn13).catch((e) => (console.warn('nl', e), null))
+    : null;
 
   const { title, editionLabel } = splitEditionLabel(kakao.title);
   const coverUrl = nl?.TITLE_URL || kakao.thumbnail || null;
@@ -260,9 +319,17 @@ async function importBook(
         .is('deleted_at', null),
     ]);
     if (!work) throw new HttpError(404, 'not_found', '붙일 작품을 찾지 못했어요.');
-    const target = { type: work.type, createdBy: work.created_by, normalizedKey: work.normalized_key };
+    const target = {
+      type: work.type,
+      createdBy: work.created_by,
+      normalizedKey: work.normalized_key,
+    };
     if (!count || !canAttachEdition(target, groupKey)) {
-      throw new HttpError(409, 'cannot_attach', '이 작품에는 판본을 붙일 수 없어요. 별개의 책으로 추가해 주세요.');
+      throw new HttpError(
+        409,
+        'cannot_attach',
+        '이 작품에는 판본을 붙일 수 없어요. 별개의 책으로 추가해 주세요.',
+      );
     }
   } else {
     const work = {
@@ -285,7 +352,12 @@ async function importBook(
     const inserted = await db.from('works').insert(work).select('id').single();
     if (inserted.data) workId = inserted.data.id;
     else if (isUniqueViolation(inserted.error)) {
-      const again = await db.from('works').select('id').eq('source', 'kakao').eq('source_id', isbn13).single();
+      const again = await db
+        .from('works')
+        .select('id')
+        .eq('source', 'kakao')
+        .eq('source_id', isbn13)
+        .single();
       workId = again.data?.id ?? null;
     } else throw inserted.error;
   }

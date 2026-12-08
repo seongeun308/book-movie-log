@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
-import { needsInfoRefresh, parseCast, pickCast, pickOverview } from './workInfo';
+import {
+  missingPersonIds,
+  needsInfoRefresh,
+  parseCast,
+  parseCreators,
+  pickCast,
+  pickDirectors,
+  pickOverview,
+} from './workInfo';
 
 describe('needsInfoRefresh', () => {
   it('외부 출처이고 아직 받은 적 없을 때만', () => {
@@ -56,5 +64,77 @@ describe('pickOverview', () => {
     expect(pickOverview('', '  ', 'English')).toBe('English');
     expect(pickOverview(' 한국어 ', 'English')).toBe('한국어');
     expect(pickOverview(null, undefined)).toBeNull();
+  });
+});
+
+describe('인물 id (28 · W21)', () => {
+  const base = { source: 'tmdb', sourceId: '496243', infoFetchedAt: '2026-12-08T00:00:00Z' };
+
+  it('pickCast · pickDirectors 가 TMDB 인물 id 를 남김 (없으면 칸 없음)', () => {
+    expect(
+      pickCast([
+        { id: 20738, name: '송강호', character: '기택', order: 0 },
+        { name: '김', character: null },
+      ]),
+    ).toEqual([
+      { name: '송강호', character: '기택', tmdbId: 20738 },
+      { name: '김', character: null },
+    ]);
+    expect(
+      pickDirectors([
+        { job: 'Director', name: '봉준호', id: 21684 },
+        { job: 'Director', name: '봉준호', id: 21684 },
+        { job: 'Writer', name: '한진원', id: 1 },
+        { job: 'Director', name: ' ', id: 2 },
+      ]),
+    ).toEqual([{ role: 'director', name: '봉준호', tmdbId: 21684 }]);
+  });
+
+  it('parseCast · parseCreators — 맞는 id 만', () => {
+    expect(
+      parseCast([
+        { name: 'a', character: 'b', tmdbId: 3 },
+        { name: 'c', tmdbId: '3' },
+      ]),
+    ).toEqual([
+      { name: 'a', character: 'b', tmdbId: 3 },
+      { name: 'c', character: null },
+    ]);
+    expect(
+      parseCreators([
+        { role: 'director', name: 'a', tmdbId: 1 },
+        { role: 'author', name: 'b' },
+        { role: 'director', name: 'c', tmdbId: -1 },
+        { name: 'no role' },
+        null,
+      ]),
+    ).toEqual([
+      { role: 'director', name: 'a', tmdbId: 1 },
+      { role: 'author', name: 'b' },
+      { role: 'director', name: 'c' },
+    ]);
+  });
+
+  it('받아 본 TMDB 영화라도 감독·출연에 id 가 빠졌으면 한 번 더', () => {
+    expect(missingPersonIds({ ...base, creators: [{ role: 'director', name: 'a' }] })).toBe(true);
+    expect(missingPersonIds({ ...base, cast: [{ name: 'a' }] })).toBe(true);
+    expect(
+      missingPersonIds({
+        ...base,
+        creators: [{ role: 'director', name: 'a', tmdbId: 1 }],
+        cast: [{ name: 'b', tmdbId: 2 }],
+      }),
+    ).toBe(false);
+    // 감독·출연이 아예 없는 영화는 다시 받아도 같으므로 묻지 않음
+    expect(missingPersonIds({ ...base, creators: [], cast: [] })).toBe(false);
+    // KOBIS 작품 · 형식이 틀린 id 는 TMDB 인물 id 를 받을 수 없음
+    expect(missingPersonIds({ ...base, source: 'kobis', cast: [{ name: 'a' }] })).toBe(false);
+    expect(missingPersonIds({ ...base, sourceId: 'w1', cast: [{ name: 'a' }] })).toBe(false);
+
+    expect(needsInfoRefresh({ ...base, cast: [{ name: 'a' }] })).toBe(true);
+    expect(needsInfoRefresh({ ...base, cast: [{ name: 'a', tmdbId: 1 }] })).toBe(false);
+    expect(
+      needsInfoRefresh({ ...base, source: 'kakao', creators: [{ role: 'author', name: 'a' }] }),
+    ).toBe(false);
   });
 });

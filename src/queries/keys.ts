@@ -8,6 +8,8 @@ export const queryKeys = {
   searchAll: ['search'] as const,
   /** W10 카드 쪽수·러닝타임 — 물은 키 목록 기준. 기록이 바뀌어도 그대로라 search 밖에 둠 */
   searchExtents: (keys: string) => ['search-extents', keys] as const,
+  /** 28 · W21 영화 인물 상세 — 작품 목록의 내 상태 배지가 있어 search 아래 (기록이 바뀌면 같이 새로 받음) */
+  person: (tmdbId: number) => ['search', 'person', tmdbId] as const,
   works: {
     all: ['works'] as const,
     detail: (workId: string) => ['works', workId] as const,
@@ -22,6 +24,8 @@ export const queryKeys = {
     /** 08 리스트 — records.all 아래라 기록이 바뀌면 같이 새로 받음 */
     list: ['records', 'list'] as const,
     search: (query: string) => ['records', 'search', query] as const,
+    /** 인물 상세 MY — 내가 기록한 영화 전부 */
+    myMovies: ['records', 'my-movies'] as const,
     /** 09 통계 — 완료한 회차 전부 */
     done: ['records', 'done'] as const,
     /** 09 · W6 한 기간 집계 (stats_overview) */

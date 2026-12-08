@@ -1,10 +1,13 @@
+import { useLocalSearchParams } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components/Text';
 import { basicInfoRows, isLongOverview, type InfoRow } from '@/domain/detail';
 import { genreName } from '@/domain/genre';
-import type { EditionDetail, WorkInfo } from '@/queries/records';
+import { openPerson } from '@/features/person/openPerson';
+import type { WebPressState } from '@/lib/responsive';
+import type { Creator, EditionDetail, WorkInfo } from '@/queries/records';
 import { useTheme } from '@/theme/ThemeProvider';
 import { radius, spacing } from '@/theme/tokens';
 
@@ -39,7 +42,15 @@ export function WorkInfoSections({
   if (rows.length) {
     blocks.push({ key: 'basic', title: '기본 정보', body: <Rows rows={rows} layout={layout} /> });
   }
-  if (people.length) {
+  const directors = work.type === 'movie' ? work.creators.filter((c) => c.role === 'director') : [];
+  if (directors.some((d) => d.tmdbId)) {
+    // 영화 감독 — TMDB 인물 id 가 있으면 이름을 눌러 인물 상세로 (28 · W21)
+    blocks.push({
+      key: 'people',
+      title: '감독',
+      body: <PersonNames people={directors} layout={layout} />,
+    });
+  } else if (people.length) {
     blocks.push({
       key: 'people',
       title: work.type === 'movie' ? '감독' : people.length > 1 ? '저자 · 옮긴이' : '저자',
@@ -131,22 +142,93 @@ function Rows({ rows, layout }: { rows: InfoRow[]; layout: Layout }) {
   );
 }
 
-/** 주요 출연 — 이름 · 배역, 앱 2열 · 웹 4열 */
+/** 검색 시트 위에서 연 상세면 인물 상세도 같은 방식(닫기 버튼)으로 */
+function usePersonOpener() {
+  const { from } = useLocalSearchParams<{ from?: string }>();
+  return (tmdbId: number) => openPerson(tmdbId, from === 'search' ? 'search' : null);
+}
+
+/** 영화 감독 이름 — 인물 id 가 있는 사람만 링크, 없으면(KOBIS 등) 글자만 */
+function PersonNames({ people, layout }: { people: Creator[]; layout: Layout }) {
+  const { colors } = useTheme();
+  const open = usePersonOpener();
+  return (
+    <View style={styles.names}>
+      {people.map((p, i) => {
+        const id = p.tmdbId;
+        const sep = i < people.length - 1 ? ',' : '';
+        return id ? (
+          <Pressable
+            key={`${p.name}-${i}`}
+            accessibilityRole="link"
+            accessibilityLabel={`${p.name}, 인물 정보 보기`}
+            hitSlop={6}
+            onPress={() => open(id)}
+            style={({ hovered, pressed }: WebPressState) => [
+              styles.nameLink,
+              (hovered || pressed) && { backgroundColor: colors.surface },
+            ]}>
+            <Text variant={layout === 'web' ? 'body' : 'caption'} style={styles.linkText}>
+              {p.name}
+            </Text>
+            <Text variant={layout === 'web' ? 'body' : 'caption'} color="textSecondary">
+              ›{sep}
+            </Text>
+          </Pressable>
+        ) : (
+          <Text key={`${p.name}-${i}`} variant={layout === 'web' ? 'body' : 'caption'} selectable>
+            {p.name}
+            {sep}
+          </Text>
+        );
+      })}
+    </View>
+  );
+}
+
+/** 주요 출연 — 이름 · 배역, 앱 2열 · 웹 4열. 인물 id 가 있으면 눌러 인물 상세로 */
 function Cast({ work, layout }: { work: WorkInfo; layout: Layout }) {
+  const { colors } = useTheme();
+  const open = usePersonOpener();
   return (
     <View style={styles.castGrid} accessibilityLabel="주요 출연">
-      {work.cast.map((c) => (
-        <View key={c.name} style={[styles.castItem, layout === 'web' && styles.castItemWeb]}>
-          <Text variant={layout === 'web' ? 'bodyMedium' : 'caption'} numberOfLines={1}>
-            {c.name}
-          </Text>
-          {c.character ? (
-            <Text variant="small" color="textSecondary" numberOfLines={1}>
-              {c.character} 역
+      {work.cast.map((c) => {
+        const id = c.tmdbId;
+        const body = (
+          <>
+            <Text
+              variant={layout === 'web' ? 'bodyMedium' : 'caption'}
+              numberOfLines={1}
+              style={id ? styles.linkText : undefined}>
+              {c.name}
             </Text>
-          ) : null}
-        </View>
-      ))}
+            {c.character ? (
+              <Text variant="small" color="textSecondary" numberOfLines={1}>
+                {c.character} 역
+              </Text>
+            ) : null}
+          </>
+        );
+        return id ? (
+          <Pressable
+            key={c.name}
+            accessibilityRole="link"
+            accessibilityLabel={`${c.name}${c.character ? `, ${c.character} 역` : ''}, 인물 정보 보기`}
+            onPress={() => open(id)}
+            style={({ hovered, pressed }: WebPressState) => [
+              styles.castItem,
+              layout === 'web' && styles.castItemWeb,
+              styles.castLink,
+              (hovered || pressed) && { backgroundColor: colors.surface },
+            ]}>
+            {body}
+          </Pressable>
+        ) : (
+          <View key={c.name} style={[styles.castItem, layout === 'web' && styles.castItemWeb]}>
+            {body}
+          </View>
+        );
+      })}
     </View>
   );
 }
@@ -266,6 +348,16 @@ const styles = StyleSheet.create({
   overviewFoot: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   link: { textDecorationLine: 'underline' },
   castItemWeb: { width: '25%', minWidth: 140 },
+  castLink: { borderRadius: radius.button },
+  names: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
+  nameLink: {
+    flexDirection: 'row',
+    gap: 2,
+    borderRadius: radius.button,
+    paddingHorizontal: spacing.xxs,
+    marginHorizontal: -spacing.xxs,
+  },
+  linkText: { textDecorationLine: 'underline' },
   webSection: { gap: spacing.lg },
   webGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.lg },
   webCard: { padding: spacing.xl, borderRadius: radius.card, borderWidth: 1, gap: spacing.md },

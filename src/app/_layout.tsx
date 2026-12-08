@@ -166,6 +166,16 @@ function Navigation() {
                   ...(isWeb && WEB_FULL),
                 }}
               />
+              {/* 28 · W21 영화 인물 상세 — 웹은 히어로 띠가 화면 폭 전체 (작품 상세와 같음) */}
+              <Stack.Screen
+                name="person/[id]"
+                options={{
+                  headerShown: true,
+                  title: '',
+                  headerBackButtonDisplayMode: 'minimal',
+                  ...(isWeb && WEB_FULL),
+                }}
+              />
               {/* 04-1 · 04-2 · 19 · 20 · 18 설정 · 계정 삭제 · 정보 */}
               {[
                 'work/[id]/reviews',

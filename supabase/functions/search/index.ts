@@ -169,13 +169,16 @@ export async function searchExternal(query: string, scope: SearchScope) {
   const personBooks = kakaoItems(kakaoPeople, query);
 
   // 제목 일치 → 인물 이름 일치 → 나머지 제목 결과(영화 → 책) → 이름 일부만 맞는 인물 (mergeSearchResults)
-  // 인물 결과는 이름난 영화인이면 영화 먼저, 아니면 책 먼저 (동명이인 저자 대비)
+  // 인물 결과는 이름난 영화인이면 영화 먼저, 아니면 책 먼저 (동명이인 저자 대비).
+  // 검색어가 이름난 인물 이름 그대로면 제목 일치 작품 사이로 그 인물의 대표작을 끌어올림 ("한강")
+  const topPopularity = tmdbPeople[0]?.topPopularity ?? null;
   const items = mergeSearchResults(
     query,
     [...movies, ...books],
     [...personMovies, ...personBooks],
     normalizeTitle,
-    personTypeFirst(tmdbPeople[0]?.topPopularity ?? null),
+    personTypeFirst(topPopularity),
+    topPopularity,
   );
   return { items, failed };
 }

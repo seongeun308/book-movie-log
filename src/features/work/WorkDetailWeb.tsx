@@ -210,6 +210,7 @@ export function WorkDetailWeb({
           <WorkInfoSections
             work={work}
             edition={model.edition ?? data.editions[0] ?? null}
+            editions={data.editions}
             layout="web"
           />
         </PageContainer>

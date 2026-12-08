@@ -265,6 +265,45 @@ export function personTypeFirst(topMoviePersonPopularity: number | null): Search
   return (topMoviePersonPopularity ?? 0) >= FAMOUS_PERSON_POPULARITY ? 'movie' : 'book';
 }
 
+/** 저자 이름 검색에서 서로 다른 책(묶기 키)이 이만큼 이상이면 이름난 저자로 봄 (한강 20권 중 16종, "사랑" 1권) */
+export const FAMOUS_AUTHOR_WORKS = 5;
+
+/** 제목 일치 작품 사이로 끌어올릴 이름난 인물의 대표작 수 */
+export const FEATURED_PERSON_WORKS = 4;
+
+/**
+ * 이름이 검색어와 정확히 같은 인물이 이름났는지 — 끌어올릴 종류(영화/책)를 돌려줌, 없으면 null.
+ * 영화: TMDB 인기(FAMOUS_PERSON_POPULARITY 이상)의 감독·배우가 이름 일치로 작품을 냈을 때.
+ * 책: 저자 검색에서 이름이 정확히 같은 저자의 서로 다른 책이 FAMOUS_AUTHOR_WORKS 이상일 때.
+ * 둘 다면 personTypeFirst 와 같이 영화 먼저.
+ */
+export function famousPersonType(
+  query: string,
+  personItems: readonly SearchItem[],
+  topMoviePersonPopularity: number | null,
+): SearchItem['type'] | null {
+  const exact = personItems.filter((i) => isExactPerson(i.matchedPerson, query));
+  if (
+    (topMoviePersonPopularity ?? 0) >= FAMOUS_PERSON_POPULARITY &&
+    exact.some((i) => i.type === 'movie')
+  )
+    return 'movie';
+  const works = new Set(
+    exact
+      .filter((i) => i.type === 'book' && i.matchedPerson?.role === 'author')
+      .map((i) => i.groupKey ?? i.key),
+  );
+  return works.size >= FAMOUS_AUTHOR_WORKS ? 'book' : null;
+}
+
+function isExactPerson(person: MatchedPerson | null | undefined, query: string): boolean {
+  return (
+    !!person &&
+    (nameMatch(person.name, query) === 'exact' ||
+      (!!person.originalName && nameMatch(person.originalName, query) === 'exact'))
+  );
+}
+
 /**
  * 제목 검색 결과와 인물 검색 결과를 합침. 같은 작품(key)은 하나로, 인물 표시는 남김.
  * 순서:
@@ -273,6 +312,10 @@ export function personTypeFirst(topMoviePersonPopularity: number | null): Search
  *   3. 나머지 제목 검색 결과 (원래 순서)
  *   4. 이름 일부만 맞는 인물의 작품
  * 2·4 단계는 typeFirst 종류(영화/책)를 먼저, 그 밖에는 들어온 순서(제목 목록 → 인물 목록)를 지킴.
+ *
+ * 검색어가 이름난 인물의 이름과 정확히 같고 제목 일치 작품도 있으면("한강" → 그림책 『한강』 여러 권 + 작가 한강)
+ * 제목 일치 작품은 종류별 첫 작품만 맨 위에 두고, 바로 뒤에 그 인물의 대표작(인물 검색 순서 앞쪽,
+ * 같은 책은 한 번)을 FEATURED_PERSON_WORKS 만큼 끌어올림. 나머지 순서는 그대로 (famousPersonType).
  */
 export function mergeSearchResults(
   query: string,
@@ -280,17 +323,12 @@ export function mergeSearchResults(
   personItems: readonly SearchItem[],
   normalize: (title: string) => string,
   typeFirst: SearchItem['type'] = 'movie',
+  topMoviePersonPopularity: number | null = null,
 ): SearchItem[] {
   const q = normalize(query);
   const tierOf = (item: SearchItem, fromPerson: boolean) => {
     if (normalize(item.title) === q) return 1;
-    const person = item.matchedPerson;
-    if (
-      person &&
-      (nameMatch(person.name, query) === 'exact' ||
-        (person.originalName && nameMatch(person.originalName, query) === 'exact'))
-    )
-      return 2;
+    if (isExactPerson(item.matchedPerson, query)) return 2;
     return fromPerson ? 4 : 3;
   };
 
@@ -309,9 +347,33 @@ export function mergeSearchResults(
 
   const typeRank = (m: { item: SearchItem; tier: number }) =>
     m.tier === 2 || m.tier === 4 ? Number(m.item.type !== typeFirst) : 0;
-  return [...merged.values()]
+  const sorted = [...merged.values()]
     .sort((a, b) => a.tier - b.tier || typeRank(a) - typeRank(b) || a.order - b.order)
     .map((m) => m.item);
+
+  const famous = famousPersonType(query, personItems, topMoviePersonPopularity);
+  const titleExact = sorted.filter((i) => normalize(i.title) === q);
+  if (!famous || !titleExact.length) return sorted;
+
+  // 종류별 첫 제목 일치 작품 → 이름난 인물의 대표작 → 나머지 (원래 순서)
+  const lead = (['movie', 'book'] as const).flatMap((t) => {
+    const first = titleExact.find((i) => i.type === t);
+    return first ? [first] : [];
+  });
+  const leadKeys = new Set(lead.map((i) => i.key));
+  const seenWork = new Set<string>();
+  const featured: SearchItem[] = [];
+  for (const p of personItems) {
+    if (featured.length >= FEATURED_PERSON_WORKS) break;
+    if (p.type !== famous || !isExactPerson(p.matchedPerson, query)) continue;
+    const work = p.type === 'book' && p.groupKey ? `group:${p.groupKey}` : p.key;
+    if (leadKeys.has(p.key) || seenWork.has(work)) continue;
+    seenWork.add(work);
+    const item = merged.get(p.key)?.item;
+    if (item) featured.push(item);
+  }
+  const front = new Set([...leadKeys, ...featured.map((i) => i.key)]);
+  return [...lead, ...featured, ...sorted.filter((i) => !front.has(i.key))];
 }
 
 // ───────────────────────── 쪽수 · 러닝타임 (W10) ─────────────────────────

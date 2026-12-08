@@ -59,11 +59,14 @@ export function MineSummary({
   loading,
   layout,
   from,
+  type = 'movie',
 }: {
   mine: PersonMine | null;
   loading: boolean;
   layout: Layout;
   from: string | null;
+  /** 책 저자면 "읽은 책 N권" */
+  type?: 'movie' | 'book';
 }) {
   const { colors } = useTheme();
   if (!mine) {
@@ -72,7 +75,9 @@ export function MineSummary({
   if (!mine.recorded) {
     return (
       <Text variant={layout === 'web' ? 'body' : 'caption'} color="textSecondary">
-        아직 기록한 작품이 없어요. 아래 작품에서 바로 기록해 보세요.
+        {type === 'book'
+          ? '아직 기록한 책이 없어요. 아래 저서에서 바로 기록해 보세요.'
+          : '아직 기록한 작품이 없어요. 아래 작품에서 바로 기록해 보세요.'}
       </Text>
     );
   }
@@ -85,7 +90,11 @@ export function MineSummary({
     });
   return (
     <View style={[styles.mine, layout === 'web' && styles.mineWeb]}>
-      <Stat label="본 작품" value={`${mine.watched}편`} layout={layout} />
+      <Stat
+        label={type === 'book' ? '읽은 책' : '본 작품'}
+        value={type === 'book' ? `${mine.watched}권` : `${mine.watched}편`}
+        layout={layout}
+      />
       <Stat
         label="평균 별점"
         value={mine.averageRating === null ? '—' : `★ ${formatRating(mine.averageRating)}`}
@@ -108,7 +117,7 @@ export function MineSummary({
             {latest.title}
           </Text>
           <Text variant="small" color="textSecondary" numberOfLines={1}>
-            {[statusLabel('movie', latest.status), latest.date ? formatDotDate(latest.date) : null]
+            {[statusLabel(type, latest.status), latest.date ? formatDotDate(latest.date) : null]
               .filter(Boolean)
               .join(' · ')}
           </Text>
@@ -140,8 +149,11 @@ export function PersonWorkRow({
   busy,
   disabled,
   layout,
+  editions = 1,
 }: {
   item: PersonWork;
+  /** 책: 같은 책으로 묶인 판본 수 */
+  editions?: number;
   onOpen: () => void;
   onAdd: () => void;
   busy: boolean;
@@ -149,8 +161,16 @@ export function PersonWorkRow({
   layout: Layout;
 }) {
   const { colors } = useTheme();
-  const year = item.date?.slice(0, 4) ?? '개봉일 미정';
-  const meta = [year, item.character ? `${item.character} 역` : null].filter(Boolean).join(' · ');
+  const book = item.type === 'book';
+  const year = item.date?.slice(0, 4) ?? (book ? '출간일 미정' : '개봉일 미정');
+  const meta = [
+    year,
+    book ? item.publisher : null,
+    editions > 1 ? `판본 ${editions}` : null,
+    item.character ? `${item.character} 역` : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
   return (
     <Pressable
       accessibilityRole="link"
@@ -169,7 +189,7 @@ export function PersonWorkRow({
       <Cover
         uri={item.coverUrl}
         title={item.title}
-        type="movie"
+        type={item.type}
         width={layout === 'web' ? 64 : 48}
       />
       <View style={styles.rowBody}>
@@ -186,8 +206,16 @@ export function PersonWorkRow({
         ) : null}
         {item.recorded ? (
           <View style={styles.badge}>
-            <StatusBadge type="movie" status={item.recorded.status} round={item.recorded.round} />
+            <StatusBadge
+              type={item.type}
+              status={item.recorded.status}
+              round={item.recorded.round}
+            />
           </View>
+        ) : item.otherEdition ? (
+          <Text variant="small" color="textSecondary">
+            다른 판본 기록 있음
+          </Text>
         ) : null}
       </View>
       <Pressable

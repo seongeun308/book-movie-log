@@ -126,8 +126,8 @@ export function SearchResultsPage() {
                     : '영화 정보를 불러오지 못했어요. 책 결과만 보여요.'}
                 </Text>
               ) : null}
-              {/* 감독·배우 이름으로 찾았으면 인물 상세 바로가기 (W21) */}
-              <SearchedPeople items={search.data?.items} />
+              {/* 감독·배우·저자 이름으로 찾았으면 인물 상세 바로가기 (W21) */}
+              <SearchedPeople items={search.data?.items} query={query} />
               {groups.length === 0 ? <EmptyState /> : null}
               {section('책', books)}
               {section('영화', movies)}

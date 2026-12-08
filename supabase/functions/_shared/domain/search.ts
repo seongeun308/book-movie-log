@@ -218,19 +218,33 @@ export function matchedPersonLabel(p: MatchedPerson | null | undefined): string 
   return p ? `${ROLE_LABEL[p.role]} ${p.name}` : null;
 }
 
-export type SearchedPerson = { tmdbId: number; name: string; role: 'director' | 'cast' };
+export type SearchedPerson =
+  | { tmdbId: number; name: string; role: 'director' | 'cast' }
+  /** 책 저자 — 전거번호는 검색 결과에 없어 이름 기반 저자 페이지로 */
+  | { tmdbId: null; name: string; role: 'author' };
 
 /**
- * 인물 이름으로 찾은 영화 결과에서 그 인물들 — 검색 결과 위 "인물" 바로가기 (28 · W21).
- * TMDB id 가 있는 사람만, 결과 순서대로, 같은 사람은 한 번 (역할은 처음 나온 것).
+ * 인물 이름으로 찾은 결과에서 그 인물들 — 검색 결과 위 "인물" 바로가기 (28 · W21).
+ * 영화 인물은 TMDB id 가 있는 사람만. 책 저자는 검색어와 이름이 정확히 같을 때만 (query 를 줄 때).
+ * 결과 순서대로, 같은 사람은 한 번 (역할은 처음 나온 것). 옮긴이는 넣지 않음.
  */
-export function searchedPeople(items: readonly SearchItem[], max = MAX_PEOPLE): SearchedPerson[] {
+export function searchedPeople(
+  items: readonly SearchItem[],
+  max = MAX_PEOPLE,
+  query?: string,
+): SearchedPerson[] {
   const out: SearchedPerson[] = [];
   for (const i of items) {
     const p = i.matchedPerson;
-    if (!p?.tmdbId || (p.role !== 'director' && p.role !== 'cast')) continue;
-    if (out.some((o) => o.tmdbId === p.tmdbId)) continue;
-    out.push({ tmdbId: p.tmdbId, name: p.name, role: p.role });
+    if (!p) continue;
+    if (p.role === 'director' || p.role === 'cast') {
+      if (!p.tmdbId || out.some((o) => o.tmdbId === p.tmdbId)) continue;
+      out.push({ tmdbId: p.tmdbId, name: p.name, role: p.role });
+    } else if (p.role === 'author' && query && nameMatch(p.name, query) === 'exact') {
+      const key = compactName(p.name);
+      if (out.some((o) => o.role === 'author' && compactName(o.name) === key)) continue;
+      out.push({ tmdbId: null, name: p.name, role: 'author' });
+    } else continue;
     if (out.length >= max) break;
   }
   return out;

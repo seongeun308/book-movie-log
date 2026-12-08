@@ -10,8 +10,15 @@
 /** tmdbId: TMDB 인물 id — 인물 상세(28 · W21)로 가는 링크. KOBIS 로 가져온 작품·이전 데이터에는 없음 */
 export type CastMember = { name: string; character: string | null; tmdbId?: number };
 
-/** works.creators 항목. tmdbId 는 TMDB 로 가져온 영화 감독만 */
-export type CreatorEntry = { role: string; name: string; tmdbId?: number };
+/**
+ * works.creators 항목. tmdbId 는 TMDB 로 가져온 영화 감독만.
+ * kac 는 책 저자의 국립중앙도서관 전거번호 — 없으면(키 자체가 없음) 아직 조회 전,
+ * null 이면 조회했지만 전거 없음(LOD 미반영·짝짓기 실패) → 다시 묻지 않음 (domain/author)
+ */
+export type CreatorEntry = { role: string; name: string; tmdbId?: number; kac?: string | null };
+
+/** 국립중앙도서관 저자 전거번호 형식 */
+export const isKacId = (v: unknown): v is string => typeof v === 'string' && /^KAC\d{6,}$/.test(v);
 
 /** 상세에 보여 줄 출연진 수 */
 export const CAST_LIMIT = 8;
@@ -31,7 +38,7 @@ type RefreshTarget = {
   source: string;
   infoFetchedAt: string | null;
   sourceId?: string | null;
-  creators?: readonly { role: string; name?: string; tmdbId?: unknown }[];
+  creators?: readonly { role: string; name?: string; tmdbId?: unknown; kac?: unknown }[];
   cast?: readonly { name?: string; tmdbId?: unknown }[];
 };
 
@@ -46,15 +53,25 @@ export function missingPersonIds(work: RefreshTarget): boolean {
 }
 
 /**
+ * 카카오 책인데 저자 전거번호를 아직 조회하지 않음 — 저자 항목에 kac 키가 없음.
+ * 조회하면 저자마다 kac(문자열 또는 null)를 남기므로 한 번만 걸림.
+ */
+export function missingAuthority(work: RefreshTarget): boolean {
+  if (work.source !== 'kakao') return false;
+  return (work.creators ?? []).some((c) => c.role === 'author' && c.kac === undefined);
+}
+
+/**
  * 상세를 열 때 외부에서 한 번 더 받아야 하는 작품:
  *   - 소개·출연진을 아직 한 번도 받지 않음 (info_fetched_at null)
  *   - 받았지만 TMDB 인물 id 가 없음 (missingPersonIds)
+ *   - 책 저자 전거번호를 아직 조회하지 않음 (missingAuthority)
  * 받아 봤는데 소개가 없던 작품은 info_fetched_at 이 있고, 인물 id 도 채워지므로 다시 묻지 않음.
  * Edge Function(import-work refresh)도 같은 판단으로 외부 호출 여부를 정함.
  */
 export function needsInfoRefresh(work: RefreshTarget): boolean {
   if (!(INFO_SOURCES as readonly string[]).includes(work.source)) return false;
-  return work.infoFetchedAt === null || missingPersonIds(work);
+  return work.infoFetchedAt === null || missingPersonIds(work) || missingAuthority(work);
 }
 
 /** TMDB credits.crew → 감독 (같은 사람 중복 제외) */
@@ -81,14 +98,17 @@ export function parseCreators(value: unknown): CreatorEntry[] {
   if (!Array.isArray(value)) return [];
   return value
     .filter(
-      (c): c is { role: string; name: string; tmdbId?: unknown } =>
+      (c): c is { role: string; name: string; tmdbId?: unknown; kac?: unknown } =>
         typeof c?.name === 'string' && !!c.name && typeof c?.role === 'string',
     )
-    .map((c) =>
-      isPersonId(c.tmdbId)
-        ? { role: c.role, name: c.name, tmdbId: c.tmdbId }
-        : { role: c.role, name: c.name },
-    );
+    .map((c) => {
+      const out: CreatorEntry = { role: c.role, name: c.name };
+      if (isPersonId(c.tmdbId)) out.tmdbId = c.tmdbId;
+      // 조회 전(키 없음)과 전거 없음(null)을 구분해 그대로 둠
+      if (isKacId(c.kac)) out.kac = c.kac;
+      else if (c.kac === null) out.kac = null;
+      return out;
+    });
 }
 
 /**

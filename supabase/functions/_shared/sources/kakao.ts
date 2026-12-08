@@ -20,10 +20,17 @@ export const hasKakaoKey = () => Boolean(Deno.env.get('KAKAO_REST_API_KEY'));
 
 export async function searchKakaoBooks(
   query: string,
-  opts: { target?: 'title' | 'isbn' | 'person' | 'publisher'; size?: number } = {},
+  opts: {
+    target?: 'title' | 'isbn' | 'person' | 'publisher';
+    size?: number;
+    page?: number;
+    sort?: 'accuracy' | 'latest';
+  } = {},
 ): Promise<KakaoBook[]> {
   const params = new URLSearchParams({ query, size: String(opts.size ?? 30) });
   if (opts.target) params.set('target', opts.target);
+  if (opts.page) params.set('page', String(opts.page));
+  if (opts.sort) params.set('sort', opts.sort);
   const data = await fetchJson<Response>(`https://dapi.kakao.com/v3/search/book?${params}`, {
     headers: { Authorization: `KakaoAK ${Deno.env.get('KAKAO_REST_API_KEY')}` },
   });

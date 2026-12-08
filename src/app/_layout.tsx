@@ -176,6 +176,16 @@ function Navigation() {
                   ...(isWeb && WEB_FULL),
                 }}
               />
+              {/* 28 · W21 2차 책 저자 상세 — id 는 전거번호(KAC…) 또는 이름 */}
+              <Stack.Screen
+                name="author/[id]"
+                options={{
+                  headerShown: true,
+                  title: '',
+                  headerBackButtonDisplayMode: 'minimal',
+                  ...(isWeb && WEB_FULL),
+                }}
+              />
               {/* 04-1 · 04-2 · 19 · 20 · 18 설정 · 계정 삭제 · 정보 */}
               {[
                 'work/[id]/reviews',

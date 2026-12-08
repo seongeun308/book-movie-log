@@ -305,4 +305,17 @@ describe('searchedPeople', () => {
       { tmdbId: 5, name: '봉준호2', role: 'cast' },
     ]);
   });
+
+  it('책 저자는 검색어와 이름이 정확히 같을 때만 (이름 기반), 옮긴이는 빼고', () => {
+    const items = [
+      item('a', { role: 'translator', name: '한강' }),
+      item('b', { role: 'author', name: '한강희' }),
+      item('c', { role: 'author', name: '한 강' }),
+      item('d', { role: 'author', name: '한강' }),
+    ];
+    expect(searchedPeople(items)).toEqual([]);
+    expect(searchedPeople(items, 2, '한강')).toEqual([
+      { tmdbId: null, name: '한 강', role: 'author' },
+    ]);
+  });
 });

@@ -207,7 +207,7 @@ export type MineWork = {
   title: string;
   source: string;
   sourceId: string | null;
-  creators: readonly { role: string; name: string; tmdbId?: number }[];
+  creators: readonly { role: string; name: string; tmdbId?: number; kac?: string | null }[];
   cast: readonly { name: string; tmdbId?: number }[];
   /** 최신 회차 상태 */
   status: 'planned' | 'in_progress' | 'done';
@@ -261,7 +261,11 @@ export function personMine(
   person: PersonRef,
   creditMovieIds: ReadonlySet<string> = new Set(),
 ): PersonMine {
-  const mine = works.filter((w) => isPersonWork(w, person, creditMovieIds));
+  return summarizeMine(works.filter((w) => isPersonWork(w, person, creditMovieIds)));
+}
+
+/** 이 사람 작품으로 고른 내 기록 → MY 요약 (영화 인물 · 책 저자 공통) */
+export function summarizeMine(mine: readonly MineWork[]): PersonMine {
   const rated = mine.filter((w) => w.rating !== null);
   const avg = rated.length ? rated.reduce((s, w) => s + (w.rating ?? 0), 0) / rated.length : null;
   const latest = [...mine].sort((a, b) => {

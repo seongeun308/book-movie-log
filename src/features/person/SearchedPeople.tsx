@@ -7,22 +7,27 @@ import type { WebPressState } from '@/lib/responsive';
 import { useTheme } from '@/theme/ThemeProvider';
 import { radius, spacing } from '@/theme/tokens';
 
+import { openAuthor } from '@/features/author/openAuthor';
+
 import { openPerson } from './openPerson';
 
-const ROLE_LABEL = { director: '감독', cast: '배우' } as const;
+const ROLE_LABEL = { director: '감독', cast: '배우', author: '저자' } as const;
 
 /**
- * 검색 결과 위 인물 바로가기 — "봉준호"로 찾으면 [인물 봉준호 · 감독 ›] (28 · W21).
- * 인물 이름으로 찾은 영화 결과(matchedPerson.tmdbId)에서 뽑음. 없으면 아무것도 그리지 않음.
+ * 검색 결과 위 인물 바로가기 — "봉준호"로 찾으면 [봉준호 · 감독 ›], "한강"이면 [한강 · 저자 ›] (28 · W21).
+ * 인물 이름으로 찾은 결과(matchedPerson)에서 뽑음 — 영화는 TMDB id, 책 저자는 이름이 검색어와 같을 때. 없으면 아무것도 그리지 않음.
  * compact: 웹 상단 검색 미리보기처럼 좁은 곳 — 테두리 없는 줄
  */
 export function SearchedPeople({
   items,
+  query,
   from,
   compact,
   onBeforeOpen,
 }: {
   items: readonly SearchItem[] | undefined;
+  /** 검색어 — 책 저자는 이름이 검색어와 정확히 같을 때만 바로가기 */
+  query?: string;
   /** 인물 상세에 넘길 from (앱 검색 시트면 'search') */
   from?: string | null;
   compact?: boolean;
@@ -30,18 +35,19 @@ export function SearchedPeople({
   onBeforeOpen?: () => void;
 }) {
   const { colors } = useTheme();
-  const people = searchedPeople(items ?? []);
+  const people = searchedPeople(items ?? [], undefined, query);
   if (!people.length) return null;
   return (
     <View style={compact ? styles.listCompact : styles.list} accessibilityLabel="인물">
       {people.map((p) => (
         <Pressable
-          key={p.tmdbId}
+          key={p.tmdbId ?? `author:${p.name}`}
           accessibilityRole="link"
-          accessibilityLabel={`${ROLE_LABEL[p.role]} ${p.name}, 인물 정보 보기`}
+          accessibilityLabel={`${ROLE_LABEL[p.role]} ${p.name}, ${p.role === 'author' ? '저자' : '인물'} 정보 보기`}
           onPress={() => {
             onBeforeOpen?.();
-            openPerson(p.tmdbId, from);
+            if (p.tmdbId === null) openAuthor({ name: p.name }, from);
+            else openPerson(p.tmdbId, from);
           }}
           style={({ hovered, pressed }: WebPressState) => [
             compact ? styles.rowCompact : [styles.chip, { borderColor: colors.border }],

@@ -118,7 +118,7 @@ export function PersonDetailWeb({ model }: { model: PersonModel }) {
           {person.biography ? (
             <Section title="소개">
               <Panel>
-                <Biography text={person.biography} layout="web" />
+                <Biography text={person.biography} layout="web" sources={person.sources} />
               </Panel>
             </Section>
           ) : null}

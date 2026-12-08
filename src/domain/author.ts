@@ -5,7 +5,7 @@
  * 전거가 있으면 전거번호로, 없으면 이름으로 (이름 기반은 "동명이인이 섞여 있을 수 있어요" 안내).
  */
 import { normalizeAuthor, normalizeTitle, toIsbn13 } from './edition';
-import type { MineWork, PersonMine, PersonWork } from './person';
+import type { InfoSource, MineWork, PersonMine, PersonWork } from './person';
 import { summarizeMine } from './person';
 import { compactName, nameMatch, type SearchItem } from './search';
 import { type CreatorEntry, isKacId } from './workInfo';
@@ -49,13 +49,25 @@ export function matchAuthorities(
   return out;
 }
 
-/** creators 의 저자 항목에 전거번호를 순서대로 붙임 (null = 조회했지만 없음). 다른 역할은 그대로 */
+/**
+ * creators 의 저자 항목에 전거번호를 순서대로 붙임. 다른 역할은 그대로.
+ * 전거가 없으면 kac: null + 조회 시각(kacCheckedAt) + 연속으로 없던 횟수(kacMisses) —
+ * 간격이 지나면 다시 조회 (workInfo isKacRecheckDue). 전거가 생기면 조회 기록은 지움
+ */
 export function withAuthorities(
   creators: readonly CreatorEntry[],
   kacs: readonly (string | null)[],
+  now: Date,
 ): CreatorEntry[] {
   let i = 0;
-  return creators.map((c) => (c.role === 'author' ? { ...c, kac: kacs[i++] ?? null } : c));
+  return creators.map((c) => {
+    if (c.role !== 'author') return c;
+    const kac = kacs[i++] ?? null;
+    const { kacCheckedAt: _at, kacMisses: _n, ...rest } = c;
+    if (kac) return { ...rest, kac };
+    const misses = c.kac === null ? (c.kacMisses ?? 1) + 1 : 1;
+    return { ...rest, kac: null, kacCheckedAt: now.toISOString(), kacMisses: misses };
+  });
 }
 
 // ───────────────────────── 검색 저자 바로가기 → 전거 ─────────────────────────
@@ -268,6 +280,10 @@ export type AuthorProfile = {
   birthYear: number | null;
   jobs: string[];
   photoUrl: string | null;
+  /** 약력 — 전거의 위키데이터(owl:sameAs)로 찾은 한국어 위키백과 요약. 없으면 null */
+  biography: string | null;
+  /** 실제로 쓴 정보 출처 — "정보 제공 · 국립중앙도서관 · 카카오 · 위키백과" (person infoSources) */
+  sources: InfoSource[];
 };
 
 export type AuthorResponse = {

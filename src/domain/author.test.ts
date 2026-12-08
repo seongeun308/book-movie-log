@@ -64,6 +64,8 @@ describe('matchAuthorities', () => {
   });
 });
 
+const NOW = new Date('2026-12-08T00:00:00Z');
+
 describe('withAuthorities', () => {
   it('저자 항목에만 순서대로 (null = 조회했지만 없음)', () => {
     expect(
@@ -74,11 +76,27 @@ describe('withAuthorities', () => {
           { role: 'author', name: 'b' },
         ],
         [HAN, null],
+        NOW,
       ),
     ).toEqual([
       { role: 'author', name: 'a', kac: HAN },
       { role: 'translator', name: 't' },
-      { role: 'author', name: 'b', kac: null },
+      { role: 'author', name: 'b', kac: null, kacCheckedAt: NOW.toISOString(), kacMisses: 1 },
+    ]);
+  });
+
+  it('다시 조회해도 없으면 횟수를 늘리고, 생기면 조회 기록을 지움', () => {
+    const before = [
+      { role: 'author', name: 'a', kac: null, kacCheckedAt: '2026-10-01T00:00:00Z', kacMisses: 2 },
+      { role: 'author', name: 'b', kac: null, kacCheckedAt: '2026-10-01T00:00:00Z', kacMisses: 1 },
+    ];
+    expect(withAuthorities(before, [null, HAN], NOW)).toEqual([
+      { role: 'author', name: 'a', kac: null, kacCheckedAt: NOW.toISOString(), kacMisses: 3 },
+      { role: 'author', name: 'b', kac: HAN },
+    ]);
+    // 조회 시각 없는 옛 null 은 1번 없던 것으로 셈
+    expect(withAuthorities([{ role: 'author', name: 'a', kac: null }], [null], NOW)).toEqual([
+      { role: 'author', name: 'a', kac: null, kacCheckedAt: NOW.toISOString(), kacMisses: 2 },
     ]);
   });
 });

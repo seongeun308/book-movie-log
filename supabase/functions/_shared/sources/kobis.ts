@@ -22,9 +22,9 @@ export type KobisMovieInfo = {
   prdtYear: string;
   nations: { nationNm: string }[];
   genres: { genreNm: string }[];
-  directors: { peopleNm: string }[];
-  /** 출연 — cast 는 배역명(없으면 '') */
-  actors?: { peopleNm: string; cast: string }[];
+  directors: { peopleNm: string; peopleNmEn?: string }[];
+  /** 출연 — cast 는 배역명(없으면 ''), peopleNmEn 은 로마자 이름("SONG Kang-ho") */
+  actors?: { peopleNm: string; peopleNmEn?: string; cast: string }[];
 };
 
 export const hasKobisKey = () => Boolean(Deno.env.get('KOBIS_API_KEY'));

@@ -4,7 +4,7 @@
  * Edge Function(person)도 같이 씀 → `npm run sync:edge` 로 복사. 순수 TS 만 (같은 폴더 import 만).
  */
 import { compactName, isSelfAppearance, type SearchItem } from './search.ts';
-import { isPersonId } from './workInfo.ts';
+import { hasHangul, isPersonId } from './workInfo.ts';
 
 // ───────────────────────── 작품 목록 (연출 · 출연) ─────────────────────────
 
@@ -127,9 +127,86 @@ export type PersonProfile = {
   placeOfBirth: string | null;
   /** TMDB known_for_department (departmentLabel 로 표시) */
   knownFor: string | null;
-  /** 약력 — 한국어, 없으면 영어 */
+  /** 약력 — 한국어(TMDB → 위키백과 요약), 없으면 영어 */
   biography: string | null;
+  /** 실제로 쓴 정보 출처 — "정보 제공 · TMDB · 위키백과" (위키백과는 CC BY-SA 라 문서 링크) */
+  sources: InfoSource[];
 };
+
+// ───────────────────────── 한국어 보강 (위키데이터 · 위키백과) ─────────────────────────
+
+/** 출처 표시 한 칸 — url 이 있으면 눌러서 원문으로 */
+export type InfoSource = { label: string; url: string | null };
+
+export type BiographySource = 'tmdb' | 'wikipedia';
+export type BirthplaceSource = 'tmdb' | 'wikidata';
+
+/**
+ * 약력 — 한국어를 먼저: TMDB 한국어 → 한국어 위키백과 요약 → (한국어가 없을 때만) TMDB 영어.
+ * TMDB ko-KR 약력은 번역이 없으면 비거나 영어라 한글이 있을 때만 한국어로 봄.
+ */
+export function pickBiography(c: {
+  tmdbKo?: string | null;
+  wiki?: string | null;
+  tmdbEn?: string | null;
+}): { text: string; source: BiographySource } | null {
+  const ko = c.tmdbKo?.trim();
+  const wiki = c.wiki?.trim();
+  if (hasHangul(ko)) return { text: ko, source: 'tmdb' };
+  if (hasHangul(wiki)) return { text: wiki, source: 'wikipedia' };
+  const fallback = ko || c.tmdbEn?.trim();
+  return fallback ? { text: fallback, source: 'tmdb' } : null;
+}
+
+/**
+ * 출생지 — TMDB 출생지는 번역이 없어 대개 영어("Daegu, South Korea").
+ * 한글이 없으면 위키데이터 출생지(P19)의 한국어 이름, 그것도 없으면 TMDB 그대로.
+ */
+export function pickBirthplace(
+  tmdb: string | null | undefined,
+  wikidataKo: string | null | undefined,
+): { text: string; source: BirthplaceSource } | null {
+  const t = tmdb?.trim();
+  const w = wikidataKo?.trim();
+  if (hasHangul(t)) return { text: t, source: 'tmdb' };
+  if (hasHangul(w)) return { text: w, source: 'wikidata' };
+  return t ? { text: t, source: 'tmdb' } : null;
+}
+
+/** 위키데이터 항목 id (Q…) */
+export const isWikidataId = (v: unknown): v is string =>
+  typeof v === 'string' && /^Q[1-9]\d*$/.test(v);
+
+/** "http://www.wikidata.org/entity/Q5646626" (LOD owl:sameAs) → "Q5646626" */
+export function wikidataIdFromUri(uri: string | null | undefined): string | null {
+  const m = /^https?:\/\/www\.wikidata\.org\/(?:entity|wiki)\/(Q[1-9]\d*)$/.exec((uri ?? '').trim());
+  return m ? m[1] : null;
+}
+
+/** 한국어 위키백과 문서 주소만 (출처 링크로 그대로 보여 줌) */
+export const isKoWikiUrl = (v: unknown): v is string =>
+  typeof v === 'string' && /^https:\/\/ko\.wikipedia\.org\/wiki\/\S+$/.test(v);
+
+/** 출처 표시 — 기본 출처(TMDB · 국립중앙도서관 등) 뒤에 실제로 쓴 위키백과 · 위키데이터 */
+export function infoSources(
+  base: readonly string[],
+  p: {
+    biographySource?: string | null;
+    wikiUrl?: string | null;
+    birthplaceSource?: string | null;
+    wikidataId?: string | null;
+  },
+): InfoSource[] {
+  const out: InfoSource[] = base.map((label) => ({ label, url: null }));
+  if (p.biographySource === 'wikipedia' && isKoWikiUrl(p.wikiUrl))
+    out.push({ label: '위키백과', url: p.wikiUrl });
+  if (p.birthplaceSource === 'wikidata')
+    out.push({
+      label: '위키데이터',
+      url: isWikidataId(p.wikidataId) ? `https://www.wikidata.org/wiki/${p.wikidataId}` : null,
+    });
+  return out;
+}
 
 /** 작품 목록 한 줄 — 검색 결과와 같은 모양(바로 기록 · 상세 열기 재사용) + 배역 */
 export type PersonWork = SearchItem & { character: string | null };
@@ -145,7 +222,19 @@ export type PersonResponse = {
 /** 인물 정보를 다시 받을 주기 — 새 작품·약력이 생기므로 */
 export const PERSON_TTL_DAYS = 7;
 
-export function isPersonStale(fetchedAt: string | null | undefined, now: Date): boolean {
+/**
+ * 공유 캐시(people · authors) 모양 버전 — 저장하는 내용이 바뀌면 올려서 한 번 다시 받게 함.
+ * 2: 한국어 약력·출생지(위키백과 · 위키데이터)와 출처
+ */
+export const PERSON_CACHE_VERSION = 2;
+
+/** 7일이 지났거나 예전 버전으로 저장된 캐시 (version 을 안 주면 날짜만 봄) */
+export function isPersonStale(
+  fetchedAt: string | null | undefined,
+  now: Date,
+  version?: number | null,
+): boolean {
+  if (version !== undefined && (version ?? 0) < PERSON_CACHE_VERSION) return true;
   if (!fetchedAt) return true;
   const t = Date.parse(fetchedAt);
   return Number.isNaN(t) || now.getTime() - t >= PERSON_TTL_DAYS * 86_400_000;

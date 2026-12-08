@@ -159,7 +159,7 @@ export function PersonApp({ model }: { model: PersonModel }) {
 
         {person.biography ? (
           <Card title="소개">
-            <Biography text={person.biography} layout="app" />
+            <Biography text={person.biography} layout="app" sources={person.sources} />
           </Card>
         ) : null}
       </ScrollView>

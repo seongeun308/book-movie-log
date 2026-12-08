@@ -23,6 +23,8 @@ export type TmdbDetails = {
   runtime: number | null;
   genres: { id: number; name: string }[];
   production_countries: { iso_3166_1: string; name: string }[];
+  /** 원어 (ISO 639-1, 'ko' …) — 한국 영화면 KOBIS 로 한국어 배역명 */
+  original_language?: string | null;
   /** 줄거리 — 요청 언어로 번역이 없으면 빈 문자열 */
   overview?: string | null;
   credits?: {

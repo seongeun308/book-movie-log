@@ -111,16 +111,18 @@ export type TmdbPersonDetails = {
   adult?: boolean;
   /** append_to_response=movie_credits 일 때만 */
   movie_credits?: { cast: RawPersonCredit[]; crew: RawPersonCredit[] };
+  /** append_to_response=external_ids 일 때만 — 위키데이터로 한국어 약력·출생지를 찾음 */
+  external_ids?: { wikidata_id?: string | null };
 };
 
 /**
- * 인물 상세. 한국어(ko-KR)는 작품 목록까지 한 번에, 영어(en-US)는 영어 이름·약력 대체용으로 상세만.
+ * 인물 상세. 한국어(ko-KR)는 작품 목록·외부 id(위키데이터)까지 한 번에, 영어(en-US)는 영어 이름·약력 대체용으로 상세만.
  * TMDB 상세에는 original_name 이 없어서 영어 이름을 원어 이름으로 씀.
  */
 export function getTmdbPerson(id: number, language: 'ko-KR' | 'en-US'): Promise<TmdbPersonDetails> {
   if (!Number.isInteger(id) || id <= 0) throw new Error('bad tmdb person id');
   return get<TmdbPersonDetails>(
     `/person/${id}`,
-    language === 'ko-KR' ? { append_to_response: 'movie_credits' } : { language },
+    language === 'ko-KR' ? { append_to_response: 'movie_credits,external_ids' } : { language },
   );
 }

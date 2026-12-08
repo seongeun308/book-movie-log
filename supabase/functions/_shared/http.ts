@@ -63,3 +63,6 @@ export async function fetchJson<T>(url: string, init: RequestInit = {}, timeoutM
   if (!res.ok) throw new Error(`${new URL(url).host} ${res.status}`);
   return (await res.json()) as T;
 }
+
+/** fetchJson 오류가 원본에 없음(404)인지 — 원본에서 사라진 항목을 실패와 구분 */
+export const isNotFoundError = (e: unknown) => e instanceof Error && / 404$/.test(e.message);

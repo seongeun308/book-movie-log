@@ -59,4 +59,8 @@ export async function getMeta(_key: string): Promise<string | null> {
   return null;
 }
 export async function setMeta(_key: string, _value: string | null): Promise<void> {}
-export async function resetLocal(): Promise<void> {}
+export async function selectUser(_userId: string): Promise<void> {}
+export async function lastUser(): Promise<string | null> {
+  return null;
+}
+export async function discardLocal(_userId: string): Promise<void> {}

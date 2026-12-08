@@ -18,6 +18,8 @@ import { queryKeys } from './keys';
 export {
   AuthCancelledError,
   isDevSampleSignInAvailable,
+  PendingChangesError,
+  pendingBeforeSignOut,
   type AuthProvider,
   type Session,
 } from '@/repositories/auth';
@@ -67,7 +69,7 @@ export function useDevSampleSignIn() {
 }
 
 export function useSignOut() {
-  return useMutation({ mutationFn: signOut });
+  return useMutation({ mutationFn: (opts?: { confirmedLoss?: boolean }) => signOut(opts) });
 }
 
 export function useAppleSignInAvailable(): boolean {

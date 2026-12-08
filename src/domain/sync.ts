@@ -181,6 +181,38 @@ export function reconnectToastText(wasOnline: boolean, state: SyncState): string
   return `${state.pending}건 동기화 중`;
 }
 
+// ───────────────────────── 로그아웃 · 계정 전환 ─────────────────────────
+
+/**
+ * 사용자별 로컬 DB 파일 이름. 계정마다 파일을 따로 두어, 다른 계정으로 로그인해도
+ * 이전 계정의 올리지 못한 변경을 지우지 않음 — 그 계정으로 다시 로그인하면 이어서 올라감.
+ */
+export function localDbName(userId: string): string {
+  if (!/^[0-9A-Za-z-]+$/.test(userId)) throw new Error('잘못된 사용자 id 예요.');
+  return `local-${userId.toLowerCase()}.db`;
+}
+
+/** 로그아웃 확인 대화상자 — 올리지 못한 변경이 남아 있으면 사라진다고 알림 */
+export function signOutConfirm(pending: number): {
+  title: string;
+  message?: string;
+  confirmLabel: string;
+} {
+  if (pending > 0) {
+    return {
+      title: `아직 올리지 못한 변경 ${pending}건이 있어요.`,
+      message: '로그아웃하면 이 기기에서 사라져요.',
+      confirmLabel: '그래도 로그아웃',
+    };
+  }
+  return { title: '로그아웃할까요?', confirmLabel: '로그아웃' };
+}
+
+/** 기기 데이터를 지워도 되는지 — 올리지 못한 변경이 있으면 사용자가 확인했을 때만 */
+export function canDiscardLocal(pending: number, confirmedLoss: boolean): boolean {
+  return pending <= 0 || confirmedLoss;
+}
+
 // ───────────────────────── 로컬 뷰 (서버 뷰와 같은 결과) ─────────────────────────
 
 export type RecordRow = {

@@ -3,6 +3,7 @@ import type { Session } from '@supabase/supabase-js';
 import { getSupabase, isLocalSupabase, isSupabaseConfigured } from '@/lib/supabase';
 
 import { signOutProviders } from './authProviders';
+import { assertCanDiscard, discardLocalData } from './local/sync';
 
 export type { Session };
 export { AuthCancelledError, type AuthProvider } from './authTypes';
@@ -22,10 +23,18 @@ export function subscribeSession(listener: (session: Session | null) => void): (
   return () => data.subscription.unsubscribe();
 }
 
-export async function signOut(): Promise<void> {
+export { PendingChangesError, pendingBeforeSignOut } from './local/sync';
+
+/**
+ * 로그아웃 — 이 기기의 기록(로컬 DB)도 지움. 올리지 못한 변경이 남아 있으면
+ * confirmedLoss 없이는 지우지 않고 PendingChangesError (확인 대화상자는 화면에서).
+ */
+export async function signOut(opts: { confirmedLoss?: boolean } = {}): Promise<void> {
+  const userId = await assertCanDiscard(!!opts.confirmedLoss);
   await signOutProviders();
   const { error } = await getSupabase().auth.signOut();
   if (error) throw error;
+  await discardLocalData(userId);
 }
 
 /**

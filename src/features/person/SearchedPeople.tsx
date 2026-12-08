@@ -46,7 +46,7 @@ export function SearchedPeople({
           accessibilityLabel={`${ROLE_LABEL[p.role]} ${p.name}, ${p.role === 'author' ? '저자' : '인물'} 정보 보기`}
           onPress={() => {
             onBeforeOpen?.();
-            if (p.tmdbId === null) openAuthor({ name: p.name }, from);
+            if (p.tmdbId === null) openAuthor({ name: p.name, kac: p.kac }, from);
             else openPerson(p.tmdbId, from);
           }}
           style={({ hovered, pressed }: WebPressState) => [

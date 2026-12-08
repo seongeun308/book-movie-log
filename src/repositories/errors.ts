@@ -14,7 +14,8 @@ export type ApiErrorCode =
   | 'ocr_disabled' // 기기 · 웹 키 없음
   | 'ocr_failed'
   | 'month_full' // 웹 월 상한
-  | 'day_full'; // 웹 사용자 하루 상한
+  | 'day_full' // 웹 사용자 하루 상한
+  | 'apple_mismatch'; // 계정 삭제: 재인증한 Apple ID 가 이 계정과 다름
 
 export class ApiError extends Error {
   constructor(

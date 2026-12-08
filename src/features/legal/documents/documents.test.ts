@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
+import {
+  AUTH_AUDIT_LOG_RETENTION_DAYS,
+  PURGE_LOG_RETENTION_DAYS,
+  SOFT_DELETE_RETENTION_DAYS,
+} from '@/domain/retention';
 import { fillLegal, hasUnfilled, LEGAL_PLACEHOLDERS } from '@/lib/legal';
 
 import { PRIVACY_POLICY } from './privacy';
@@ -74,6 +79,29 @@ describe('개인정보 처리방침 필수 기재 사항 (개인정보 보호법
     '14세',
   ])('"%s" 섹션이 있음', (word) => {
     expect(headings).toContain(word);
+  });
+});
+
+describe('개인정보 처리방침 보유 기간 · 파기 (domain/retention · delete-account 와 같은 내용)', () => {
+  const section = (id: string) =>
+    PRIVACY_POLICY.sections
+      .find((s) => s.id === id)!
+      .blocks.flatMap(blockTexts)
+      .join('\n');
+
+  it('보유 기간 절이 domain 상수의 숫자를 씀', () => {
+    const text = section('retention');
+    expect(text).toContain(`${SOFT_DELETE_RETENTION_DAYS}일 남았다가`);
+    expect(text).toContain(`${PURGE_LOG_RETENTION_DAYS}일 보관`);
+    expect(text).toContain(`${AUTH_AUDIT_LOG_RETENTION_DAYS}일 뒤 매일 자동 삭제`);
+    expect(text).toMatch(/오늘 · 어제 것만/);
+  });
+
+  it('파기 절에 로그인 연동 해지(Apple · 카카오)와 자동 삭제', () => {
+    const text = section('destruction');
+    expect(text).toMatch(/Apple에 발급된 토큰을 해지/);
+    expect(text).toMatch(/카카오 계정과 서비스의 연결을 끊/);
+    expect(text).toContain(`하나씩 지운 기록(${SOFT_DELETE_RETENTION_DAYS}일)`);
   });
 });
 

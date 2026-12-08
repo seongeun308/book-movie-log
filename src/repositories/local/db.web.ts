@@ -64,3 +64,15 @@ export async function lastUser(): Promise<string | null> {
   return null;
 }
 export async function discardLocal(_userId: string): Promise<void> {}
+export async function localRowIds(_tbl: LocalTable): Promise<string[]> {
+  return unavailable();
+}
+export async function pendingRowIds(_tbl: LocalTable): Promise<Set<string>> {
+  return unavailable();
+}
+export async function deleteRows(_tbl: LocalTable, _ids: readonly string[]): Promise<number> {
+  return unavailable();
+}
+export async function readTombstones<T = Row>(_tbl: LocalTable): Promise<T[]> {
+  return unavailable();
+}

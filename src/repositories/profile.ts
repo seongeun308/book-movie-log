@@ -39,10 +39,15 @@ export async function updateNickname(nickname: string | null): Promise<void> {
 /**
  * 18 계정 삭제 — Edge Function `delete-account` 가 호출자 JWT 로 본인을 확인한 뒤
  * auth 사용자·데이터·사진을 지움. 서버에서 사용자가 사라졌으므로 기기 세션만 정리.
+ * Apple 계정이면 화면이 받은 재인증 코드를 넘겨 서버가 Apple 토큰을 해지 (카카오 연결 끊기는 서버가 알아서).
  */
-export async function deleteAccount(): Promise<void> {
+export async function deleteAccount(
+  opts: { appleAuthorizationCode?: string | null } = {},
+): Promise<void> {
   const supabase = getSupabase();
-  const { error } = await supabase.functions.invoke('delete-account', { body: { confirm: true } });
+  const { error } = await supabase.functions.invoke('delete-account', {
+    body: { confirm: true, appleAuthorizationCode: opts.appleAuthorizationCode ?? undefined },
+  });
   if (error) throw await toApiError(error);
   // 기기에 남은 기록도 지움 (올리지 못한 변경 포함 — 계정이 사라졌으므로)
   if (LOCAL_DB_ENABLED) await discardLocalData(await localUserId()).catch(() => undefined);

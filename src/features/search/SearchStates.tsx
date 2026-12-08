@@ -15,8 +15,8 @@ export function EmptyState() {
     <View style={styles.center}>
       <Text variant="heading">찾는 작품이 없어요</Text>
       <Text color="textSecondary" style={styles.centerText}>
-        원제나 감독·작가 이름으로 다시 찾아보세요.{'\n'}독립출판물·영화제 상영작은 직접 등록할 수
-        있어요.
+        원제나 감독·배우·작가 이름으로 다시 찾아보세요.{'\n'}독립출판물·영화제 상영작은 직접 등록할
+        수 있어요.
       </Text>
       <View style={styles.actions}>
         {isWeb ? null : <Button label="바코드로 찾기" variant="secondary" onPress={goBarcode} />}

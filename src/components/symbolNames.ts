@@ -41,6 +41,7 @@ export const MATERIAL_NAMES: Record<string, AndroidSymbol> = {
   person: 'person',
   'person.fill': 'person',
   plus: 'add',
+  minus: 'remove',
   'rectangle.on.rectangle': 'filter_none',
   shuffle: 'shuffle',
   'square.and.arrow.down': 'download',

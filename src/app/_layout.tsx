@@ -305,6 +305,15 @@ function Navigation() {
                   sheetCornerRadius: 16,
                 })}
               />
+              {/* 11 책등 사진 — 사진 위 틀을 끌어 맞추므로 전체 화면 */}
+              <Stack.Screen
+                name="spine-photo"
+                options={
+                  isWeb
+                    ? { headerShown: false, ...WEB_FULL }
+                    : { presentation: 'fullScreenModal', headerShown: false }
+                }
+              />
               {/* 12 쌓아보기 · W5 더미 누르기 → 그 더미의 책 목록 */}
               <Stack.Screen
                 name="sheets/stack"

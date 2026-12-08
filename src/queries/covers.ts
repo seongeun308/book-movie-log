@@ -1,13 +1,14 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 
 import type { CoverTarget } from '@/domain/cover';
-import { compressForUpload } from '@/lib/image';
+import { compressForUpload, cropSpineForUpload } from '@/lib/image';
 import type { WorkListItem } from '@/domain/workList';
 import {
   fetchTmdbPosters,
   resetCover,
   setPhotoCover,
   setSpineColor,
+  setSpinePhoto,
   setTmdbPoster,
 } from '@/repositories/covers';
 
@@ -75,10 +76,14 @@ export function useSetSpineColor(workId: string) {
     onMutate: async ({ color }: SpineColorInput) => {
       await queryClient.cancelQueries({ queryKey: key });
       const previous = queryClient.getQueryData<WorkListItem[]>(key);
+      // 색을 고르거나 원래 색으로 돌리면 책등 사진은 지워짐 (repositories/covers setSpineColor)
       queryClient.setQueryData<WorkListItem[]>(key, (items) =>
         items?.map((it) =>
           it.workId === workId && it.spine
-            ? { ...it, spine: { ...it.spine, overrideColor: color } }
+            ? {
+                ...it,
+                spine: { ...it.spine, overrideColor: color, photoUrl: null, photoCacheKey: null },
+              }
             : it,
         ),
       );
@@ -87,6 +92,22 @@ export function useSetSpineColor(workId: string) {
     onError: (_e, _v, context) => {
       if (context?.previous) queryClient.setQueryData(key, context.previous);
     },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: key }),
+  });
+}
+
+export type SpinePhotoInput = {
+  target: CoverTarget;
+  uri: string;
+  crop: { originX: number; originY: number; width: number; height: number };
+};
+
+/** 11 책장 — 책등 사진 (자르기 · 압축 → 업로드 → 오버라이드). 사진이라 낙관적 갱신 없이 다시 받음 */
+export function useSetSpinePhoto() {
+  const key = queryKeys.records.list;
+  return useMutation({
+    mutationFn: async ({ target, uri, crop }: SpinePhotoInput) =>
+      setSpinePhoto(target, await cropSpineForUpload(uri, crop)),
     onSettled: () => queryClient.invalidateQueries({ queryKey: key }),
   });
 }

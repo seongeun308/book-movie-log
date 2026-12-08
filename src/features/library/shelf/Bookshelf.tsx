@@ -5,13 +5,13 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { SHELF_SCALE_MOBILE, shelfCountLabel, type ShelfRow, type ShelfSort } from '@/domain/shelf';
 import type { WorkListItem } from '@/domain/workList';
-import { Alert } from '@/lib/alert';
 import { showActions } from '@/lib/actionSheet';
 import { useTheme } from '@/theme/ThemeProvider';
 import { DEFAULT_SHELF_DECOR, type ShelfDecor } from '@/domain/decor';
 import { shelfPalette } from '@/theme/decor';
 import { fonts, spacing } from '@/theme/tokens';
 
+import { chooseSpinePhoto } from '../spinePhoto';
 import { WallBackdrop } from '../WallBackdrop';
 
 import { ShelfRowView, type Book, type ShelfDims } from './ShelfRowView';
@@ -22,6 +22,7 @@ export const MOBILE_DIMS: ShelfDims = {
   rowHeight: Math.round(270 * SHELF_SCALE_MOBILE.heightPxPerMm) + 14,
   gap: 1,
   bookendWidth: 18,
+  propWidth: 34,
   inset: 10,
 };
 
@@ -35,7 +36,7 @@ type Props = {
   header: ReactElement;
   /** 목록이 바뀌면(정렬) 다시 처음 칸부터 — FlashList key 로도 씀 */
   resetKey: string;
-  /** 21 서재 꾸미기 — 벽지 · 책장 재질 */
+  /** 21 서재 꾸미기 — 벽지 · 책장 재질 · 소품 */
   decor?: ShelfDecor;
 };
 
@@ -45,7 +46,7 @@ export const openSpineSheet = (workId: string) =>
 /**
  * 11 도서 서재 · 책장 (iOS) — 책등을 선반 칸에 세움. 칸 단위로 이어 붙이는 무한 스크롤,
  * 더 있으면 아래 가장자리를 벽 색으로 흐리게, 끝에 "86권 중 N권".
- * 책 탭 → 상세, 길게 누르기 → 책등 색 바꾸기 · 책등 사진(준비 중) · 상태 바꾸기.
+ * 책 탭 → 상세, 길게 누르기 → 책등 색 바꾸기 · 책등 사진 찍기 · 상태 바꾸기.
  */
 export function Bookshelf({
   items,
@@ -63,6 +64,7 @@ export function Bookshelf({
     width,
     SHELF_SCALE_MOBILE,
     MOBILE_DIMS,
+    decor.props,
   );
 
   const open = useCallback(
@@ -75,11 +77,7 @@ export function Bookshelf({
       it.title,
       [
         { label: '책등 색 바꾸기', onPress: () => openSpineSheet(it.workId) },
-        {
-          label: '책등 사진 찍기 (준비 중)',
-          onPress: () =>
-            Alert.alert('준비 중이에요', '실제 책등 사진으로 바꾸는 기능은 곧 열릴 예정이에요.'),
-        },
+        { label: '책등 사진 찍기', onPress: () => chooseSpinePhoto(it.workId, it.title) },
         {
           label: '상태 바꾸기',
           onPress: () =>

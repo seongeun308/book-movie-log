@@ -9,6 +9,8 @@ import {
   normalizeSpineColor,
   SHELF_SCALE_MOBILE,
   shelfCountLabel,
+  shelfPropFor,
+  shelfPropSide,
   shelfRows,
   sortShelf,
   spineColor,
@@ -186,6 +188,18 @@ describe('선반 나누기', () => {
     expect(all).toMatchObject({ books: 3, done: true });
   });
 
+  it('북엔드를 끄면 북엔드 자리 없이 꽉 채우고, 어느 칸에도 북엔드 없음', () => {
+    const rows = splitShelves([b(40), b(40), b(14)], { ...m, bookend: false });
+    expect(rows.map((r) => r.length)).toEqual([3]);
+    const items = [{ statusDate: '2026-03-01', width: 60 }];
+    const sr = shelfRows(libraryGroups(items, true), (i) => i, m, {
+      bookend: false,
+      plant: false,
+      lamp: false,
+    });
+    expect(sr.some((r) => r.kind === 'shelf' && r.bookend)).toBe(false);
+  });
+
   it('끝 문구', () => {
     expect(shelfCountLabel(24, 86)).toBe('86권 중 24권');
     expect(shelfCountLabel(86, 86)).toBe('86권');
@@ -271,5 +285,82 @@ describe('책장 정렬', () => {
   });
   it('책 높이순은 큰 책 먼저 (모르면 신국판으로)', () => {
     expect(ids('height')).toEqual(['2', '3', '1']);
+  });
+});
+
+describe('책장 소품', () => {
+  const on = (plant: boolean, lamp: boolean) => ({ plant, lamp });
+
+  it('두 칸에 하나(1, 3, 5…번째 칸), 첫 칸은 비움', () => {
+    const at = (n: number) => Array.from({ length: n }, (_, i) => shelfPropFor(i, on(true, false)));
+    expect(at(6)).toEqual([null, 'plant', null, 'plant', null, 'plant']);
+  });
+
+  it('둘 다 켜면 화분 → 조명 번갈아, 끄면 없음', () => {
+    const at = Array.from({ length: 8 }, (_, i) => shelfPropFor(i, on(true, true)));
+    expect(at).toEqual([null, 'plant', null, 'lamp', null, 'plant', null, 'lamp']);
+    expect(Array.from({ length: 4 }, (_, i) => shelfPropFor(i, on(false, true)))).toEqual([
+      null,
+      'lamp',
+      null,
+      'lamp',
+    ]);
+    expect(Array.from({ length: 4 }, (_, i) => shelfPropFor(i, on(false, false)))).toEqual([
+      null,
+      null,
+      null,
+      null,
+    ]);
+  });
+
+  it('화분은 오른쪽 끝, 조명은 왼쪽 끝', () => {
+    expect(shelfPropSide('plant')).toBe('right');
+    expect(shelfPropSide('lamp')).toBe('left');
+  });
+
+  it('소품이 있는 칸은 그 폭(+간격)만큼 책을 덜 꽂음', () => {
+    const b = (width: number) => ({ width });
+    const m = { width: 100, gap: 2, bookendWidth: 10 };
+    // 1번 칸에 30px 예약 → 그 칸은 40+2 = 42 + 다음 40 = 84 > 68 이라 한 권
+    const rows = splitShelves([b(40), b(40), b(40), b(40), b(10)], m, (i) => (i === 1 ? 32 : 0));
+    expect(rows.map((r) => r.map((x) => x.width))).toEqual([[40, 40], [40], [40, 10]]);
+  });
+
+  it('칸 번호는 묶음을 넘어 이어짐 — 무한 스크롤로 칸을 더 붙여도 앞 칸 소품은 그대로', () => {
+    const items = Array.from({ length: 12 }, (_, i) => ({
+      statusDate: i < 6 ? '2026-01-01' : '2025-01-01',
+      width: 45,
+    }));
+    const m = { width: 100, gap: 2, bookendWidth: 10, propWidth: 20 };
+    const props = { bookend: true, plant: true, lamp: true };
+    const rows = shelfRows(libraryGroups(items, true), (i) => i, m, props);
+    const shelves = rows.filter((r) => r.kind === 'shelf');
+    expect(shelves.map((r) => (r.kind === 'shelf' ? r.prop : null))).toEqual(
+      shelves.map((_, i) => shelfPropFor(i, props)),
+    );
+    // 소품 + 책 + 북엔드가 폭을 넘지 않음
+    for (const r of shelves) {
+      if (r.kind !== 'shelf') continue;
+      const books = r.books.reduce((s, x, k) => s + x.width + (k ? m.gap : 0), 0);
+      const extra = (r.prop ? m.propWidth + m.gap : 0) + (r.bookend ? m.bookendWidth + m.gap : 0);
+      if (r.books.length > 1) expect(books + extra).toBeLessThanOrEqual(m.width);
+    }
+    // 같은 입력 → 같은 결과
+    expect(shelfRows(libraryGroups(items, true), (i) => i, m, props)).toEqual(rows);
+  });
+
+  it('소품 폭을 안 주면(미리보기 · 이전 호출) 소품 없음', () => {
+    const items = Array.from({ length: 6 }, () => ({ statusDate: null, width: 45 }));
+    const rows = shelfRows(
+      libraryGroups(items, false),
+      (i) => i,
+      {
+        width: 100,
+        gap: 2,
+        bookendWidth: 10,
+      },
+      { bookend: true, plant: true, lamp: true },
+    );
+    expect(rows.every((r) => r.kind !== 'shelf' || r.prop === null)).toBe(true);
   });
 });

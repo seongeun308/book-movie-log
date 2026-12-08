@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest';
 import {
   decorChanged,
   DEFAULT_LIBRARY_DECOR,
-  effectiveWallDecor,
   FRAME_BORDER,
   FRAME_STYLE_LABEL,
   FRAME_STYLES,
@@ -13,6 +12,8 @@ import {
   SHELF_MATERIALS,
   SHELF_PAPER_LABEL,
   SHELF_PAPERS,
+  SHELF_PROP_LABEL,
+  SHELF_PROPS,
   WALL_LAYOUT_LABEL,
   WALL_LAYOUTS,
   WALL_PAPER_LABEL,
@@ -35,13 +36,18 @@ describe('선택지', () => {
     for (const v of WALL_LAYOUTS) expect(WALL_LAYOUT_LABEL[v]).toBeTruthy();
     for (const v of SHELF_PAPERS) expect(SHELF_PAPER_LABEL[v]).toBeTruthy();
     for (const v of SHELF_MATERIALS) expect(SHELF_MATERIAL_LABEL[v]).toBeTruthy();
+    for (const v of SHELF_PROPS) expect(SHELF_PROP_LABEL[v]).toBeTruthy();
     expect(SHELF_MATERIAL_LABEL.steel).toBe('블랙 철제');
   });
 
-  it('기본값은 지금까지의 모습 — 갤러리 벽 · 흰 액자 · 정렬 그리드 · 라이트 벽 · 원목', () => {
+  it('기본값은 지금까지의 모습 — 갤러리 벽 · 흰 액자 · 정렬 그리드 · 라이트 벽 · 원목 · 북엔드만', () => {
     expect(DEFAULT_LIBRARY_DECOR).toEqual({
       wall: { wallpaper: 'gallery', frame: 'white', layout: 'grid', bigFrames: false },
-      shelf: { wallpaper: 'light', material: 'oak' },
+      shelf: {
+        wallpaper: 'light',
+        material: 'oak',
+        props: { bookend: true, plant: false, lamp: false },
+      },
     });
   });
 });
@@ -63,8 +69,27 @@ describe('parseLibraryDecor', () => {
       }),
     ).toEqual({
       wall: { wallpaper: 'gallery', frame: 'white', layout: 'salon', bigFrames: false },
-      shelf: { wallpaper: 'charcoal', material: 'oak' },
+      shelf: {
+        wallpaper: 'charcoal',
+        material: 'oak',
+        props: { bookend: true, plant: false, lamp: false },
+      },
     });
+  });
+
+  it('소품 이전에 저장한 값(props 없음)은 북엔드만 — 하위 호환', () => {
+    expect(parseLibraryDecor({ shelf: { wallpaper: 'sage', material: 'white' } }).shelf).toEqual({
+      wallpaper: 'sage',
+      material: 'white',
+      props: { bookend: true, plant: false, lamp: false },
+    });
+  });
+
+  it('소품은 항목마다 — 불린이 아니면 그 항목만 기본값', () => {
+    expect(
+      parseLibraryDecor({ shelf: { props: { bookend: false, plant: true, lamp: 'on' } } }).shelf
+        .props,
+    ).toEqual({ bookend: false, plant: true, lamp: false });
   });
 
   it('저장된 값을 그대로 읽고 모르는 키는 버림', () => {
@@ -75,16 +100,12 @@ describe('parseLibraryDecor', () => {
     };
     expect(parseLibraryDecor(v)).toEqual({
       wall: { wallpaper: 'cinema', frame: 'none', layout: 'grid', bigFrames: true },
-      shelf: { wallpaper: 'linen', material: 'steel' },
+      shelf: {
+        wallpaper: 'linen',
+        material: 'steel',
+        props: { bookend: true, plant: false, lamp: false },
+      },
     });
-  });
-});
-
-describe('effectiveWallDecor', () => {
-  it('준비 중인 살롱 배치 · 큰 액자는 그리지 않음', () => {
-    expect(
-      effectiveWallDecor({ wallpaper: 'brick', frame: 'wood', layout: 'salon', bigFrames: true }),
-    ).toEqual({ wallpaper: 'brick', frame: 'wood', layout: 'grid', bigFrames: false });
   });
 });
 
@@ -94,6 +115,11 @@ describe('decorChanged', () => {
     expect(decorChanged(d, parseLibraryDecor({}))).toBe(false);
     expect(decorChanged(d, { ...d, wall: { ...d.wall, frame: 'metal' } })).toBe(true);
     expect(decorChanged(d, { ...d, shelf: { ...d.shelf, material: 'white' } })).toBe(true);
+    expect(decorChanged(d, { ...d, wall: { ...d.wall, layout: 'salon' } })).toBe(true);
+    expect(decorChanged(d, { ...d, wall: { ...d.wall, bigFrames: true } })).toBe(true);
+    expect(
+      decorChanged(d, { ...d, shelf: { ...d.shelf, props: { ...d.shelf.props, lamp: true } } }),
+    ).toBe(true);
   });
 });
 

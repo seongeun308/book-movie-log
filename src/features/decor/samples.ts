@@ -1,7 +1,8 @@
 import type { WorkListItem } from '@/domain/workList';
 
 /** 미리보기에 거는 수 */
-const MOVIES = 4;
+/** 두 줄 — 살롱 · 큰 액자가 섞이는 모습이 보이게 */
+const MOVIES = 12;
 const BOOKS = 14;
 
 const blank = (workId: string, type: WorkListItem['type']): WorkListItem => ({
@@ -29,12 +30,20 @@ const blank = (workId: string, type: WorkListItem['type']): WorkListItem => ({
   tags: [],
 });
 
-/** 기록이 적을 때 채우는 견본 — 두 번 본 배지 · 볼 예정 스티커 · 읽는 중 책갈피가 보이게 */
+/** 기록이 적을 때 채우는 견본 — 두 번 본 배지 · 볼 예정 스티커 · 큰 액자(별 5) · 읽는 중 책갈피가 보이게 */
 const SAMPLE_MOVIES: WorkListItem[] = [
-  { ...blank('sample-m1', 'movie'), title: '여름의 끝', palette: ['#5A7A8C'] },
+  { ...blank('sample-m1', 'movie'), title: '여름의 끝', palette: ['#5A7A8C'], rating: 5 },
   { ...blank('sample-m2', 'movie'), title: '밤의 도시', palette: ['#3E3A5C'], roundCount: 2 },
   { ...blank('sample-m3', 'movie'), title: '바다로', palette: ['#B98A5E'] },
   { ...blank('sample-m4', 'movie'), title: '두 번째 계절', palette: ['#7C8F6A'], status: 'planned' },
+  { ...blank('sample-m5', 'movie'), title: '창가의 오후', palette: ['#A3767C'] },
+  { ...blank('sample-m6', 'movie'), title: '먼 불빛', palette: ['#2F4A5C'] },
+  { ...blank('sample-m7', 'movie'), title: '모래 시계', palette: ['#C2A667'] },
+  { ...blank('sample-m8', 'movie'), title: '정원사', palette: ['#5E6B4E'] },
+  { ...blank('sample-m9', 'movie'), title: '낮은 하늘', palette: ['#8BA185'] },
+  { ...blank('sample-m10', 'movie'), title: '마지막 열차', palette: ['#5A4752'] },
+  { ...blank('sample-m11', 'movie'), title: '빛의 정원', palette: ['#D9C7A6'] },
+  { ...blank('sample-m12', 'movie'), title: '파도 소리', palette: ['#528F99'] },
 ];
 
 const SPINES: [string, string, number, number][] = [

@@ -171,6 +171,8 @@ function buildWorkList(
             pageCount: e?.page_count ?? null,
             editionColor: e?.spine_color ?? null,
             overrideColor: override?.spineColor ?? null,
+            photoUrl: override?.spinePhotoUrl ?? null,
+            photoCacheKey: override?.spinePhotoPath ?? null,
           }
         : null,
       latestRecordId: s.latest_record_id,
@@ -201,7 +203,9 @@ export async function fetchMyCoverOverrides(): Promise<CoverOverride[]> {
   if (LOCAL_DB_ENABLED) return localCoverOverrides();
   const { data, error } = await getSupabase()
     .from('user_cover_overrides')
-    .select('id, work_id, edition_id, cover_image_path, tmdb_poster_path, spine_color')
+    .select(
+      'id, work_id, edition_id, cover_image_path, tmdb_poster_path, spine_color, spine_image_path',
+    )
     .is('deleted_at', null);
   if (error) throw new ApiError('internal', '표지 정보를 불러오지 못했어요.');
   return signCoverPhotos((data ?? []).map(toOverride));

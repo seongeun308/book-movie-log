@@ -308,6 +308,41 @@ export type ShelfPalette = {
   ribbon: string;
   /** 벽 위 보조 글자 (권수 · 끝 문구) */
   muted: string;
+  /** 소품 — 화분 · 조명 (꾸미기 21) */
+  prop: PropColors;
+};
+
+export type PropColors = {
+  pot: string;
+  potRim: string;
+  leaf: string;
+  leafDark: string;
+  lampShade: string;
+  lampMetal: string;
+  /** 조명 아래로 번지는 빛 (투명도 포함) */
+  lampGlow: string;
+};
+
+/** 소품 색 — 벽지 · 재질과 상관없이 라이트/다크만 (테라코타 화분 · 세이지 잎 · 황동 조명) */
+const propColors: Record<ColorScheme, PropColors> = {
+  light: {
+    pot: '#B5654A',
+    potRim: '#C97B5F',
+    leaf: '#6F8F5E',
+    leafDark: '#4E6B43',
+    lampShade: '#2F3A33',
+    lampMetal: '#B08D57',
+    lampGlow: 'rgba(255,214,140,0.55)',
+  },
+  dark: {
+    pot: '#A35C44',
+    potRim: '#B86F55',
+    leaf: '#7FA06C',
+    leafDark: '#5B7B4F',
+    lampShade: '#4C5A50',
+    lampMetal: '#C9A66B',
+    lampGlow: 'rgba(255,200,110,0.35)',
+  },
 };
 
 type ShelfWall = Pick<ShelfPalette, 'wall' | 'backdrop' | 'shadow' | 'plaque' | 'onPlaque' | 'muted'>;
@@ -478,6 +513,7 @@ export function shelfPalette(
     ...shelfWalls[wallpaper][scheme],
     ...materials[material][scheme],
     ribbon: ribbons[scheme],
+    prop: propColors[scheme],
   };
 }
 

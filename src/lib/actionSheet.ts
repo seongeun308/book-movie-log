@@ -1,12 +1,15 @@
 import { ActionSheetIOS, Platform } from 'react-native';
 import { Alert } from '@/lib/alert';
 
+import { showDialog } from './webDialog';
+
 const SHEET_DISMISS_MS = 400;
 
 export type ActionOption = { label: string; destructive?: boolean; onPress: () => void };
 
 /**
- * iOS 는 액션 시트, 그 밖은 알림 버튼.
+ * iOS 는 액션 시트. Android 는 시스템 Alert 가 버튼을 3개까지만 보여 줘서
+ * 앱 안 목록 대화상자(WebDialogHost.android)로, 웹은 알림 대화상자(alert.web)로.
  * waitForDismiss: 고른 뒤 다른 화면(사진 선택기 등)을 띄울 때만 — 시트가 다 닫힌 뒤 실행
  */
 export function showActions(
@@ -32,6 +35,21 @@ export function showActions(
         else option.onPress();
       },
     );
+    return;
+  }
+  if (Platform.OS === 'android') {
+    showDialog({
+      title,
+      list: true,
+      buttons: [
+        ...options.map((o) => ({
+          text: o.label,
+          style: o.destructive ? ('destructive' as const) : ('default' as const),
+          onPress: () => o.onPress(),
+        })),
+        { text: '취소', style: 'cancel' },
+      ],
+    });
     return;
   }
   Alert.alert(title, undefined, [

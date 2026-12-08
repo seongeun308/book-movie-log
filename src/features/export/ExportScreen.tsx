@@ -3,6 +3,7 @@ import { useRef, useState } from 'react';
 import {
   ActivityIndicator,
   PixelRatio,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -148,7 +149,9 @@ function ExportNative({
       else
         Alert.alert(
           '사진에 저장하지 못했어요',
-          '설정 > 개인정보 보호 > 사진에서 사진 추가를 허용해 주세요.',
+          Platform.OS === 'android'
+            ? '설정 > 앱 > Book Movie Log > 권한에서 사진·저장공간을 허용해 주세요.'
+            : '설정 > 개인정보 보호 > 사진에서 사진 추가를 허용해 주세요.',
         );
     } catch {
       Alert.alert('이미지를 만들지 못했어요', '잠시 후 다시 시도해 주세요.');

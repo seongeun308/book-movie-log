@@ -15,6 +15,8 @@ export type DialogEntry = {
   buttons: DialogButton[];
   /** prompt 일 때 입력 칸 기본값 */
   input?: { defaultValue: string };
+  /** 고르기 목록 (Android 액션 시트 대신) — 버튼을 세로 목록으로 */
+  list?: boolean;
 };
 
 type Listener = (entry: DialogEntry | null) => void;

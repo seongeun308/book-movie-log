@@ -5,6 +5,7 @@ import { Segmented } from '@/components/Segmented';
 import { Text } from '@/components/Text';
 import { parseDecorTab } from '@/domain/decor';
 import { Alert } from '@/lib/alert';
+import { useAndroidBack } from '@/lib/useAndroidBack';
 import { useTheme } from '@/theme/ThemeProvider';
 import { fonts, spacing } from '@/theme/tokens';
 
@@ -33,6 +34,7 @@ export function DecorScreen() {
       { text: '버리기', style: 'destructive', onPress: close },
     ]);
   };
+  useAndroidBack(m.changed, cancel);
 
   return (
     <View style={[styles.root, { backgroundColor: colors.card }]}>
@@ -41,7 +43,11 @@ export function DecorScreen() {
           title: '서재 꾸미기',
           gestureEnabled: !m.changed,
           headerLeft: () => (
-            <Pressable accessibilityRole="button" hitSlop={8} onPress={cancel} style={styles.headerButton}>
+            <Pressable
+              accessibilityRole="button"
+              hitSlop={8}
+              onPress={cancel}
+              style={styles.headerButton}>
               <Text variant="bodyMedium">취소</Text>
             </Pressable>
           ),

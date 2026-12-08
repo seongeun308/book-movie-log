@@ -1,7 +1,9 @@
 import { Asset, requestPermissionsAsync } from 'expo-media-library';
 import type { RefObject } from 'react';
-import { PixelRatio, Share, type HostInstance } from 'react-native';
+import { PixelRatio, type HostInstance } from 'react-native';
 import { captureRef } from 'react-native-view-shot';
+
+import { shareFile } from './shareFile';
 
 /** 찍은 이미지 — 네이티브는 캐시 폴더 파일, 웹은 Blob (captureImage.web) */
 export type CapturedImage = { uri?: string; blob?: Blob };
@@ -37,8 +39,7 @@ export async function saveImage(image: CapturedImage, _fileName: string): Promis
 /** 공유 시트 (인스타그램 스토리 · 메시지 · 이미지 저장 등). 닫으면 false */
 export async function shareImage(image: CapturedImage): Promise<boolean> {
   if (!image.uri) return false;
-  const result = await Share.share({ url: image.uri });
-  return result.action === Share.sharedAction;
+  return shareFile(image.uri, { mimeType: 'image/png' });
 }
 
 /** 클립보드 복사 — 네이티브는 공유 시트의 "복사하기"로 (따로 지원하지 않음) */

@@ -41,6 +41,20 @@ export type SearchItem = {
   recorded: RecordedInfo | null;
   /** 책: 같은 작품으로 보이는 다른 판본을 기록함 (recorded 가 없을 때만) */
   otherEdition: RecordedInfo | null;
+  /**
+   * 인물(감독·출연·저자) 이름으로 찾은 결과면 그 인물 — "감독 봉준호" 처럼 왜 나왔는지 표시.
+   * 예전 배포의 응답에는 없을 수 있어 선택 필드.
+   */
+  matchedPerson?: MatchedPerson | null;
+};
+
+export type PersonRole = 'director' | 'cast' | 'author' | 'translator';
+export type MatchedPerson = {
+  role: PersonRole;
+  /** 표시 이름 (TMDB 는 한국어 이름) */
+  name: string;
+  /** 원어 이름 — "Christopher Nolan" 으로 찾은 경우도 이름 일치로 보기 위해 (영화만) */
+  originalName?: string | null;
 };
 
 export type SearchResponse = {
@@ -75,6 +89,188 @@ export function groupSearchItems(items: readonly SearchItem[]): SearchGroup[] {
 export function representative(group: SearchGroup): SearchItem {
   const { items } = group;
   return items.find((i) => i.recorded) ?? items.find((i) => !i.editionLabel) ?? items[0];
+}
+
+// ───────────────────────── 인물로 찾기 (감독 · 출연 · 저자) ─────────────────────────
+
+/** 이름 비교용 — 소문자, 공백·문장부호 제거 ("Christopher Nolan" = "christophernolan") */
+export function compactName(s: string): string {
+  return s
+    .normalize('NFKC')
+    .toLowerCase()
+    .replace(/[\s\p{P}\p{S}]+/gu, '');
+}
+
+/** 이름이 검색어와 같으면 'exact', 검색어를 품고 있으면 'partial', 아니면 null */
+export function nameMatch(name: string, query: string): 'exact' | 'partial' | null {
+  const n = compactName(name);
+  const q = compactName(query);
+  if (!n || !q) return null;
+  if (n === q) return 'exact';
+  return n.includes(q) ? 'partial' : null;
+}
+
+/** 인물 검색을 할 만한 검색어인지 — 한 글자("톰", "봉")는 너무 넓어 건너뜀 */
+export function wantsPersonSearch(query: string): boolean {
+  return compactName(query).length >= 2;
+}
+
+export type PersonCandidate = {
+  id: number;
+  /** 한국어 이름 (없으면 원어) */
+  name: string;
+  originalName: string;
+  popularity: number;
+  /** TMDB known_for_department — Directing, Acting, Writing … */
+  department: string;
+};
+
+/** 한 검색에서 영화 목록을 가져올 인물 수 상한 (인물마다 API 한 번) */
+export const MAX_PEOPLE = 2;
+
+/**
+ * 인물 검색 결과에서 영화 목록을 가져올 사람을 고름.
+ * - 이름(한국어·원어)이 검색어와 같거나 검색어를 품은 사람만 (TMDB 는 비슷한 이름도 돌려줌)
+ * - 감독·배우만, 인기순 (작가는 TMDB 에서 영화 목록을 가져오지 않음 — 책은 카카오 저자 검색으로)
+ * - 첫 사람 + 둘째는 첫 사람 인기의 절반 이상일 때만 ("놀란" → 크리스토퍼 놀란만)
+ */
+export function pickPeople(
+  candidates: readonly PersonCandidate[],
+  query: string,
+  max = MAX_PEOPLE,
+): PersonCandidate[] {
+  const matched = candidates
+    .filter((p) => ['Directing', 'Acting'].includes(p.department))
+    .filter((p) => nameMatch(p.name, query) || nameMatch(p.originalName, query))
+    .sort((a, b) => b.popularity - a.popularity);
+  const [first, ...rest] = matched;
+  if (!first) return [];
+  return [first, ...rest.filter((p) => p.popularity >= first.popularity / 2)].slice(0, max);
+}
+
+/** 본인 출연(다큐 · 인터뷰)이나 이름 없는 단역은 "출연"으로 치지 않음 */
+export function isSelfAppearance(character: string | null | undefined): boolean {
+  const c = (character ?? '').trim();
+  if (!c) return true;
+  return /\b(self|himself|herself|themselves|narrator)\b|uncredited|본인/i.test(c);
+}
+
+export type PersonCredit = {
+  /** 영화 id */
+  id: number;
+  role: 'director' | 'cast';
+  popularity: number;
+};
+
+/** 인물 한 명당 영화 수 상한 */
+export const MAX_PERSON_MOVIES = 20;
+
+/**
+ * 인물의 영화 목록 정리 — 같은 영화는 하나(감독이면 감독으로),
+ * 주 분야 역할(감독이면 연출작, 배우면 출연작)을 먼저, 그 안에서 인기순, 상한까지.
+ */
+export function orderPersonCredits(
+  credits: readonly PersonCredit[],
+  department: string,
+  max = MAX_PERSON_MOVIES,
+): PersonCredit[] {
+  const byId = new Map<number, PersonCredit>();
+  for (const c of credits) {
+    const prev = byId.get(c.id);
+    if (!prev || (prev.role === 'cast' && c.role === 'director')) byId.set(c.id, c);
+  }
+  const main: PersonCredit['role'] = department === 'Acting' ? 'cast' : 'director';
+  return [...byId.values()]
+    .sort(
+      (a, b) => Number(b.role === main) - Number(a.role === main) || b.popularity - a.popularity,
+    )
+    .slice(0, max);
+}
+
+/** 책: 저자(없으면 역자) 중 검색어와 맞는 사람 — 정확히 같은 이름 우선 */
+export function bookPersonMatch(
+  authors: readonly string[],
+  translators: readonly string[],
+  query: string,
+): MatchedPerson | null {
+  const people: MatchedPerson[] = [
+    ...authors.map((name) => ({ role: 'author' as const, name })),
+    ...translators.map((name) => ({ role: 'translator' as const, name })),
+  ];
+  return (
+    people.find((p) => nameMatch(p.name, query) === 'exact') ??
+    people.find((p) => nameMatch(p.name, query)) ??
+    null
+  );
+}
+
+const ROLE_LABEL: Record<PersonRole, string> = {
+  director: '감독',
+  cast: '출연',
+  author: '저자',
+  translator: '번역',
+};
+
+/** 카드에 붙일 짧은 표시 — "감독 봉준호", "출연 송강호", "저자 한강" */
+export function matchedPersonLabel(p: MatchedPerson | null | undefined): string | null {
+  return p ? `${ROLE_LABEL[p.role]} ${p.name}` : null;
+}
+
+/** 이 인기(TMDB popularity) 이상인 영화인이면 인물 결과에서 영화를 책보다 먼저 (봉준호 3.4, 송강호 2.6) */
+export const FAMOUS_PERSON_POPULARITY = 1;
+
+/** 인물 결과에서 영화·책 중 무엇을 먼저 — 이름난 영화인이면 영화, 아니면 책 (동명이인 저자 대비) */
+export function personTypeFirst(topMoviePersonPopularity: number | null): SearchItem['type'] {
+  return (topMoviePersonPopularity ?? 0) >= FAMOUS_PERSON_POPULARITY ? 'movie' : 'book';
+}
+
+/**
+ * 제목 검색 결과와 인물 검색 결과를 합침. 같은 작품(key)은 하나로, 인물 표시는 남김.
+ * 순서:
+ *   1. 제목이 검색어와 정확히 같은 작품
+ *   2. 이름이 검색어와 정확히 같은 인물의 작품 ("봉준호" → 봉준호 감독작)
+ *   3. 나머지 제목 검색 결과 (원래 순서)
+ *   4. 이름 일부만 맞는 인물의 작품
+ * 2·4 단계는 typeFirst 종류(영화/책)를 먼저, 그 밖에는 들어온 순서(제목 목록 → 인물 목록)를 지킴.
+ */
+export function mergeSearchResults(
+  query: string,
+  titleItems: readonly SearchItem[],
+  personItems: readonly SearchItem[],
+  normalize: (title: string) => string,
+  typeFirst: SearchItem['type'] = 'movie',
+): SearchItem[] {
+  const q = normalize(query);
+  const tierOf = (item: SearchItem, fromPerson: boolean) => {
+    if (normalize(item.title) === q) return 1;
+    const person = item.matchedPerson;
+    if (
+      person &&
+      (nameMatch(person.name, query) === 'exact' ||
+        (person.originalName && nameMatch(person.originalName, query) === 'exact'))
+    )
+      return 2;
+    return fromPerson ? 4 : 3;
+  };
+
+  const merged = new Map<string, { item: SearchItem; tier: number; order: number }>();
+  let order = 0;
+  const add = (item: SearchItem, fromPerson: boolean) => {
+    const prev = merged.get(item.key);
+    const person = prev?.item.matchedPerson ?? item.matchedPerson ?? null;
+    const next = { ...(prev?.item ?? item), matchedPerson: person };
+    const tier = tierOf(next, fromPerson);
+    if (!prev) merged.set(item.key, { item: next, tier, order: order++ });
+    else merged.set(item.key, { item: next, tier: Math.min(prev.tier, tier), order: prev.order });
+  };
+  for (const i of titleItems) add(i, false);
+  for (const i of personItems) add(i, true);
+
+  const typeRank = (m: { item: SearchItem; tier: number }) =>
+    m.tier === 2 || m.tier === 4 ? Number(m.item.type !== typeFirst) : 0;
+  return [...merged.values()]
+    .sort((a, b) => a.tier - b.tier || typeRank(a) - typeRank(b) || a.order - b.order)
+    .map((m) => m.item);
 }
 
 // ───────────────────────── 쪽수 · 러닝타임 (W10) ─────────────────────────

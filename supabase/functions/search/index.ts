@@ -1,19 +1,41 @@
 // 03 검색 — 카카오 책 + TMDB(+KOBIS 보완) 검색 결과를 한 모양(SearchItem)으로 정리하고,
+// 제목뿐 아니라 인물(감독·출연·저자) 이름으로 찾은 결과도 합쳐서,
 // 호출한 사용자의 기존 기록("이미 기록됨" / "다른 판본 기록 있음")을 붙여 돌려줌.
 import { TtlCache } from '../_shared/cache.ts';
 import { userClient } from '../_shared/clients.ts';
-import { isbnQuery, normalizeTitle, pickIsbn13, splitEditionLabel, workGroupKey } from '../_shared/domain/edition.ts';
-import type {
-  RecordedInfo,
-  SearchItem,
-  SearchResponse,
-  SearchScope,
-  SearchSource,
+import {
+  isbnQuery,
+  normalizeTitle,
+  pickIsbn13,
+  splitEditionLabel,
+  workGroupKey,
+} from '../_shared/domain/edition.ts';
+import {
+  bookPersonMatch,
+  mergeSearchResults,
+  personTypeFirst,
+  wantsPersonSearch,
+  type RecordedInfo,
+  type SearchItem,
+  type SearchResponse,
+  type SearchScope,
+  type SearchSource,
 } from '../_shared/domain/search.ts';
 import { handle, HttpError, json, readBody } from '../_shared/http.ts';
-import { hasKakaoKey, kakaoDate, searchKakaoBooks } from '../_shared/sources/kakao.ts';
+import {
+  hasKakaoKey,
+  kakaoDate,
+  searchKakaoBooks,
+  type KakaoBook,
+} from '../_shared/sources/kakao.ts';
 import { hasKobisKey, kobisDate, searchKobisMovies } from '../_shared/sources/kobis.ts';
-import { hasTmdbToken, searchTmdbMovies, tmdbPoster } from '../_shared/sources/tmdb.ts';
+import {
+  hasTmdbToken,
+  searchTmdbMovies,
+  tmdbPoster,
+  type TmdbMovie,
+} from '../_shared/sources/tmdb.ts';
+import { searchTmdbPersonMovies } from '../_shared/sources/tmdbPeople.ts';
 
 type Body = { query?: string; scope?: SearchScope };
 
@@ -25,7 +47,8 @@ Deno.serve(
     const { query: raw, scope = 'all' } = await readBody<Body>(req);
     const query = (raw ?? '').trim().slice(0, 100);
     if (!query) return json({ items: [], failedSources: [] } satisfies SearchResponse);
-    if (!['all', 'movie', 'book'].includes(scope)) throw new HttpError(400, 'bad_request', '범위가 올바르지 않아요.');
+    if (!['all', 'movie', 'book'].includes(scope))
+      throw new HttpError(400, 'bad_request', '범위가 올바르지 않아요.');
 
     const cacheKey = `${scope}|${query.toLowerCase()}`;
     let external = cache.get(cacheKey);
@@ -43,7 +66,8 @@ Deno.serve(
   }),
 );
 
-async function searchExternal(query: string, scope: SearchScope) {
+/** 외부 검색만 (사용자 기록 붙이기 전) — 내보내는 건 스크립트로 확인하기 위해서 */
+export async function searchExternal(query: string, scope: SearchScope) {
   const failed: SearchSource[] = [];
   const guard = async <T>(source: SearchSource, enabled: boolean, run: () => Promise<T[]>) => {
     if (!enabled) return [] as T[];
@@ -60,34 +84,35 @@ async function searchExternal(query: string, scope: SearchScope) {
   const isbn = isbnQuery(query);
   const wantMovie = scope !== 'book' && !isbn;
   const wantBook = scope !== 'movie';
-  const [tmdb, kobis, kakao] = await Promise.all([
+  // 인물 검색은 덧붙이는 결과 — 실패해도 출처 실패로 알리지 않고 조용히 뺌
+  const wantPerson = !isbn && wantsPersonSearch(query);
+  const extra = async <T>(enabled: boolean, run: () => Promise<T[]>) => {
+    if (!enabled) return [] as T[];
+    try {
+      return await run();
+    } catch (e) {
+      console.warn('person search', e);
+      return [] as T[];
+    }
+  };
+  // 호출: TMDB 제목 · KOBIS 제목 · 카카오 제목 + TMDB 인물(1 + 인물마다 1, 최대 2명) · 카카오 저자 — 모두 병렬
+  const [tmdb, kobis, kakao, tmdbPeople, kakaoPeople] = await Promise.all([
     guard('tmdb', wantMovie && hasTmdbToken(), () => searchTmdbMovies(query)),
     guard('kobis', wantMovie && hasKobisKey(), () => searchKobisMovies(query)),
     guard('kakao', wantBook && hasKakaoKey(), () =>
       isbn ? searchKakaoBooks(isbn, { target: 'isbn' }) : searchKakaoBooks(query),
     ),
+    extra(wantPerson && wantMovie && hasTmdbToken(), async () => [
+      await searchTmdbPersonMovies(query),
+    ]),
+    extra(wantPerson && wantBook && hasKakaoKey(), () =>
+      searchKakaoBooks(query, { target: 'person', size: 20 }),
+    ),
   ]);
   if (wantMovie && !hasTmdbToken() && !hasKobisKey()) failed.push('tmdb');
   if (wantBook && !hasKakaoKey()) failed.push('kakao');
 
-  const movies: SearchItem[] = tmdb.map((m) => ({
-    key: `movie:tmdb:${m.id}`,
-    type: 'movie',
-    source: 'tmdb',
-    sourceId: String(m.id),
-    title: m.title,
-    editionLabel: null,
-    originalTitle: m.original_title && m.original_title !== m.title ? m.original_title : null,
-    creators: [], // 감독은 상세에서만 옴 — 검색 결과에는 연도로 구분
-    translators: [],
-    publisher: null,
-    date: m.release_date || null,
-    coverUrl: tmdbPoster(m.poster_path, 'w185'),
-    isbn13: null,
-    groupKey: null,
-    recorded: null,
-    otherEdition: null,
-  }));
+  const movies: SearchItem[] = tmdb.map((m) => tmdbItem(m));
 
   // KOBIS 는 TMDB 에 없는 것만 — 제목이 같고 연도가 1년 이내(또는 한쪽 연도를 모름)면 같은 영화로 봄
   const tmdbByTitle = new Map<string, (number | null)[]>();
@@ -118,14 +143,58 @@ async function searchExternal(query: string, scope: SearchScope) {
       groupKey: null,
       recorded: null,
       otherEdition: null,
+      matchedPerson: null,
     });
   }
 
+  const books = kakaoItems(kakao, query);
+  const personMovies = (tmdbPeople[0]?.movies ?? []).map((p) =>
+    tmdbItem(p.movie, { role: p.role, name: p.person, originalName: p.personOriginal }),
+  );
+  const personBooks = kakaoItems(kakaoPeople, query);
+
+  // 제목 일치 → 인물 이름 일치 → 나머지 제목 결과(영화 → 책) → 이름 일부만 맞는 인물 (mergeSearchResults)
+  // 인물 결과는 이름난 영화인이면 영화 먼저, 아니면 책 먼저 (동명이인 저자 대비)
+  const items = mergeSearchResults(
+    query,
+    [...movies, ...books],
+    [...personMovies, ...personBooks],
+    normalizeTitle,
+    personTypeFirst(tmdbPeople[0]?.topPopularity ?? null),
+  );
+  return { items, failed };
+}
+
+function tmdbItem(m: TmdbMovie, matchedPerson: SearchItem['matchedPerson'] = null): SearchItem {
+  return {
+    key: `movie:tmdb:${m.id}`,
+    type: 'movie',
+    source: 'tmdb',
+    sourceId: String(m.id),
+    title: m.title,
+    editionLabel: null,
+    originalTitle: m.original_title && m.original_title !== m.title ? m.original_title : null,
+    // 감독은 상세에서만 옴 — 검색 결과에는 연도로 구분. 감독으로 찾았으면 그 사람은 알고 있음
+    creators: matchedPerson?.role === 'director' ? [matchedPerson.name] : [],
+    translators: [],
+    publisher: null,
+    date: m.release_date || null,
+    coverUrl: tmdbPoster(m.poster_path, 'w185'),
+    isbn13: null,
+    groupKey: null,
+    recorded: null,
+    otherEdition: null,
+    matchedPerson,
+  };
+}
+
+/** 카카오 책 결과 → SearchItem. ISBN 없는 결과는 등록할 수 없어 뺌. 저자·역자가 검색어와 맞으면 표시 */
+function kakaoItems(docs: KakaoBook[], query: string): SearchItem[] {
   const books: SearchItem[] = [];
   const isbnSeen = new Set<string>();
-  for (const b of kakao) {
+  for (const b of docs) {
     const isbn13 = pickIsbn13(b.isbn);
-    if (!isbn13 || isbnSeen.has(isbn13)) continue; // ISBN 없는 결과는 등록할 수 없어 뺌
+    if (!isbn13 || isbnSeen.has(isbn13)) continue;
     isbnSeen.add(isbn13);
     const { title, editionLabel } = splitEditionLabel(b.title);
     books.push({
@@ -145,15 +214,10 @@ async function searchExternal(query: string, scope: SearchScope) {
       groupKey: workGroupKey(b.title, b.authors),
       recorded: null,
       otherEdition: null,
+      matchedPerson: bookPersonMatch(b.authors, b.translators, query),
     });
   }
-
-  // 전체 범위: 제목이 검색어와 정확히 같은 결과를 먼저, 나머지는 영화 → 책
-  const q = normalizeTitle(query);
-  const all = [...movies, ...books];
-  const exact = all.filter((i) => normalizeTitle(i.title) === q);
-  const rest = all.filter((i) => normalizeTitle(i.title) !== q);
-  return { items: [...exact, ...rest], failed };
+  return books;
 }
 
 type SummaryRow = {
@@ -185,14 +249,24 @@ async function attachRecords(req: Request, items: SearchItem[]): Promise<SearchI
           .in('normalized_key', groupKeys)
       : Promise.resolve({ data: [] }),
     movieIds('tmdb').length
-      ? db.from('works').select('id, source_id').eq('source', 'tmdb').in('source_id', movieIds('tmdb'))
+      ? db
+          .from('works')
+          .select('id, source_id')
+          .eq('source', 'tmdb')
+          .in('source_id', movieIds('tmdb'))
       : Promise.resolve({ data: [] }),
     movieIds('kobis').length
-      ? db.from('works').select('id, source_id').eq('source', 'kobis').in('source_id', movieIds('kobis'))
+      ? db
+          .from('works')
+          .select('id, source_id')
+          .eq('source', 'kobis')
+          .in('source_id', movieIds('kobis'))
       : Promise.resolve({ data: [] }),
   ]);
 
-  const editionWork = new Map((editions.data ?? []).map((e) => [e.isbn13 as string, e.work_id as string]));
+  const editionWork = new Map(
+    (editions.data ?? []).map((e) => [e.isbn13 as string, e.work_id as string]),
+  );
   const groupWorks = new Map<string, string[]>();
   for (const w of grouped.data ?? []) {
     const list = groupWorks.get(w.normalized_key as string) ?? [];
@@ -204,7 +278,11 @@ async function attachRecords(req: Request, items: SearchItem[]): Promise<SearchI
   for (const w of kobisWorks.data ?? []) movieWork.set(`kobis:${w.source_id}`, w.id as string);
 
   const workIds = [
-    ...new Set([...editionWork.values(), ...[...groupWorks.values()].flat(), ...movieWork.values()]),
+    ...new Set([
+      ...editionWork.values(),
+      ...[...groupWorks.values()].flat(),
+      ...movieWork.values(),
+    ]),
   ];
   if (!workIds.length) return items;
 

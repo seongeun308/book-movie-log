@@ -9,6 +9,7 @@ import { Text } from '@/components/Text';
 import { formatRating } from '@/domain/rating';
 import {
   extentLabel,
+  matchedPersonLabel,
   representative,
   type SearchExtent,
   type SearchGroup,
@@ -41,7 +42,7 @@ function editionName(i: SearchItem) {
 }
 
 /**
- * W10 검색 결과 카드 — 표지 · 제목 · 저자/감독 · 출판사 · 연도 · 쪽수/러닝타임, 판본 묶음(칩으로 고르기),
+ * W10 검색 결과 카드 — 표지 · 제목 · 저자/감독 · 출판사 · 연도 · 쪽수/러닝타임, 인물로 찾은 이유, 판본 묶음(칩으로 고르기),
  * 카드에서 바로 상태 버튼 → W11. 이미 기록한 작품은 "이미 기록했어요 · N회 · ★" + 기록 보기 / 다시 읽기.
  */
 export function WebSearchCard({
@@ -71,6 +72,15 @@ export function WebSearchCard({
         ]
           .filter(Boolean)
           .join(' · ') || null;
+  // 인물로 찾았으면 "출연 송강호" — 감독으로 찾은 영화는 위 줄("감독 봉준호")과 같아 생략
+  const matchedPerson =
+    item.matchedPerson ?? group.items.find((i) => i.matchedPerson)?.matchedPerson;
+  const matched =
+    type === 'movie' &&
+    matchedPerson?.role === 'director' &&
+    item.creators.includes(matchedPerson.name)
+      ? null
+      : matchedPersonLabel(matchedPerson);
   const facts = [
     type === 'book' ? item.publisher : item.originalTitle,
     year,
@@ -124,6 +134,11 @@ export function WebSearchCard({
           {facts.length ? (
             <Text variant="caption" color="textSecondary" numberOfLines={1}>
               {facts.join(' · ')}
+            </Text>
+          ) : null}
+          {matched ? (
+            <Text variant="small" color="textSecondary" numberOfLines={1}>
+              {matched}
             </Text>
           ) : null}
         </Pressable>

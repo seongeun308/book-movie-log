@@ -4,7 +4,7 @@ import { Cover } from '@/components/Cover';
 import { StatusBadge } from '@/components/StatusBadge';
 import { SymbolView } from '@/components/Symbol';
 import { Text } from '@/components/Text';
-import type { SearchItem } from '@/domain/search';
+import { matchedPersonLabel, type SearchItem } from '@/domain/search';
 import { useTheme } from '@/theme/ThemeProvider';
 import { radius, spacing } from '@/theme/tokens';
 
@@ -21,7 +21,8 @@ type Props = {
 };
 
 /**
- * 03 검색 결과 카드 — 종류, 표지, 제목, 감독/저자·출판사·연도, 판본 표시, 내 기록 상태.
+ * 03 검색 결과 카드 — 종류, 표지, 제목, 감독/저자·출판사·연도, 판본 표시, 내 기록 상태,
+ * 인물로 찾았으면 "출연 송강호" 같은 표시.
  * 카드는 작품 상세, 오른쪽 + 는 바로 기록 추가.
  */
 export function SearchResultCard({ item, onPress, onAdd, busy, disabled, nested }: Props) {
@@ -31,6 +32,7 @@ export function SearchResultCard({ item, onPress, onAdd, busy, disabled, nested 
     item.type === 'movie'
       ? [year, item.creators.join(', ') || null, item.originalTitle].filter(Boolean)
       : [item.creators.slice(0, 2).join(', '), item.publisher, year].filter(Boolean);
+  const matched = matchedPersonLabel(item.matchedPerson);
 
   return (
     <Pressable
@@ -60,6 +62,11 @@ export function SearchResultCard({ item, onPress, onAdd, busy, disabled, nested 
           </Text>
         ) : null}
         <View style={styles.tags}>
+          {matched ? (
+            <Text variant="small" color="textSecondary" numberOfLines={1}>
+              {matched}
+            </Text>
+          ) : null}
           {item.editionLabel ? (
             <View style={[styles.edition, { borderColor: colors.borderStrong }]}>
               <Text variant="small" color="textSecondary">

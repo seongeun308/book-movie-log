@@ -196,7 +196,7 @@ function SearchBox() {
             if (e.nativeEvent.key === 'Escape') setOpen(false);
           }}
           onSubmitEditing={submit}
-          placeholder="영화·책 검색"
+          placeholder="제목, 감독, 배우, 저자"
           placeholderTextColor={colors.textDisabled}
           accessibilityLabel="영화·책 검색"
           enterKeyHint="search"

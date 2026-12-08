@@ -3,7 +3,12 @@ import { ActivityIndicator, Pressable, StyleSheet, View, type ViewStyle } from '
 import { Cover } from '@/components/Cover';
 import { SymbolView } from '@/components/Symbol';
 import { Text } from '@/components/Text';
-import { groupSearchItems, representative, type SearchItem } from '@/domain/search';
+import {
+  groupSearchItems,
+  matchedPersonLabel,
+  representative,
+  type SearchItem,
+} from '@/domain/search';
 import type { WebPressState } from '@/lib/responsive';
 import { useWorkSearch } from '@/queries/works';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -16,6 +21,7 @@ const MAX = 6;
 /**
  * 웹 상단 검색창 아래 미리보기 — 입력하는 대로(300ms) 상위 결과 몇 개.
  * 결과를 누르면 작품 상세, 오른쪽 + 는 바로 기록 추가, 맨 아래 "모두 보기"는 W10 검색 결과 페이지.
+ * 감독·배우·저자 이름으로 찾은 결과는 "감독 봉준호" 처럼 찾은 이유를 보여 줌.
  */
 export function HeaderSearchSuggest({
   query,
@@ -70,9 +76,11 @@ export function HeaderSearchSuggest({
       <View style={search.isPlaceholderData && styles.stale}>
         {groups.map((g) => {
           const item = representative(g);
+          // 인물로 찾았으면 감독/저자 대신 "출연 송강호" 처럼 찾은 이유를
+          const person = g.items.find((i) => i.matchedPerson)?.matchedPerson;
           const meta = [
             item.type === 'movie' ? '영화' : '책',
-            item.creators.slice(0, 2).join(', '),
+            matchedPersonLabel(person) ?? item.creators.slice(0, 2).join(', '),
             item.date?.slice(0, 4),
           ].filter(Boolean);
           return (

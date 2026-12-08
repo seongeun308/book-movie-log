@@ -8,6 +8,7 @@
 // 고르기는 DB 함수 cache_refresh_due (오래된 순 · 실패 뒤 기다리는 중인 것 제외).
 // 실패하면 cache_refresh 에 실패 횟수 · 마지막 시도 시각 · 다음 시도 시각을 남겨 다음 실행에서 다시.
 // 원본에서 사라진 것(TMDB 404 · 카카오 검색 없음)은 기록이 남아 있으니 지우지 않고 표시만 (90일 뒤 다시 확인).
+// 사라진 TMDB 영화는 6개월 기한이 지나면 포스터 · 소개 · 출연진 등 TMDB 값만 비우고, 사라진 인물은 행을 지움.
 // 인증: 사용자 JWT 가 아니라 CRON_SECRET (x-cron-secret 헤더, 상수 시간 비교). 배포는 --no-verify-jwt.
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2';
 
@@ -27,6 +28,8 @@ import {
   type RefreshOutcome,
   type RefreshSummary,
   staleBefore,
+  TMDB_WORK_PURGE,
+  tmdbLimitBefore,
 } from '../_shared/domain/cacheRefresh.ts';
 import { splitEditionLabel } from '../_shared/domain/edition.ts';
 import { pickOverview } from '../_shared/domain/workInfo.ts';
@@ -119,7 +122,8 @@ async function run(
           return 'failed' as const;
         });
         stat[outcome]++;
-        if (outcome !== 'updated' && kind.startsWith('tmdb') && isPastTmdbLimit(item.fetched_at, now))
+        // 사라진 것은 아래 purgeMissingTmdb 가 비우므로 실패만 셈
+        if (outcome === 'failed' && kind.startsWith('tmdb') && isPastTmdbLimit(item.fetched_at, now))
           stat.pastLimit++;
         await saveState(db, kind, item, outcome, now);
       }
@@ -127,7 +131,55 @@ async function run(
     await Promise.all(Array.from({ length: REFRESH_CONCURRENCY }, worker));
     if (summary.stoppedEarly) break;
   }
+  // 외부 호출 없음 — 시간 예산을 넘겨도 함
+  await purgeMissingTmdb(db, now, summary);
   return summary;
+}
+
+/**
+ * TMDB 에서 사라진 영화 · 인물 중 약관 기한(6개월)이 지난 것의 TMDB 값을 비움 (domain shouldPurgeMissing).
+ * 영화: TMDB_WORK_PURGE 만 비우고 제목 등 서지 사실은 남김 / 인물: 행을 지움 (근거는 domain 주석).
+ * 영화는 purged_at 을 남겨 매일 다시 고치지 않음(고칠 때마다 updated_at 이 바뀌어 앱이 다시 받음).
+ */
+async function purgeMissingTmdb(db: SupabaseClient, now: Date, summary: RefreshSummary) {
+  const { data, error } = await db
+    .from('cache_refresh')
+    .select('kind, key, source_missing, purged_at')
+    .in('kind', ['tmdb_work', 'tmdb_person'])
+    .eq('source_missing', true)
+    .is('purged_at', null)
+    .limit(500);
+  if (error) throw error;
+  const cutoff = tmdbLimitBefore(now).toISOString();
+  for (const r of data ?? []) {
+    const kind = r.kind as 'tmdb_work' | 'tmdb_person';
+    // 기한은 DB 의 fetched_at 으로 거름 (shouldPurgeMissing 과 같은 조건 — 받은 시각이 없으면 비우지 않음)
+    const purged =
+      kind === 'tmdb_work'
+        ? await db
+            .from('works')
+            .update(TMDB_WORK_PURGE)
+            .eq('id', r.key)
+            .lt('fetched_at', cutoff)
+            .select('id')
+        : await db.from('people').delete().eq('tmdb_id', Number(r.key)).lt('fetched_at', cutoff).select('tmdb_id');
+    if (purged.error) {
+      console.warn('purge', kind, r.key, purged.error);
+      continue;
+    }
+    if (!purged.data?.length) continue;
+    summary[kind].purged++;
+    const mark =
+      kind === 'tmdb_work'
+        ? await db
+            .from('cache_refresh')
+            .update({ purged_at: now.toISOString() })
+            .eq('kind', kind)
+            .eq('key', r.key)
+        : // 인물은 행이 없어졌으니 기록도 지움
+          await db.from('cache_refresh').delete().eq('kind', kind).eq('key', r.key);
+    if (mark.error) console.warn('purge mark', kind, r.key, mark.error);
+  }
 }
 
 /** 성공이면 기록을 지우고, 실패 · 사라짐이면 횟수 · 시각을 남김 (domain nextRefreshState) */

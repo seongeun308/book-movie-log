@@ -12,6 +12,9 @@ import {
   REFRESH_TTL_DAYS,
   refreshKindOf,
   retryDelayDays,
+  shouldPurgeMissing,
+  TMDB_WORK_PURGE,
+  tmdbLimitBefore,
   staleBefore,
   TMDB_CACHE_LIMIT_DAYS,
 } from './cacheRefresh';
@@ -120,9 +123,44 @@ describe('원작 책 비우기 · 응답', () => {
 
   it('빈 요약', () => {
     const s = emptySummary();
-    expect(s.tmdb_work).toEqual({ picked: 0, updated: 0, failed: 0, missing: 0, pastLimit: 0 });
+    expect(s.tmdb_work).toEqual({ picked: 0, updated: 0, failed: 0, missing: 0, pastLimit: 0, purged: 0 });
     expect(s.basedOnCleared).toBe(0);
     expect(s.stoppedEarly).toBe(false);
     expect(s.skipped).toEqual([]);
+  });
+});
+
+describe('사라진 TMDB 값 비우기', () => {
+  const missing = { sourceMissing: true, purgedAt: null };
+
+  it('사라졌고 6개월이 지난 TMDB 영화 · 인물만', () => {
+    expect(shouldPurgeMissing('tmdb_work', missing, daysAgo(181), now)).toBe(true);
+    expect(shouldPurgeMissing('tmdb_person', missing, daysAgo(181), now)).toBe(true);
+    expect(shouldPurgeMissing('tmdb_work', missing, daysAgo(170), now)).toBe(false);
+  });
+
+  it('실패만 했거나 · 이미 비웠거나 · 카카오면 아님', () => {
+    expect(shouldPurgeMissing('tmdb_work', { ...missing, sourceMissing: false }, daysAgo(200), now)).toBe(
+      false,
+    );
+    expect(
+      shouldPurgeMissing('tmdb_work', { ...missing, purgedAt: daysAgo(1) }, daysAgo(200), now),
+    ).toBe(false);
+    expect(shouldPurgeMissing('kakao_book', missing, daysAgo(200), now)).toBe(false);
+  });
+
+  it('기한 기준 시각은 180일 앞', () => {
+    expect(tmdbLimitBefore(now).toISOString()).toBe(daysAgo(180));
+  });
+
+  it('포스터 · 대표색 · 소개 · 출연진 · TMDB 장르를 비우고 제목 등은 건드리지 않음', () => {
+    expect(TMDB_WORK_PURGE).toEqual({
+      overview: null,
+      cast_members: [],
+      cover_url: null,
+      palette: null,
+      genres: [],
+    });
+    expect(Object.keys(TMDB_WORK_PURGE)).not.toContain('title');
   });
 });

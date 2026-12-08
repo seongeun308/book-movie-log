@@ -9,6 +9,8 @@
 --
 -- cache_refresh  갱신하지 못한 항목만 남는 기록 (성공하면 지움). 실패 횟수 · 마지막 시도 · 다음 시도 시각,
 --                원본에서 사라졌는지(source_missing — 지우지 않고 표시, 90일 뒤 다시 확인).
+--                사라진 TMDB 영화는 6개월 기한이 지나면 TMDB 값만 비우고 purged_at 을 남김(제목 등 서지 사실은 남김),
+--                사라진 TMDB 인물은 people 행을 지움 (domain/cacheRefresh TMDB_WORK_PURGE · TMDB_PERSON_PURGE).
 --                작품 테이블에 컬럼을 두지 않은 이유: 실패를 적을 때마다 works.updated_at 이 바뀌면
 --                앱 동기화(sync_pull_works)가 바뀐 것 없는 작품을 다시 받음.
 --                서버(service role)만 읽고 씀 — 앱에는 열지 않음.
@@ -31,6 +33,8 @@ create table public.cache_refresh (
   failures integer not null default 0 check (failures >= 0),
   next_attempt_at timestamptz not null,
   source_missing boolean not null default false,
+  -- 사라진 TMDB 영화의 TMDB 값(포스터 · 소개 · 출연진 …)을 약관 기한(6개월)이 지나 비운 시각 (domain shouldPurgeMissing)
+  purged_at timestamptz,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   primary key (kind, key)
@@ -54,6 +58,9 @@ create index works_kakao_book_fetched_at_idx on public.works (fetched_at nulls f
 create index editions_kakao_fetched_at_idx on public.editions (fetched_at nulls first)
   where source = 'kakao';
 create index people_fetched_at_idx on public.people (fetched_at);
+-- 아직 비우지 않은 사라진 항목 (매일 비우기 단계가 읽음)
+create index cache_refresh_missing_idx on public.cache_refresh (kind)
+  where source_missing and purged_at is null;
 
 /**
  * 갱신할 항목 — p_stale_before 보다 먼저 받은 것(또는 받은 시각 없음) 중 실패 · 사라짐 뒤 기다리는 중이 아닌 것,

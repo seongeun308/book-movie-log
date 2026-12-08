@@ -33,6 +33,8 @@ export const REMINDER_TIMES: readonly string[] = [
 
 /** 기록 없이 이만큼 지나면 알림 (SCREENS 18 "3일 기록 없을 때") */
 export const READING_IDLE_DAYS = 3;
+/** 이만큼 넘게 기록이 없는 책은 그만둔 책으로 보고 알리지 않음 (오래 방치된 '읽는 중' 때문에 알림이 쌓이지 않게) */
+export const READING_STALE_DAYS = 90;
 /** 한 번에 미리 잡아 두는 리마인드 수 — 앱을 열지 않아도 며칠 간격으로 몇 번은 알림 */
 export const READING_REMINDER_COUNT = 3;
 
@@ -104,6 +106,7 @@ export const READING_REMINDER_TITLE = '읽는 중인 책, 오늘 몇 페이지 �
  * 읽는 중인 책 리마인드 예약 — 기록이 가장 오래 없는 책부터.
  * - 첫 알림: 가장 오래된 책의 마지막 기록 + 3일 (이미 지났으면 오늘, 오늘 시각도 지났으면 내일)
  * - 그 뒤 3일 간격으로 count 개까지. 그날 3일이 지난 책들을 오래된 순서로 돌아가며 알림
+ * - 석 달(90일) 넘게 기록이 없는 책은 그만둔 책으로 보고 뺌. 30일이 넘으면 "한 달 넘게"
  * - 읽는 중인 책이 없거나 시각이 잘못되면 없음. 기록이 바뀌면 화면이 다시 계산해 바꿔 끼움
  */
 export function planReadingReminders(
@@ -114,11 +117,15 @@ export function planReadingReminders(
   count = READING_REMINDER_COUNT,
 ): PlannedNotification[] {
   const t = parseTime(time);
-  if (!t || books.length === 0) return [];
-  const sorted = [...books].sort(
-    (a, b) => a.lastActivity.localeCompare(b.lastActivity) || a.title.localeCompare(b.title, 'ko'),
-  );
+  if (!t) return [];
+  const sorted = books
+    .filter((b) => diffDays(b.lastActivity, today) <= READING_STALE_DAYS)
+    .sort(
+      (a, b) =>
+        a.lastActivity.localeCompare(b.lastActivity) || a.title.localeCompare(b.title, 'ko'),
+    );
   const due = (b: ReadingBook) => addDays(b.lastActivity, READING_IDLE_DAYS);
+  if (sorted.length === 0) return [];
 
   let first = due(sorted[0]) > today ? due(sorted[0]) : today;
   if (first === today && nowMinutes >= t.hour * 60 + t.minute) first = addDays(today, 1);
@@ -129,14 +136,14 @@ export function planReadingReminders(
     const idle = sorted.filter((b) => due(b) <= date);
     const book = idle[k % idle.length];
     const days = diffDays(book.lastActivity, date);
-    const others = idle.length > 1 ? ` 읽는 중인 책이 ${idle.length}권 있어요.` : '';
+    const others = idle.length > 1 ? ` 기록이 멈춘 책이 ${idle.length}권 있어요.` : '';
     plan.push({
       id: `reading-${k}`,
       date,
       hour: t.hour,
       minute: t.minute,
       title: READING_REMINDER_TITLE,
-      body: `『${book.title}』 마지막 기록이 ${days}일 전이에요.${others}`,
+      body: `『${book.title}』 ${days < 30 ? `마지막 기록이 ${days}일 전이에요.` : '한 달 넘게 기록이 없어요.'}${others}`,
       url: `/work/${book.workId}`,
     });
   }

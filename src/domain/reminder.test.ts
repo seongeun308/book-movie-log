@@ -115,7 +115,7 @@ describe('planReadingReminders', () => {
       ['2026-12-15', '/work/new'],
     ]);
     expect(plan[0].body).toBe(
-      '『오래된 책』 마지막 기록이 8일 전이에요. 읽는 중인 책이 2권 있어요.',
+      '『오래된 책』 마지막 기록이 8일 전이에요. 기록이 멈춘 책이 2권 있어요.',
     );
   });
 
@@ -146,5 +146,28 @@ describe('isInternalUrl', () => {
     expect(isInternalUrl('https://evil.example')).toBe(false);
     expect(isInternalUrl('//evil.example')).toBe(false);
     expect(isInternalUrl(3)).toBe(false);
+  });
+});
+
+describe('오래 멈춘 책', () => {
+  it('석 달 넘게 기록이 없는 책은 빼고, 한 달이 넘으면 "한 달 넘게"', () => {
+    const books = [
+      { workId: 'stale', title: '그만둔 책', lastActivity: '2019-01-28' },
+      { workId: 'month', title: '쉬는 책', lastActivity: '2026-10-20' },
+    ];
+    const plan = planReadingReminders(books, '2026-12-09', 600, '21:00');
+    expect(plan.every((p) => p.url === '/work/month')).toBe(true);
+    expect(plan[0].body).toBe('『쉬는 책』 한 달 넘게 기록이 없어요.');
+  });
+
+  it('모두 오래 멈췄으면 알림 없음', () => {
+    expect(
+      planReadingReminders(
+        [{ workId: 'a', title: 'A', lastActivity: '2026-01-01' }],
+        '2026-12-09',
+        600,
+        '21:00',
+      ),
+    ).toEqual([]);
   });
 });

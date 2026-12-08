@@ -4,6 +4,7 @@ import { useCallback, useState, type ReactElement } from 'react';
 import type { RecordStatus } from '@/domain/types';
 import type { WorkListItem } from '@/domain/workList';
 import { useDebouncedValue } from '@/lib/useDebouncedValue';
+import { offlineSupported, useSyncState } from '@/queries/sync';
 import { useMyRecordSearch, useWorkList } from '@/queries/workList';
 
 import { WorkListView, type WorkListInitial } from './WorkListView';
@@ -20,6 +21,7 @@ export function WorkListScreen({
   const [text, setText] = useState('');
   const debounced = useDebouncedValue(text.trim(), 300);
   const search = useMyRecordSearch(debounced);
+  const sync = useSyncState();
   // 입력이 멈추고 그 검색어의 결과가 왔을 때만 씀 — 이전 검색어 결과가 섞이지 않게
   const fresh = !!text.trim() && debounced === text.trim() && !search.isPlaceholderData;
 
@@ -53,6 +55,7 @@ export function WorkListScreen({
         onChangeText: setText,
         matches: fresh ? (search.data ?? null) : null,
         searching: !!text.trim() && (debounced !== text.trim() || search.isFetching),
+        contentOffline: offlineSupported && !sync.online,
       }}
       onOpen={onOpen}
       onQuickStatus={onQuickStatus}

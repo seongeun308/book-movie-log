@@ -52,6 +52,8 @@ export type ListSearch = {
   /** 서버(리뷰·문장)에서 찾은 작품 — 아직 없거나 쓸 수 없으면 null */
   matches: ReadonlyMap<string, RecordSearchKind[]> | null;
   searching: boolean;
+  /** 오프라인이라 리뷰·문장 내용 검색을 못 함 (26 — 제목은 기기에서 거름) */
+  contentOffline?: boolean;
 };
 
 type Props = {
@@ -183,6 +185,11 @@ export function WorkListView({
         />
         {search.searching ? <ActivityIndicator size="small" color={colors.textSecondary} /> : null}
       </View>
+      {search.contentOffline && search.text.trim() ? (
+        <Text variant="caption" color="textSecondary">
+          오프라인이라 제목으로만 찾았어요. 리뷰 · 문장 내용 검색은 연결되면 할 수 있어요.
+        </Text>
+      ) : null}
       <View style={styles.toolbar}>
         <Pressable
           accessibilityRole="button"

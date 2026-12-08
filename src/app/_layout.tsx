@@ -14,6 +14,7 @@ import { StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { SaveErrorToast } from '@/components/SaveErrorToast';
+import { SyncToast } from '@/components/SyncStatus';
 import { WebDialogHost } from '@/components/WebDialogHost';
 import { WebTopBar } from '@/components/WebTopBar';
 import '@/lib/webGlobalStyles';
@@ -21,6 +22,7 @@ import { isWeb, CONTENT_MAX_WIDTH } from '@/lib/responsive';
 import { SessionProvider, useSession } from '@/queries/auth';
 import { queryClient } from '@/queries/client';
 import { prefetchSettings } from '@/queries/settings';
+import { useSyncLifecycle } from '@/queries/sync';
 import { AppThemeProvider, useTheme } from '@/theme/ThemeProvider';
 
 SplashScreen.preventAutoHideAsync();
@@ -66,6 +68,7 @@ export default function RootLayout() {
           <AppThemeProvider>
             <Navigation />
             <SaveErrorToast />
+            <SyncToast />
             <WebDialogHost />
           </AppThemeProvider>
         </SessionProvider>
@@ -88,6 +91,8 @@ function Navigation() {
   useEffect(() => {
     if (userId) void prefetchSettings();
   }, [userId]);
+  // 26 오프라인 · 동기화 (기기만 — 웹은 온라인 직결)
+  useSyncLifecycle(userId);
 
   const base = scheme === 'dark' ? DarkTheme : DefaultTheme;
   const navTheme = {

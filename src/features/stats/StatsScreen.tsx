@@ -7,6 +7,7 @@ import { SymbolView } from '@/components/Symbol';
 import { Text } from '@/components/Text';
 import { periodLabel, type TypeFilter } from '@/domain/calendar';
 import { allPeriodLabel, canGoNext, type StatsPeriodKind } from '@/domain/stats';
+import { ApiError } from '@/queries/works';
 import { useTheme } from '@/theme/ThemeProvider';
 import { spacing } from '@/theme/tokens';
 
@@ -85,7 +86,7 @@ export function StatsScreen() {
       ) : query.error && !query.data ? (
         <View style={styles.error}>
           <Text variant="body" color="textSecondary">
-            통계를 불러오지 못했어요.
+            {errorText(query.error, '통계를 불러오지 못했어요.')}
           </Text>
           <Button label="다시 시도" variant="secondary" onPress={() => query.refetch()} />
         </View>
@@ -95,7 +96,7 @@ export function StatsScreen() {
           {m.overview.error && !m.overview.data ? (
             <View style={styles.error}>
               <Text variant="caption" color="textSecondary">
-                그래프를 불러오지 못했어요.
+                {errorText(m.overview.error, '그래프를 불러오지 못했어요.')}
               </Text>
               <Button label="다시 시도" variant="secondary" onPress={() => m.overview.refetch()} />
             </View>
@@ -186,6 +187,11 @@ export function NavButton({
       />
     </Pressable>
   );
+}
+
+/** 오프라인이면 "인터넷에 연결되면 볼 수 있어요" (26 — 통계는 이번 범위에서 온라인 전용) */
+function errorText(error: unknown, fallback: string): string {
+  return error instanceof ApiError && error.code === 'network' ? error.message : fallback;
 }
 
 const styles = StyleSheet.create({

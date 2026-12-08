@@ -3,8 +3,10 @@ import type { CommonGenre } from '@/domain/genre';
 import type { IsoDate, RecordState, RecordStatus, WorkType } from '@/domain/types';
 import { getSupabase } from '@/lib/supabase';
 
-import { fetchCoverOverrides } from './covers';
+import { fetchCoverOverrides, localCoverOverrides } from './covers';
 import { ApiError } from './errors';
+import { LOCAL_DB_ENABLED, readRow, readRows } from './local/db';
+import { cacheWork, ensureLocalReady } from './local/sync';
 
 export type Creator = { role: 'director' | 'author' | 'translator' | string; name: string };
 
@@ -109,6 +111,7 @@ function toRecord(r: any): RoundRecord {
 
 /** 04 작품 상세 — 작품 · 판본 · 내 회차(RLS: 본인 것만) */
 export async function fetchWorkDetail(workId: string): Promise<WorkDetail> {
+  if (LOCAL_DB_ENABLED) return fetchWorkDetailLocal(workId);
   const supabase = getSupabase();
   const [work, editions, records] = await Promise.all([
     supabase.from('works').select('*').eq('id', workId).maybeSingle(),
@@ -134,6 +137,37 @@ export async function fetchWorkDetail(workId: string): Promise<WorkDetail> {
     work: toWork(work.data),
     editions: editionList,
     records: (records.data ?? []).map(toRecord),
+    covers,
+  };
+}
+
+/** 기기 로컬 DB 에서 — 작품이 아직 없으면(방금 다른 기기에서 기록 등) 한 번 받아 봄 */
+async function fetchWorkDetailLocal(workId: string): Promise<WorkDetail> {
+  await ensureLocalReady();
+  let work = await readRow('works', workId);
+  if (!work) {
+    await cacheWork(workId).catch(() => undefined);
+    work = await readRow('works', workId);
+  }
+  if (!work) throw new ApiError('not_found', '작품을 찾을 수 없어요.');
+  const [editions, records] = await Promise.all([
+    readRows<any>('editions', workId),
+    readRows<any>('records', workId),
+  ]);
+  const editionList = editions
+    .sort((a, b) => (a.published_date ?? '\uffff').localeCompare(b.published_date ?? '\uffff'))
+    .map(toEdition);
+  const covers = await localCoverOverrides(
+    workId,
+    editionList.map((e) => e.id),
+  ).catch(() => []);
+  return {
+    work: toWork(work),
+    editions: editionList,
+    records: records
+      .filter((r) => !r.deleted_at)
+      .sort((a, b) => a.round - b.round)
+      .map(toRecord),
     covers,
   };
 }

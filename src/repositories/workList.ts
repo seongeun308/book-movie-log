@@ -1,9 +1,12 @@
 import { resolveCover, type CoverOverride } from '@/domain/cover';
+import { summarizeWorks } from '@/domain/sync';
 import { roundStatusDate, type WorkListItem } from '@/domain/workList';
 import { getSupabase } from '@/lib/supabase';
 
-import { signCoverPhotos, toOverride } from './covers';
-import { ApiError } from './errors';
+import { localCoverOverrides, signCoverPhotos, toOverride } from './covers';
+import { ApiError, isNetworkError, offlineOnlyError } from './errors';
+import { LOCAL_DB_ENABLED, readRows } from './local/db';
+import { ensureLocalReady } from './local/sync';
 
 /** PostgREST 한 번에 최대 행 수 (supabase/config.jsonc api.max_rows) */
 const PAGE = 1000;
@@ -21,6 +24,8 @@ export async function fetchAllPages<T>(
   const rows: T[] = [];
   for (let from = 0; ; from += PAGE) {
     const { data, error } = await page(from, from + PAGE - 1);
+    // 온라인 전용(통계 · 백업 · 웹) 을 오프라인에서 부르면 "연결되면 볼 수 있어요"
+    if (error && isNetworkError(error as { message?: string })) throw offlineOnlyError();
     if (error) throw new ApiError('internal', message);
     rows.push(...(data ?? []));
     if (!data || data.length < PAGE) return rows;
@@ -44,6 +49,11 @@ type RoundRow = {
  * 개인 기록 규모라 한 번에 받아 두고 필터·정렬·개수는 화면에서 계산 (domain/workList).
  */
 export async function fetchWorkList(): Promise<WorkListItem[]> {
+  if (LOCAL_DB_ENABLED) {
+    const { summaries, rounds } = await localSummaries();
+    const overrides = await localCoverOverrides().catch(() => [] as CoverOverride[]);
+    return buildWorkList(summaries, rounds, overrides);
+  }
   const supabase = getSupabase();
   const [summaries, rounds, overrides] = await Promise.all([
     fetchAllPages<any>(
@@ -65,7 +75,37 @@ export async function fetchWorkList(): Promise<WorkListItem[]> {
     ),
     fetchMyCoverOverrides().catch(() => [] as CoverOverride[]),
   ]);
+  return buildWorkList(summaries, rounds, overrides);
+}
 
+/**
+ * 기기 로컬 DB 로 v_work_summary 와 같은 행을 만듦 (domain/sync summarizeWorks) — 작품 · 판본 조인까지.
+ * 08 리스트 · 검색의 "이미 기록됨" 표시가 함께 씀
+ */
+export async function localSummaries(): Promise<{ summaries: any[]; rounds: RoundRow[] }> {
+  await ensureLocalReady();
+  const [records, reviews, quotes, works, editions] = await Promise.all([
+    readRows<any>('records'),
+    readRows<any>('reviews'),
+    readRows<any>('quote_cards'),
+    readRows<any>('works'),
+    readRows<any>('editions'),
+  ]);
+  const workById = new Map(works.map((w) => [w.id as string, w]));
+  const editionById = new Map(editions.map((e) => [e.id as string, e]));
+  const summaries = summarizeWorks(records, reviews, quotes, workById).map((s) => ({
+    ...s,
+    works: workById.get(s.work_id) ?? null,
+    editions: s.edition_id ? (editionById.get(s.edition_id) ?? null) : null,
+  }));
+  return { summaries, rounds: records.filter((r) => !r.deleted_at) };
+}
+
+function buildWorkList(
+  summaries: any[],
+  rounds: RoundRow[],
+  overrides: CoverOverride[],
+): WorkListItem[] {
   const roundsByWork = new Map<
     string,
     { dates: string[]; lastActivityAt: string; tags: Set<string> }
@@ -158,6 +198,7 @@ export async function fetchWorkList(): Promise<WorkListItem[]> {
 
 /** 내가 바꿔 둔 표지 전부 (사진은 서명 URL 까지) */
 export async function fetchMyCoverOverrides(): Promise<CoverOverride[]> {
+  if (LOCAL_DB_ENABLED) return localCoverOverrides();
   const { data, error } = await getSupabase()
     .from('user_cover_overrides')
     .select('id, work_id, edition_id, cover_image_path, tmdb_poster_path, spine_color')
@@ -177,6 +218,8 @@ export async function searchMyRecords(
 ): Promise<Map<string, RecordSearchKind[]> | null> {
   const { data, error } = await getSupabase().rpc('search_my_records', { q: query });
   if (error?.code === 'PGRST202' || error?.code === '42883') return null;
+  // 오프라인(이번 범위: 온라인 전용) — 화면은 null 이면 제목만으로 거름
+  if (error && isNetworkError(error)) return null;
   if (error) throw new ApiError('internal', '검색하지 못했어요.');
   return new Map(
     ((data ?? []) as { work_id: string; matched: RecordSearchKind[] }[]).map((r) => [

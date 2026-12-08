@@ -1,9 +1,35 @@
-import { DATE_FIELD, nextRoundNumber, type RecordPatch } from '@/domain/status';
+import {
+  DATE_FIELD,
+  nextRoundNumber,
+  reviewVisibilityChange,
+  type RecordPatch,
+} from '@/domain/status';
 import type { IsoDate, RecordDates, RecordStatus } from '@/domain/types';
 import { newId } from '@/lib/id';
 import { getSupabase } from '@/lib/supabase';
 
 import { ApiError } from './errors';
+import { LOCAL_DB_ENABLED, readRows, type LocalChange } from './local/db';
+import { ensureLocalReady } from './local/sync';
+import { localInsert, localUpdate, nowIso } from './local/write';
+
+/**
+ * 기기(iOS · Android)는 로컬 DB 에 쓰고 연결되면 올림(오프라인 · 동기화, local/), 웹은 Supabase 직결.
+ * 리뷰 숨김·복원은 서버 트리거가 하지만 로컬 화면도 바로 맞도록 같은 규칙(domain/status)으로 로컬에만 반영.
+ */
+async function localReviewVisibility(
+  recordId: string,
+  from: RecordStatus,
+  to: RecordStatus,
+): Promise<LocalChange[]> {
+  const change = reviewVisibilityChange(from, to);
+  if (change === 'none') return [];
+  const hidden = change === 'hide';
+  const reviews = await readRows<Record<string, any>>('reviews');
+  return reviews
+    .filter((r) => r.record_id === recordId && r.hidden !== hidden)
+    .map((r) => ({ tbl: 'reviews' as const, id: r.id, data: { ...r, hidden } }));
+}
 
 const COLUMN: Record<keyof RecordDates, string> = {
   plannedDate: 'planned_date',
@@ -33,6 +59,33 @@ export async function createRecord(
   input: CreateRecordInput,
   retry = true,
 ): Promise<{ id: string; round: number }> {
+  if (LOCAL_DB_ENABLED) {
+    await ensureLocalReady();
+    // 기기에 있는 회차(삭제 포함) 다음 번호. 다른 기기와 겹치면 올릴 때 다시 매김 (local/sync renumberRound)
+    const rounds = await readRows<{ round: number }>('records', input.workId);
+    const id = newId();
+    const round = nextRoundNumber(rounds);
+    await localInsert(
+      'records',
+      {
+        id,
+        work_id: input.workId,
+        edition_id: input.editionId,
+        round,
+        status: input.status,
+        planned_date: null,
+        started_date: null,
+        finished_date: null,
+        [COLUMN[DATE_FIELD[input.status]]]: input.date,
+        rating: input.status === 'done' && input.rating != null ? input.rating : null,
+        current_page: null,
+        medium: input.medium ?? null,
+        tags: input.tags ?? [],
+      },
+      input.workId,
+    );
+    return { id, round };
+  }
   const supabase = getSupabase();
   const { data: rounds, error: readError } = await supabase
     .from('records')
@@ -67,6 +120,15 @@ export type ChangeStatusInput = {
 
 /** 05 같은 회차 안에서 상태 바꾸기. 리뷰 숨김·복원은 DB 트리거가 함 */
 export async function changeRecordStatus(input: ChangeStatusInput): Promise<void> {
+  if (LOCAL_DB_ENABLED) {
+    await localUpdate(
+      'records',
+      input.recordId,
+      { status: input.status, [COLUMN[DATE_FIELD[input.status]]]: input.date },
+      { extra: (cur) => localReviewVisibility(input.recordId, cur.status, input.status) },
+    );
+    return;
+  }
   const { error } = await getSupabase()
     .from('records')
     .update({ status: input.status, [COLUMN[DATE_FIELD[input.status]]]: input.date })
@@ -76,6 +138,10 @@ export async function changeRecordStatus(input: ChangeStatusInput): Promise<void
 
 /** 회차 평점 (0.5~5.0, null = 지우기) */
 export async function setRecordRating(recordId: string, rating: number | null): Promise<void> {
+  if (LOCAL_DB_ENABLED) {
+    await localUpdate('records', recordId, { rating });
+    return;
+  }
   const { error } = await getSupabase().from('records').update({ rating }).eq('id', recordId);
   if (error) throw new ApiError('internal', '평점을 저장하지 못했어요.');
 }
@@ -84,6 +150,10 @@ export type RecordMeta = { medium: string | null; tags: string[] };
 
 /** 회차의 관람 · 독서 방식과 태그 (DB check: records_medium_check · records_tags_check) */
 export async function setRecordMeta(recordId: string, meta: RecordMeta): Promise<void> {
+  if (LOCAL_DB_ENABLED) {
+    await localUpdate('records', recordId, { medium: meta.medium, tags: meta.tags });
+    return;
+  }
   const { error } = await getSupabase()
     .from('records')
     .update({ medium: meta.medium, tags: meta.tags })
@@ -93,6 +163,10 @@ export async function setRecordMeta(recordId: string, meta: RecordMeta): Promise
 
 /** 책 진행률 — 현재 페이지 (null = 지우기, DB check: records_current_page_check) */
 export async function setCurrentPage(recordId: string, page: number | null): Promise<void> {
+  if (LOCAL_DB_ENABLED) {
+    await localUpdate('records', recordId, { current_page: page });
+    return;
+  }
   const { error } = await getSupabase()
     .from('records')
     .update({ current_page: page })
@@ -102,6 +176,10 @@ export async function setCurrentPage(recordId: string, page: number | null): Pro
 
 /** 회차 삭제 — 소프트 삭제. 회차 번호는 재사용하지 않음 */
 export async function deleteRecord(recordId: string): Promise<void> {
+  if (LOCAL_DB_ENABLED) {
+    await localUpdate('records', recordId, { deleted_at: nowIso() });
+    return;
+  }
   const { error } = await getSupabase()
     .from('records')
     .update({ deleted_at: new Date().toISOString() })
@@ -121,6 +199,12 @@ export async function updateRecord(recordId: string, patch: RecordPatch): Promis
     finished_date: patch.finishedDate,
   };
   if (patch.rating !== undefined) row.rating = patch.rating;
+  if (LOCAL_DB_ENABLED) {
+    await localUpdate('records', recordId, row, {
+      extra: (cur) => localReviewVisibility(recordId, cur.status, patch.status),
+    });
+    return;
+  }
   const { error } = await getSupabase().from('records').update(row).eq('id', recordId);
   if (error) throw new ApiError('internal', '기록을 저장하지 못했어요.');
 }

@@ -5,6 +5,8 @@ import { newId } from '@/lib/id';
 import { getSupabase } from '@/lib/supabase';
 
 import { ApiError, toApiError } from './errors';
+import { LOCAL_DB_ENABLED, readRows } from './local/db';
+import { requestSync } from './local/sync';
 
 const BUCKET = 'covers';
 /** 서명 URL 유효 시간 — 상세를 다시 받으면 새로 발급 */
@@ -38,6 +40,31 @@ export async function fetchCoverOverrides(
     .is('deleted_at', null);
   if (error) throw new ApiError('internal', '표지 정보를 불러오지 못했어요.');
   return signCoverPhotos((data ?? []).map(toOverride));
+}
+
+/**
+ * 기기 로컬 DB 의 표지 오버라이드 (오프라인에서도 포스터 · 책등 색 유지).
+ * 사진은 서명 URL 이 필요해 연결되어 있을 때만 — 실패하면 원래 표지로 대체 (resolveCover)
+ */
+export async function localCoverOverrides(
+  workId?: string,
+  editionIds: string[] = [],
+): Promise<CoverOverride[]> {
+  const rows = await readRows<any>('user_cover_overrides');
+  const editions = new Set(editionIds);
+  const mine = rows.filter(
+    (r) =>
+      !r.deleted_at &&
+      (workId === undefined ||
+        r.work_id === workId ||
+        (r.edition_id && editions.has(r.edition_id))),
+  );
+  return signCoverPhotos(mine.map(toOverride)).catch(() => mine.map(toOverride));
+}
+
+/** 표지를 바꾼 뒤(온라인 전용) 로컬 DB 도 맞춤 */
+function afterCoverChange() {
+  if (LOCAL_DB_ENABLED) requestSync(0);
 }
 
 /** 사진 표지에 서명 URL 을 채움 (한 번에 여러 개) */
@@ -124,6 +151,7 @@ export async function setPhotoCover(target: CoverTarget, jpegUri: string): Promi
   try {
     const previous = await saveOverride(target, { cover_image_path: path, tmdb_poster_path: null });
     await removePhoto(previous);
+    afterCoverChange();
   } catch (e) {
     await removePhoto(path);
     throw e;
@@ -138,6 +166,7 @@ export async function setTmdbPoster(workId: string, posterPath: string): Promise
     { cover_image_path: null, tmdb_poster_path: posterPath },
   );
   await removePhoto(previous);
+  afterCoverChange();
 }
 
 /**
@@ -157,6 +186,7 @@ export async function resetCover(target: CoverTarget): Promise<void> {
     .eq('id', existing.id);
   if (error) throw new ApiError('internal', '표지를 되돌리지 못했어요.');
   await removePhoto(existing.cover_image_path);
+  afterCoverChange();
 }
 
 /**
@@ -174,11 +204,13 @@ export async function setSpineColor(target: CoverTarget, color: string | null): 
       .update(keep ? { spine_color: null } : { deleted_at: new Date().toISOString() })
       .eq('id', existing.id);
     if (error) throw new ApiError('internal', message);
+    afterCoverChange();
     return;
   }
   const hex = normalizeSpineColor(color);
   if (!hex) throw new ApiError('bad_request', '색이 올바르지 않아요.');
   await saveOverride(target, { spine_color: hex }, message);
+  afterCoverChange();
 }
 
 export type TmdbPoster = {

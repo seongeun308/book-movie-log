@@ -9,11 +9,15 @@ import { ApiError } from './errors';
 import { LOCAL_DB_ENABLED, readRow, readRows } from './local/db';
 import { cacheWork, ensureLocalReady } from './local/sync';
 
-/** tmdbId: TMDB 감독 인물 id — 인물 상세(28 · W21) 링크 */
+/**
+ * tmdbId: TMDB 감독 인물 id — 인물 상세(28 · W21) 링크.
+ * kac: 책 저자 전거번호(국립중앙도서관) — 저자 상세 링크. null 은 조회했지만 없음, 없으면 아직 조회 전
+ */
 export type Creator = {
   role: 'director' | 'author' | 'translator' | string;
   name: string;
   tmdbId?: number;
+  kac?: string | null;
 };
 
 export type WorkInfo = {

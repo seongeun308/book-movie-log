@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  missingAuthority,
   missingPersonIds,
   needsInfoRefresh,
   parseCast,
@@ -134,7 +135,54 @@ describe('인물 id (28 · W21)', () => {
     expect(needsInfoRefresh({ ...base, cast: [{ name: 'a' }] })).toBe(true);
     expect(needsInfoRefresh({ ...base, cast: [{ name: 'a', tmdbId: 1 }] })).toBe(false);
     expect(
-      needsInfoRefresh({ ...base, source: 'kakao', creators: [{ role: 'author', name: 'a' }] }),
+      needsInfoRefresh({
+        ...base,
+        source: 'kakao',
+        creators: [{ role: 'author', name: 'a', kac: null }],
+      }),
     ).toBe(false);
+  });
+});
+
+describe('저자 전거 (28 · W21 2차)', () => {
+  const book = {
+    source: 'kakao',
+    sourceId: '9788936434120',
+    infoFetchedAt: '2026-12-08T00:00:00Z',
+  };
+  it('카카오 책 저자에 kac 키가 없으면 한 번 조회, null 이면 조회한 것', () => {
+    expect(missingAuthority({ ...book, creators: [{ role: 'author', name: '한강' }] })).toBe(true);
+    expect(
+      missingAuthority({ ...book, creators: [{ role: 'author', name: '한강', kac: null }] }),
+    ).toBe(false);
+    expect(
+      missingAuthority({
+        ...book,
+        creators: [{ role: 'author', name: '한강', kac: 'KAC201010897' }],
+      }),
+    ).toBe(false);
+    // 옮긴이만 남은 항목 · 저자 없는 책 · 직접 등록 책은 조회하지 않음
+    expect(missingAuthority({ ...book, creators: [{ role: 'translator', name: 't' }] })).toBe(
+      false,
+    );
+    expect(missingAuthority({ ...book, creators: [] })).toBe(false);
+    expect(
+      missingAuthority({ ...book, source: 'manual', creators: [{ role: 'author', name: 'a' }] }),
+    ).toBe(false);
+    expect(needsInfoRefresh({ ...book, creators: [{ role: 'author', name: '한강' }] })).toBe(true);
+  });
+
+  it('parseCreators 가 kac(번호 · null)를 남기고 형식이 틀린 값은 조회 전으로', () => {
+    expect(
+      parseCreators([
+        { role: 'author', name: 'a', kac: 'KAC201010897' },
+        { role: 'author', name: 'b', kac: null },
+        { role: 'author', name: 'c', kac: 'x' },
+      ]),
+    ).toEqual([
+      { role: 'author', name: 'a', kac: 'KAC201010897' },
+      { role: 'author', name: 'b', kac: null },
+      { role: 'author', name: 'c' },
+    ]);
   });
 });

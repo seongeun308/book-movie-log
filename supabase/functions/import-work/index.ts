@@ -26,16 +26,19 @@ import {
   type CastMember,
   type CreatorEntry,
   isTmdbMovieId,
+  missingAuthority,
   needsInfoRefresh,
   parseCast,
   parseCreators,
   pickCast,
   pickOverview,
 } from '../_shared/domain/workInfo.ts';
+import { matchAuthorities, withAuthorities } from '../_shared/domain/author.ts';
 import { handle, HttpError, json, readBody } from '../_shared/http.ts';
 import { paletteFromUrl } from '../_shared/palette.ts';
 import { findKakaoBookByIsbn, hasKakaoKey, kakaoDate } from '../_shared/sources/kakao.ts';
 import { getKobisMovie, hasKobisKey, kobisDate } from '../_shared/sources/kobis.ts';
+import { lodCreatorsByIsbn } from '../_shared/sources/lod.ts';
 import { findNlBook, hasNlKey, nlDate, nlPageCount } from '../_shared/sources/nl.ts';
 import {
   getTmdbMovie,
@@ -162,7 +165,7 @@ async function refreshInfo(db: SupabaseClient, workId: string): Promise<RefreshR
   };
   if (!work.source_id || !needsInfoRefresh(target)) return { workId, updated: false };
 
-  let patch: WorkInfoPatch | null = null;
+  let patch: Partial<WorkInfoPatch> | null = null;
   if (work.source === 'tmdb' && !isTmdbMovieId(work.source_id)) {
     // 형식이 틀린 id(옛 데이터·샘플)는 받을 수 없음 — 받아 본 것으로 두어 다시 묻지 않음
     patch = { overview: null, cast_members: [], info_fetched_at: now() };
@@ -172,13 +175,20 @@ async function refreshInfo(db: SupabaseClient, workId: string): Promise<RefreshR
   } else if (work.source === 'kobis' && hasKobisKey()) {
     const d = await getKobisMovie(work.source_id).catch((e) => (console.warn('kobis', e), null));
     if (d) patch = { overview: null, cast_members: kobisCast(d.actors), info_fetched_at: now() };
-  } else if (work.source === 'kakao' && hasKakaoKey()) {
-    const k = await findKakaoBookByIsbn(work.source_id).catch(
-      (e) => (console.warn('kakao', e), undefined),
-    );
+  } else if (work.source === 'kakao') {
+    const isbn13 = work.source_id;
+    const [k, creators] = await Promise.all([
+      !work.info_fetched_at && hasKakaoKey()
+        ? findKakaoBookByIsbn(isbn13).catch((e) => (console.warn('kakao', e), undefined))
+        : undefined,
+      missingAuthority(target) ? withLodAuthorities(isbn13, target.creators) : null,
+    ]);
     // 카카오에 더 이상 없는 책(null)도 받아 본 것으로 — 매번 다시 묻지 않게
-    if (k !== undefined)
-      patch = { overview: pickOverview(k?.contents), cast_members: [], info_fetched_at: now() };
+    const info =
+      k !== undefined
+        ? { overview: pickOverview(k?.contents), cast_members: [], info_fetched_at: now() }
+        : {};
+    if (k !== undefined || creators) patch = { ...info, ...(creators ? { creators } : {}) };
   }
   if (!patch) return { workId, updated: false };
   // 동시에 두 번 열려도 한 번만 — 읽었을 때와 같은 info_fetched_at 일 때만 고침
@@ -188,6 +198,20 @@ async function refreshInfo(db: SupabaseClient, workId: string): Promise<RefreshR
     : update.is('info_fetched_at', null));
   if (error) throw error;
   return { workId, updated: true };
+}
+
+/**
+ * 책 저자에 국립중앙도서관 전거번호(kac)를 붙인 creators — ISBN 으로 LOD 1회 (domain/author matchAuthorities).
+ * LOD 가 실패·지연되면 null (저장은 그대로, 다음에 상세를 열 때 다시). 전거가 없으면 kac: null 로 "조회함"을 남김
+ */
+async function withLodAuthorities(
+  isbn13: string,
+  creators: CreatorEntry[],
+): Promise<CreatorEntry[] | null> {
+  const lod = await lodCreatorsByIsbn(isbn13).catch((e) => (console.warn('lod', e), null));
+  if (!lod) return null;
+  const names = (role: string) => creators.filter((c) => c.role === role).map((c) => c.name);
+  return withAuthorities(creators, matchAuthorities(names('author'), names('translator'), lod));
 }
 
 /** unique 충돌(동시에 같은 작품을 등록) — 이미 저장된 행을 다시 읽음 */
@@ -293,6 +317,12 @@ async function importBook(
     throw new HttpError(502, 'source_failed', '책 정보를 불러오지 못했어요.');
   });
   if (!kakao) throw new HttpError(404, 'not_found', '이 ISBN 의 책을 찾지 못했어요.');
+  const creators: CreatorEntry[] = [
+    ...kakao.authors.map((name) => ({ role: 'author', name })),
+    ...kakao.translators.map((name) => ({ role: 'translator', name })),
+  ];
+  // 저자 전거는 새 작품일 때만 쓰지만 국립중앙도서관 서지와 같이 기다리도록 미리 시작 (실패해도 가져오기는 계속)
+  const authorities = attachToWorkId ? null : withLodAuthorities(isbn13, creators);
   const nl = hasNlKey()
     ? await findNlBook(isbn13).catch((e) => (console.warn('nl', e), null))
     : null;
@@ -339,10 +369,7 @@ async function importBook(
       title,
       release_date: publishedDate,
       normalized_key: groupKey,
-      creators: [
-        ...kakao.authors.map((name) => ({ role: 'author', name })),
-        ...kakao.translators.map((name) => ({ role: 'translator', name })),
-      ],
+      creators: (await authorities) ?? creators,
       genres: nl?.KDC ? [nl.KDC] : [],
       common_genres: mapKdc(nl?.KDC),
       overview: pickOverview(kakao.contents),

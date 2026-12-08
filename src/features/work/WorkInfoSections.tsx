@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/Text';
 import { basicInfoRows, isLongOverview, type InfoRow } from '@/domain/detail';
 import { genreName } from '@/domain/genre';
+import { openAuthor } from '@/features/author/openAuthor';
 import { openPerson } from '@/features/person/openPerson';
 import type { WebPressState } from '@/lib/responsive';
 import type { Creator, EditionDetail, WorkInfo } from '@/queries/records';
@@ -43,7 +44,30 @@ export function WorkInfoSections({
     blocks.push({ key: 'basic', title: '기본 정보', body: <Rows rows={rows} layout={layout} /> });
   }
   const directors = work.type === 'movie' ? work.creators.filter((c) => c.role === 'director') : [];
-  if (directors.some((d) => d.tmdbId)) {
+  const authors = work.type === 'book' ? work.creators.filter((c) => c.role === 'author') : [];
+  const translator = people.find((r) => r.label === '옮긴이');
+  if (authors.length) {
+    // 책 저자 — 이름을 눌러 저자 상세로 (전거번호가 있으면 전거, 없으면 이름). 옮긴이는 링크 없음
+    const names = <PersonNames people={authors} layout={layout} />;
+    blocks.push({
+      key: 'people',
+      title: translator ? '저자 · 옮긴이' : '저자',
+      body: translator ? (
+        <View style={styles.rows}>
+          <LabeledRow label="저자" layout={layout}>
+            {names}
+          </LabeledRow>
+          <LabeledRow label="옮긴이" layout={layout}>
+            <Text variant={layout === 'web' ? 'body' : 'caption'} selectable>
+              {translator.value}
+            </Text>
+          </LabeledRow>
+        </View>
+      ) : (
+        names
+      ),
+    });
+  } else if (directors.some((d) => d.tmdbId)) {
     // 영화 감독 — TMDB 인물 id 가 있으면 이름을 눌러 인물 상세로 (28 · W21)
     blocks.push({
       key: 'people',
@@ -142,28 +166,61 @@ function Rows({ rows, layout }: { rows: InfoRow[]; layout: Layout }) {
   );
 }
 
+function LabeledRow({
+  label,
+  layout,
+  children,
+}: {
+  label: string;
+  layout: Layout;
+  children: ReactNode;
+}) {
+  return (
+    <View style={styles.row}>
+      <Text
+        variant={layout === 'web' ? 'body' : 'caption'}
+        color="textSecondary"
+        style={layout === 'web' ? styles.labelWeb : styles.label}>
+        {label}
+      </Text>
+      <View style={styles.value}>{children}</View>
+    </View>
+  );
+}
+
 /** 검색 시트 위에서 연 상세면 인물 상세도 같은 방식(닫기 버튼)으로 */
 function usePersonOpener() {
   const { from } = useLocalSearchParams<{ from?: string }>();
   return (tmdbId: number) => openPerson(tmdbId, from === 'search' ? 'search' : null);
 }
 
-/** 영화 감독 이름 — 인물 id 가 있는 사람만 링크, 없으면(KOBIS 등) 글자만 */
+function useAuthorOpener() {
+  const { from } = useLocalSearchParams<{ from?: string }>();
+  return (c: Creator) => openAuthor(c, from === 'search' ? 'search' : null);
+}
+
+/**
+ * 감독 · 저자 이름 — 영화 감독은 인물 id 가 있는 사람만 링크(없으면 KOBIS 등, 글자만),
+ * 책 저자는 모두 링크 (전거 없으면 이름 기반 페이지)
+ */
 function PersonNames({ people, layout }: { people: Creator[]; layout: Layout }) {
   const { colors } = useTheme();
-  const open = usePersonOpener();
+  const openMovie = usePersonOpener();
+  const openBook = useAuthorOpener();
   return (
     <View style={styles.names}>
       {people.map((p, i) => {
-        const id = p.tmdbId;
+        const tmdbId = p.tmdbId;
+        const open =
+          p.role === 'author' ? () => openBook(p) : tmdbId ? () => openMovie(tmdbId) : null;
         const sep = i < people.length - 1 ? ',' : '';
-        return id ? (
+        return open ? (
           <Pressable
             key={`${p.name}-${i}`}
             accessibilityRole="link"
-            accessibilityLabel={`${p.name}, 인물 정보 보기`}
+            accessibilityLabel={`${p.name}, ${p.role === 'author' ? '저자' : '인물'} 정보 보기`}
             hitSlop={6}
-            onPress={() => open(id)}
+            onPress={open}
             style={({ hovered, pressed }: WebPressState) => [
               styles.nameLink,
               (hovered || pressed) && { backgroundColor: colors.surface },

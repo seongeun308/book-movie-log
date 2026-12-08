@@ -189,9 +189,13 @@ function MobileSearch() {
                     : '영화 정보를 불러오지 못했어요. 책 결과만 보여요.'}
                 </Text>
               ) : null}
-              {/* 감독·배우 이름으로 찾았으면 인물 상세 바로가기 (28) */}
+              {/* 감독·배우·저자 이름으로 찾았으면 인물 상세 바로가기 (28) */}
               <View style={styles.people}>
-                <SearchedPeople items={search.data?.items} from={isWeb ? null : 'search'} />
+                <SearchedPeople
+                  items={search.data?.items}
+                  query={query}
+                  from={isWeb ? null : 'search'}
+                />
               </View>
             </>
           }

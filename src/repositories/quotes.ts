@@ -4,6 +4,29 @@ import { newId } from '@/lib/id';
 import { getSupabase } from '@/lib/supabase';
 
 import { ApiError } from './errors';
+import { LOCAL_DB_ENABLED, readRow, readRows } from './local/db';
+import { ensureLocalReady } from './local/sync';
+import { localInsert, localUpdate, nowIso } from './local/write';
+
+/** 기기 로컬 DB 에서 문장 카드 + 회차(+ 작품) — PostgREST 조인과 같은 모양 (toQuote 그대로) */
+async function localQuoteRows(workId: string | null): Promise<any[]> {
+  await ensureLocalReady();
+  const [quotes, records, works] = await Promise.all([
+    workId ? readRows<any>('quote_cards', workId) : readRows<any>('quote_cards'),
+    readRows<any>('records', ...(workId ? [workId] : [])),
+    workId ? Promise.resolve([]) : readRows<any>('works'),
+  ]);
+  const recordById = new Map(records.map((r) => [r.id as string, r]));
+  const workById = new Map(works.map((w) => [w.id as string, w]));
+  return quotes
+    .filter((q) => !q.deleted_at && (workId || workById.has(q.work_id)))
+    .map((q) => ({
+      ...q,
+      records: q.record_id ? (recordById.get(q.record_id) ?? null) : null,
+      works: workById.get(q.work_id) ?? null,
+    }))
+    .sort((a, b) => b.created_at.localeCompare(a.created_at));
+}
 
 export type QuoteWork = {
   id: string;
@@ -39,6 +62,7 @@ function toQuote(r: any): QuoteItem {
 
 /** 04 · 04-2 — 이 작품의 문장 카드 전체 */
 export async function fetchWorkQuotes(workId: string): Promise<QuoteItem[]> {
+  if (LOCAL_DB_ENABLED) return (await localQuoteRows(workId)).map(toQuote);
   const { data, error } = await getSupabase()
     .from('quote_cards')
     .select(QUOTE_COLUMNS)
@@ -51,12 +75,14 @@ export async function fetchWorkQuotes(workId: string): Promise<QuoteItem[]> {
 
 /** 20 — 모든 작품의 문장 카드. 한 번에 받고 화면에서 거름·섞기 (많아지면 M5 에서 서버 검색) */
 export async function fetchAllQuotes(): Promise<QuoteFeedItem[]> {
-  const { data, error } = await getSupabase()
-    .from('quote_cards')
-    .select(`${QUOTE_COLUMNS}, works!inner(id, type, title, cover_url, palette)`)
-    .is('deleted_at', null)
-    .order('created_at', { ascending: false })
-    .limit(2000);
+  const { data, error } = LOCAL_DB_ENABLED
+    ? { data: (await localQuoteRows(null)).slice(0, 2000), error: null }
+    : await getSupabase()
+        .from('quote_cards')
+        .select(`${QUOTE_COLUMNS}, works!inner(id, type, title, cover_url, palette)`)
+        .is('deleted_at', null)
+        .order('created_at', { ascending: false })
+        .limit(2000);
   if (error) throw new ApiError('internal', '문장 카드를 불러오지 못했어요.');
   return (data ?? []).map((r: any) => ({
     ...toQuote(r),
@@ -80,6 +106,7 @@ export type SaveQuoteInput = {
 
 /** 13 직접 입력 저장 */
 export async function saveQuote(input: SaveQuoteInput): Promise<{ id: string }> {
+  if (LOCAL_DB_ENABLED) return saveQuoteLocal(input);
   const supabase = getSupabase();
   const { theme, ...rest } = input.fields;
   const row = { ...rest, style: { theme } };
@@ -98,9 +125,37 @@ export async function saveQuote(input: SaveQuoteInput): Promise<{ id: string }> 
 }
 
 export async function deleteQuote(quoteId: string): Promise<void> {
+  if (LOCAL_DB_ENABLED) {
+    await localUpdate('quote_cards', quoteId, { deleted_at: nowIso() });
+    return;
+  }
   const { error } = await getSupabase()
     .from('quote_cards')
     .update({ deleted_at: new Date().toISOString() })
     .eq('id', quoteId);
   if (error) throw new ApiError('internal', '문장 카드를 삭제하지 못했어요.');
+}
+
+/** 13 저장 (기기) — 작성 회차가 같은 작품인지는 서버 트리거(check_quote_record)와 같은 규칙으로 먼저 */
+async function saveQuoteLocal(input: SaveQuoteInput): Promise<{ id: string }> {
+  await ensureLocalReady();
+  if (input.recordId) {
+    const rec = await readRow<any>('records', input.recordId);
+    if (!rec || rec.work_id !== input.workId) {
+      throw new ApiError('bad_request', '작성 회차를 다시 골라 주세요.');
+    }
+  }
+  const { theme, ...rest } = input.fields;
+  const row = { ...rest, style: { theme } };
+  const id = input.quoteId ?? newId();
+  if (input.quoteId) {
+    await localUpdate('quote_cards', id, { record_id: input.recordId, ...row });
+  } else {
+    await localInsert(
+      'quote_cards',
+      { id, work_id: input.workId, record_id: input.recordId, ...row },
+      input.workId,
+    );
+  }
+  return { id };
 }

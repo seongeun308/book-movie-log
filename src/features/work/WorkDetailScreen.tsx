@@ -4,6 +4,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'reac
 import { Button } from '@/components/Button';
 import { Cover } from '@/components/Cover';
 import { SymbolView } from '@/components/Symbol';
+import { SyncBadge } from '@/components/SyncStatus';
 import { Text } from '@/components/Text';
 import { genreName } from '@/domain/genre';
 import { REWATCH_LABEL } from '@/domain/status';
@@ -139,6 +140,7 @@ function Detail({ data, initialRecordId }: { data: WorkDetail; initialRecordId?:
               {work.type === 'movie' ? '영화' : '책'}
             </Text>
             <Text variant="title">{work.title}</Text>
+            <SyncBadge workId={work.id} />
             {work.originalTitle && work.originalTitle !== work.title ? (
               <Text variant="caption" color="textSecondary">
                 {work.originalTitle}

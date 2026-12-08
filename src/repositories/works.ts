@@ -8,6 +8,9 @@ import { newId } from '@/lib/id';
 import { getSupabase } from '@/lib/supabase';
 
 import { ApiError, toApiError } from './errors';
+import { LOCAL_DB_ENABLED } from './local/db';
+import { cacheWork } from './local/sync';
+import { localSummaries } from './workList';
 
 /** 03 검색 — search Edge Function (외부 API + 내 기록 표시) */
 export async function searchWorks(query: string, scope: SearchScope): Promise<SearchResponse> {
@@ -43,6 +46,8 @@ export async function importWork(input: ImportInput): Promise<ImportResult> {
   });
   if (error) throw await toApiError(error);
   if (!data) throw new ApiError('internal', '작품을 저장하지 못했어요.');
+  // 바로 이어지는 기록 쓰기 · 상세 화면이 기기 로컬 DB 를 읽으므로 받아 둠
+  await cacheWork(data.workId).catch(() => undefined);
   return data;
 }
 
@@ -92,7 +97,10 @@ export async function createManualWork(input: ManualWorkInput): Promise<ImportRe
     created_by: userId,
   });
   if (error) throw new ApiError('internal', '작품을 저장하지 못했어요.');
-  if (input.type === 'movie') return { workId, editionId: null };
+  if (input.type === 'movie') {
+    await cacheWork(workId).catch(() => undefined);
+    return { workId, editionId: null };
+  }
 
   const format = BOOK_FORMATS.find((f) => f.id === input.format);
   const editionId = newId();
@@ -109,6 +117,7 @@ export async function createManualWork(input: ManualWorkInput): Promise<ImportRe
     created_by: userId,
   });
   if (ed.error) throw new ApiError('internal', '책 정보를 저장하지 못했어요.');
+  await cacheWork(workId).catch(() => undefined);
   return { workId, editionId };
 }
 
@@ -117,6 +126,13 @@ export type RecordedSummary = { workId: string; roundCount: number; rating: numb
 
 export async function fetchRecordedSummaries(workIds: string[]): Promise<RecordedSummary[]> {
   if (!workIds.length) return [];
+  if (LOCAL_DB_ENABLED) {
+    const wanted = new Set(workIds);
+    const { summaries } = await localSummaries();
+    return summaries
+      .filter((s) => wanted.has(s.work_id))
+      .map((s) => ({ workId: s.work_id, roundCount: s.round_count, rating: s.rating }));
+  }
   const { data, error } = await getSupabase()
     .from('v_work_summary')
     .select('work_id, round_count, rating')

@@ -5,6 +5,8 @@ import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 import { useTheme } from '@/theme/ThemeProvider';
 import { spacing } from '@/theme/tokens';
 
+import { OfflineBanner } from './SyncStatus';
+
 type Props = {
   children: ReactNode;
   scroll?: boolean;
@@ -12,11 +14,15 @@ type Props = {
   contentStyle?: ViewStyle;
 };
 
-/** 화면 바탕 — 배경색·안전 영역·좌우 여백 */
+/** 화면 바탕 — 배경색·안전 영역·좌우 여백 · 오프라인 배너(26) */
 export function Screen({ children, scroll = false, edges = ['top'], contentStyle }: Props) {
   const { colors } = useTheme();
   return (
     <SafeAreaView edges={edges} style={[styles.root, { backgroundColor: colors.background }]}>
+      {/* 26 오프라인 — 스크롤과 상관없이 맨 위에 고정 */}
+      <View style={styles.banner}>
+        <OfflineBanner />
+      </View>
       {scroll ? (
         <ScrollView
           contentInsetAdjustmentBehavior="automatic"
@@ -33,5 +39,6 @@ export function Screen({ children, scroll = false, edges = ['top'], contentStyle
 const styles = StyleSheet.create({
   root: { flex: 1 },
   fill: { flex: 1 },
+  banner: { paddingHorizontal: spacing.lg },
   content: { paddingHorizontal: spacing.lg, paddingVertical: spacing.lg, gap: spacing.lg },
 });

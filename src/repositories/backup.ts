@@ -8,7 +8,7 @@ import type {
 } from '@/domain/backup';
 import { getSupabase } from '@/lib/supabase';
 
-import { ApiError } from './errors';
+import { ApiError, isNetworkError, offlineOnlyError } from './errors';
 import { fetchAllPages } from './workList';
 
 const FAIL = '백업할 기록을 불러오지 못했어요.';
@@ -160,6 +160,7 @@ async function fetchByIds(table: 'works' | 'editions', columns: string, ids: str
       .from(table)
       .select(columns)
       .in('id', ids.slice(i, i + 100));
+    if (error && isNetworkError(error)) throw offlineOnlyError();
     if (error) throw new ApiError('internal', FAIL);
     out.push(...(data ?? []));
   }

@@ -3,9 +3,26 @@ import { newId } from '@/lib/id';
 import { getSupabase } from '@/lib/supabase';
 
 import { ApiError } from './errors';
+import { LOCAL_DB_ENABLED, readRows } from './local/db';
+import { ensureLocalReady } from './local/sync';
+import { localInsert, localUpdate, nowIso } from './local/write';
+
+type GoalRow = {
+  id: string;
+  year: number;
+  type: GoalType;
+  target: number;
+  deleted_at: string | null;
+};
 
 /** 그해 목표 (삭제 제외, RLS: 본인 것만) */
 export async function fetchGoals(year: number): Promise<Goal[]> {
+  if (LOCAL_DB_ENABLED) {
+    await ensureLocalReady();
+    return (await readRows<GoalRow>('goals'))
+      .filter((g) => g.year === year && !g.deleted_at)
+      .map((g) => ({ id: g.id, year: g.year, type: g.type, target: g.target }));
+  }
   const { data, error } = await getSupabase()
     .from('goals')
     .select('id, year, type, target')
@@ -30,6 +47,7 @@ export async function setGoal(input: {
   type: GoalType;
   target: number | null;
 }): Promise<void> {
+  if (LOCAL_DB_ENABLED) return setGoalLocal(input);
   const supabase = getSupabase();
   const { data: existing, error: readError } = await supabase
     .from('goals')
@@ -58,4 +76,31 @@ export async function setGoal(input: {
         .from('goals')
         .insert({ id: newId(), year: input.year, type: input.type, target: input.target });
   if (error) throw new ApiError('internal', '목표를 저장하지 못했어요.');
+}
+
+/** 기기 — 같은 해·종류 행이 있으면 그 행을 고침. 다른 기기와 겹치면 올릴 때 서버 행에 합침 (local/sync mergeGoal) */
+async function setGoalLocal(input: {
+  year: number;
+  type: GoalType;
+  target: number | null;
+}): Promise<void> {
+  await ensureLocalReady();
+  const existing = (await readRows<GoalRow>('goals')).find(
+    (g) => g.year === input.year && g.type === input.type,
+  );
+  if (input.target === null) {
+    if (existing && !existing.deleted_at) {
+      await localUpdate('goals', existing.id, { deleted_at: nowIso() });
+    }
+    return;
+  }
+  if (existing) {
+    await localUpdate('goals', existing.id, { target: input.target, deleted_at: null });
+  } else {
+    await localInsert(
+      'goals',
+      { id: newId(), year: input.year, type: input.type, target: input.target },
+      null,
+    );
+  }
 }

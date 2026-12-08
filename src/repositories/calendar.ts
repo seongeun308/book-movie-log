@@ -1,9 +1,36 @@
 import type { CalendarItem } from '@/domain/calendar';
 import { resolveCover, type CoverOverride } from '@/domain/cover';
 import type { IsoDate } from '@/domain/types';
+import { calendarRows } from '@/domain/sync';
 import { getSupabase } from '@/lib/supabase';
 
+import { LOCAL_DB_ENABLED, readRows } from './local/db';
+import { ensureLocalReady } from './local/sync';
 import { fetchAllPages, fetchMyCoverOverrides } from './workList';
+
+/** 기기 로컬 DB 로 v_calendar_entries 와 같은 행 (작품 · 판본 조인까지) */
+async function localCalendarRows(from: IsoDate, to: IsoDate): Promise<any[]> {
+  await ensureLocalReady();
+  const [records, works, editions] = await Promise.all([
+    readRows<any>('records'),
+    readRows<any>('works'),
+    readRows<any>('editions'),
+  ]);
+  const workById = new Map(works.map((w) => [w.id as string, w]));
+  const editionById = new Map(editions.map((e) => [e.id as string, e]));
+  return calendarRows(records, from, to)
+    .filter((r) => workById.has(r.work_id)) // 뷰도 works 와 inner join
+    .map((r) => {
+      const w = workById.get(r.work_id);
+      return {
+        ...r,
+        record_id: r.id,
+        type: w.type,
+        works: w,
+        editions: r.edition_id ? (editionById.get(r.edition_id) ?? null) : null,
+      };
+    });
+}
 
 const COLUMNS = `record_id, work_id, edition_id, round, status, rating, type, display_date,
   works(title, creators, cover_url, palette),
@@ -16,19 +43,21 @@ const COLUMNS = `record_id, work_id, edition_id, round, status, rating, type, di
 export async function fetchCalendarItems(from: IsoDate, to: IsoDate): Promise<CalendarItem[]> {
   const supabase = getSupabase();
   const [rows, overrides] = await Promise.all([
-    fetchAllPages<any>(
-      (a, b) =>
-        supabase
-          .from('v_calendar_entries')
-          .select(COLUMNS)
-          .or(
-            `and(display_date.gte.${from},display_date.lte.${to}),and(status.eq.in_progress,display_date.lt.${from})`,
-          )
-          .order('display_date')
-          .order('record_id')
-          .range(a, b),
-      '캘린더를 불러오지 못했어요.',
-    ),
+    LOCAL_DB_ENABLED
+      ? localCalendarRows(from, to)
+      : fetchAllPages<any>(
+          (a, b) =>
+            supabase
+              .from('v_calendar_entries')
+              .select(COLUMNS)
+              .or(
+                `and(display_date.gte.${from},display_date.lte.${to}),and(status.eq.in_progress,display_date.lt.${from})`,
+              )
+              .order('display_date')
+              .order('record_id')
+              .range(a, b),
+          '캘린더를 불러오지 못했어요.',
+        ),
     fetchMyCoverOverrides().catch(() => [] as CoverOverride[]),
   ]);
 

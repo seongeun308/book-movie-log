@@ -4,7 +4,9 @@ import type { Bucket, StatsAllTime, StatsOverview, StatWork } from '@/domain/sta
 import type { IsoDate, WorkType } from '@/domain/types';
 import { getSupabase } from '@/lib/supabase';
 
-import { ApiError } from './errors';
+import { ApiError, isNetworkError, offlineOnlyError } from './errors';
+import { LOCAL_DB_ENABLED, readRows } from './local/db';
+import { ensureLocalReady } from './local/sync';
 import { fetchAllPages, fetchMyCoverOverrides } from './workList';
 
 /**
@@ -13,6 +15,15 @@ import { fetchAllPages, fetchMyCoverOverrides } from './workList';
  * 그래프·장르·평점 집계는 아래 RPC.
  */
 export async function fetchDoneRounds(): Promise<DoneRound[]> {
+  // 기기: 로컬 DB 에서 (목표 진행 · 기본 통계 숫자는 오프라인에서도). 그래프 RPC 는 온라인 전용
+  if (LOCAL_DB_ENABLED) {
+    await ensureLocalReady();
+    const [records, works] = await Promise.all([readRows<any>('records'), readRows<any>('works')]);
+    const typeOf = new Map(works.map((w) => [w.id as string, w.type as WorkType]));
+    return records
+      .filter((r) => r.status === 'done' && !r.deleted_at && typeOf.has(r.work_id))
+      .map((r) => ({ type: typeOf.get(r.work_id)!, finishedDate: r.finished_date }));
+  }
   const supabase = getSupabase();
   const rows = await fetchAllPages<any>(
     (a, b) =>
@@ -83,6 +94,7 @@ export async function fetchStatsOverview(
     supabase.rpc('stats_overview', { p_from: from, p_to: to, p_bucket: bucket }),
     fetchMyCoverOverrides().catch(() => [] as CoverOverride[]),
   ]);
+  if (error && isNetworkError(error)) throw offlineOnlyError();
   if (error || !data) throw new ApiError('internal', '통계를 불러오지 못했어요.');
   const d = data as any;
   return {
@@ -113,6 +125,7 @@ export async function fetchStatsAllTime(): Promise<StatsAllTime> {
     supabase.rpc('stats_all_time'),
     fetchMyCoverOverrides().catch(() => [] as CoverOverride[]),
   ]);
+  if (error && isNetworkError(error)) throw offlineOnlyError();
   if (error || !data) throw new ApiError('internal', '통계를 불러오지 못했어요.');
   const d = data as any;
   return {

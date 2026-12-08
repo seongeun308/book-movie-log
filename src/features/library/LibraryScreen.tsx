@@ -4,6 +4,8 @@ import { useCallback, useMemo, useState } from 'react';
 import { ActivityIndicator, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { OfflineBanner } from '@/components/SyncStatus';
+
 import { Button } from '@/components/Button';
 import { Chip } from '@/components/Chip';
 import { MenuButton } from '@/components/MenuButton';
@@ -196,6 +198,9 @@ export function LibraryScreen() {
   if (type === 'movie' && movieView === 'wall' && items.length) {
     return (
       <SafeAreaView edges={['top']} style={[styles.root, { backgroundColor: colors.background }]}>
+        <View style={styles.banner}>
+          <OfflineBanner />
+        </View>
         <PosterWall
           items={items}
           sort={wallSort}
@@ -212,6 +217,9 @@ export function LibraryScreen() {
   if (type === 'book' && bookView === 'shelf' && items.length) {
     return (
       <SafeAreaView edges={['top']} style={[styles.root, { backgroundColor: colors.background }]}>
+        <View style={styles.banner}>
+          <OfflineBanner />
+        </View>
         <Bookshelf
           items={items}
           sort={sort}
@@ -227,6 +235,9 @@ export function LibraryScreen() {
   if (type === 'book' && bookView === 'stack' && items.length) {
     return (
       <SafeAreaView edges={['top']} style={[styles.root, { backgroundColor: colors.background }]}>
+        <View style={styles.banner}>
+          <OfflineBanner />
+        </View>
         <BookStack
           items={items}
           sort={stackSort}
@@ -240,6 +251,9 @@ export function LibraryScreen() {
 
   return (
     <SafeAreaView edges={['top']} style={[styles.root, { backgroundColor: colors.background }]}>
+      <View style={styles.banner}>
+        <OfflineBanner />
+      </View>
       <FlashList
         key={type}
         data={items}
@@ -257,6 +271,7 @@ export function LibraryScreen() {
 }
 
 const styles = StyleSheet.create({
+  banner: { paddingHorizontal: GUTTER },
   root: { flex: 1 },
   content: { paddingHorizontal: GUTTER, paddingBottom: spacing.xl },
   head: { gap: spacing.md, paddingTop: spacing.lg, paddingBottom: spacing.lg },

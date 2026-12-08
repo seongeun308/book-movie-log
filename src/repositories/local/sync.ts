@@ -1,0 +1,369 @@
+import { AppState } from 'react-native';
+
+import { nextRoundNumber } from '@/domain/status';
+import {
+  advanceCursor,
+  classifyPushError,
+  primaryKey,
+  PULL_USER_TABLES,
+  pullSince,
+  pushPayload,
+  retryDelayMs,
+  type LocalTable,
+  type OutboxOp,
+  type SyncState,
+} from '@/domain/sync';
+import { getSupabase } from '@/lib/supabase';
+
+import { ApiError } from '../errors';
+import {
+  applyPulled,
+  deleteRow,
+  getMeta,
+  LOCAL_DB_ENABLED,
+  outboxSummary,
+  peekOutbox,
+  readRow,
+  readRows,
+  removeOutbox,
+  resetLocal,
+  retargetOutbox,
+  setMeta,
+  updateOutbox,
+  writeLocal,
+} from './db';
+
+/**
+ * 동기화 엔진 — 올리기(큐 순서대로, 최근 수정 우선) → 받기(server_updated_at 커서 증분).
+ * 연결 감지는 따로 두지 않고 "서버에 닿았는지"로 판단(Supabase 가 멈춰도 오프라인으로 봄).
+ * 실패하면 2초부터 최대 1분 간격으로 다시 시도하고, 앱이 앞으로 나오거나 기기에서 고치면 바로 시도.
+ */
+
+const PAGE = 1000;
+
+let state: SyncState = { online: true, pending: 0, syncing: false, rejected: 0 };
+let pendingWorkIds = new Set<string>();
+const stateListeners = new Set<(s: SyncState) => void>();
+const dataListeners = new Set<() => void>();
+
+export function getSyncState(): SyncState {
+  return state;
+}
+
+export function getPendingWorkIds(): ReadonlySet<string> {
+  return pendingWorkIds;
+}
+
+export function subscribeSyncState(listener: (s: SyncState) => void): () => void {
+  stateListeners.add(listener);
+  return () => stateListeners.delete(listener);
+}
+
+/** 받아 온 값이 로컬에 반영됐을 때 — queries 가 캐시를 새로 읽음 */
+export function subscribeDataChanged(listener: () => void): () => void {
+  dataListeners.add(listener);
+  return () => dataListeners.delete(listener);
+}
+
+function setState(patch: Partial<SyncState>) {
+  state = { ...state, ...patch };
+  for (const l of stateListeners) l(state);
+}
+
+function emitDataChanged() {
+  for (const l of dataListeners) l();
+}
+
+async function refreshPending() {
+  const s = await outboxSummary();
+  pendingWorkIds = new Set(s.workIds);
+  setState({ pending: s.count });
+}
+
+// ───────────────────────── 사용자 ─────────────────────────
+
+/** 기기에 저장된 세션의 사용자 (네트워크 없이) */
+export async function localUserId(): Promise<string | null> {
+  const { data, error } = await getSupabase().auth.getSession();
+  if (data.session) return data.session.user.id;
+  // 오프라인에서 토큰이 만료돼 갱신에 실패한 경우 — 로그아웃이 아니므로 기기 DB 의 사용자로 계속
+  if (error) return getMeta('user_id');
+  return null;
+}
+
+async function ensureUser(userId: string) {
+  const owner = await getMeta('user_id');
+  if (owner === userId) return;
+  if (owner) await resetLocal();
+  await setMeta('user_id', userId);
+}
+
+// ───────────────────────── 실행 제어 ─────────────────────────
+
+let running: Promise<void> | null = null;
+let rerun = false;
+let retryTimer: ReturnType<typeof setTimeout> | null = null;
+let debounceTimer: ReturnType<typeof setTimeout> | null = null;
+let failures = 0;
+
+/** 곧 동기화 (기기에서 고친 직후 · 앱이 앞으로 나올 때) */
+export function requestSync(delayMs = 300) {
+  if (!LOCAL_DB_ENABLED) return;
+  if (debounceTimer) clearTimeout(debounceTimer);
+  debounceTimer = setTimeout(() => {
+    debounceTimer = null;
+    void syncNow();
+  }, delayMs);
+}
+
+/** 지금 동기화하고 끝날 때까지 기다림 (이미 도는 중이면 한 번 더) */
+export function syncNow(): Promise<void> {
+  if (!LOCAL_DB_ENABLED) return Promise.resolve();
+  if (running) {
+    rerun = true;
+    return running;
+  }
+  running = (async () => {
+    try {
+      do {
+        rerun = false;
+        await runOnce();
+      } while (rerun);
+    } finally {
+      running = null;
+    }
+  })();
+  return running;
+}
+
+function scheduleRetry() {
+  if (retryTimer) clearTimeout(retryTimer);
+  retryTimer = setTimeout(() => {
+    retryTimer = null;
+    void syncNow();
+  }, retryDelayMs(failures));
+  failures++;
+}
+
+let started = false;
+/** 앱 시작 시 한 번 — 앞으로 나올 때마다 동기화 */
+export function startSync() {
+  if (!LOCAL_DB_ENABLED || started) return;
+  started = true;
+  AppState.addEventListener('change', (s) => {
+    if (s === 'active') requestSync(0);
+  });
+  requestSync(0);
+}
+
+class OfflineError extends Error {}
+
+async function runOnce() {
+  const userId = await localUserId();
+  if (!userId) return;
+  await ensureUser(userId);
+  setState({ syncing: true });
+  let changed = false;
+  try {
+    changed = (await pushAll()) || changed;
+    changed = (await pullAll()) || changed;
+    failures = 0;
+    if (retryTimer) clearTimeout(retryTimer);
+    retryTimer = null;
+    setState({ online: true });
+  } catch (e) {
+    if (e instanceof OfflineError) setState({ online: false });
+    scheduleRetry();
+  } finally {
+    await refreshPending();
+    setState({ syncing: false });
+    if (changed) emitDataChanged();
+  }
+}
+
+// ───────────────────────── 올리기 ─────────────────────────
+
+/** 큐를 순서대로 올림. 로컬 값이 바뀌었으면(재번호·거절 되돌림) true */
+async function pushAll(): Promise<boolean> {
+  let changed = false;
+  for (;;) {
+    const op = await peekOutbox();
+    if (!op) return changed;
+    const res = await send(op);
+    if (!res.error) {
+      await removeOutbox(op.seq);
+      continue;
+    }
+    const outcome = classifyPushError({ ...res.error, status: res.status });
+    switch (outcome) {
+      case 'already_exists':
+        await removeOutbox(op.seq);
+        break;
+      case 'offline':
+        throw new OfflineError();
+      case 'retry':
+        await updateOutbox(op.seq, { attempts: op.attempts + 1 });
+        throw new Error('retry');
+      case 'round_conflict':
+        if (op.attempts >= 3) {
+          await reject(op);
+        } else {
+          await renumberRound(op);
+        }
+        changed = true;
+        break;
+      case 'goal_conflict':
+        if (op.attempts >= 3) await reject(op);
+        else await mergeGoal(op);
+        changed = true;
+        break;
+      case 'rejected':
+        await reject(op);
+        changed = true;
+        break;
+    }
+  }
+}
+
+async function send(op: OutboxOp) {
+  const supabase = getSupabase();
+  const payload = pushPayload(op);
+  const res =
+    op.kind === 'insert'
+      ? await supabase.from(op.table).insert({ id: op.rowId, ...payload })
+      : // 최근 수정 우선: 서버 행이 이 수정보다 나중에 고쳐졌으면 0행 (DB set_sync_times 와 짝)
+        await supabase
+          .from(op.table)
+          .update(payload)
+          .eq('id', op.rowId)
+          .lte('updated_at', op.updatedAt);
+  return { error: res.error, status: res.status };
+}
+
+/** 같은 작품 같은 회차 번호가 서버에 이미 있음 → 서버·기기 회차 다음 번호로 다시 매김 */
+async function renumberRound(op: OutboxOp) {
+  const local = await readRow<Record<string, any>>('records', op.rowId);
+  const workId = (op.patch.work_id as string | undefined) ?? local?.work_id;
+  const { data, error } = await getSupabase().from('records').select('round').eq('work_id', workId);
+  if (error) throw new OfflineError();
+  const others = (await readRows<{ id: string; round: number }>('records', workId)).filter(
+    (r) => r.id !== op.rowId,
+  );
+  const round = nextRoundNumber([...(data ?? []), ...others]);
+  await updateOutbox(op.seq, { patch: { ...op.patch, round }, attempts: op.attempts + 1 });
+  if (local) await writeLocal([{ tbl: 'records', id: op.rowId, data: { ...local, round } }]);
+}
+
+/** 같은 해·종류 목표가 서버에 이미 있음(다른 기기에서 만듦) → 그 행에 이 변경을 합침 */
+async function mergeGoal(op: OutboxOp) {
+  const local = await readRow<Record<string, any>>('goals', op.rowId);
+  const year = op.patch.year ?? local?.year;
+  const type = op.patch.type ?? local?.type;
+  const { data, error } = await getSupabase()
+    .from('goals')
+    .select('*')
+    .eq('year', year)
+    .eq('type', type)
+    .maybeSingle();
+  if (error) throw new OfflineError();
+  if (!data) {
+    await updateOutbox(op.seq, { attempts: op.attempts + 1 });
+    return;
+  }
+  await retargetOutbox('goals', op.rowId, data.id);
+  await updateOutbox(op.seq, { attempts: op.attempts + 1 });
+  await deleteRow('goals', op.rowId);
+  await writeLocal([{ tbl: 'goals', id: data.id, data: { ...data, ...op.patch, id: data.id } }]);
+}
+
+/** 서버가 거절한 변경 — 버리고 서버 값으로 되돌림 (서버에 없으면 로컬에서도 지움) */
+async function reject(op: OutboxOp) {
+  await removeOutbox(op.seq);
+  setState({ rejected: state.rejected + 1 });
+  const { data, error } = await getSupabase()
+    .from(op.table)
+    .select('*')
+    .eq('id', op.rowId)
+    .maybeSingle();
+  if (error) return; // 다음 받기에서 맞춰짐
+  if (data) await applyPulled(op.table, [data], 'id', true);
+  else await deleteRow(op.table, op.rowId);
+}
+
+// ───────────────────────── 받기 ─────────────────────────
+
+async function pullPages(
+  page: (from: number, to: number) => PromiseLike<{ data: any[] | null; error: any }>,
+): Promise<any[]> {
+  const rows: any[] = [];
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await page(from, from + PAGE - 1);
+    if (error) {
+      throw classifyPushError(error) === 'offline' ? new OfflineError() : new Error(error.message);
+    }
+    rows.push(...(data ?? []));
+    if (!data || data.length < PAGE) return rows;
+  }
+}
+
+async function pullAll(): Promise<boolean> {
+  const supabase = getSupabase();
+  const cursor = await getMeta('cursor');
+  const since = pullSince(cursor);
+  const seen: (string | null)[] = [];
+  let changed = 0;
+
+  for (const tbl of PULL_USER_TABLES) {
+    const pk = primaryKey(tbl);
+    const rows = await pullPages((a, b) => {
+      let q = supabase.from(tbl).select('*');
+      if (since) q = q.gt('server_updated_at', since);
+      return q.order('server_updated_at').order(pk).range(a, b);
+    });
+    changed += await applyPulled(tbl, rows, pk);
+    for (const r of rows) seen.push(r.server_updated_at);
+  }
+
+  for (const [tbl, fn] of [
+    ['works', 'sync_pull_works'],
+    ['editions', 'sync_pull_editions'],
+  ] as const) {
+    const rows = await pullPages((a, b) =>
+      supabase.rpc(fn, { p_since: since }).order('id').range(a, b),
+    );
+    changed += await applyPulled(tbl, rows);
+    for (const r of rows) seen.push(r.updated_at);
+  }
+
+  await setMeta('cursor', advanceCursor(cursor, seen) ?? new Date(0).toISOString());
+  return changed > 0;
+}
+
+/** 방금 온라인으로 만든 작품(검색 등록 · 직접 등록)을 바로 로컬에 받아 둠 */
+export async function cacheWork(workId: string): Promise<void> {
+  if (!LOCAL_DB_ENABLED) return;
+  const supabase = getSupabase();
+  const [work, editions] = await Promise.all([
+    supabase.from('works').select('*').eq('id', workId).maybeSingle(),
+    supabase.from('editions').select('*').eq('work_id', workId),
+  ]);
+  if (work.data) await applyPulled('works', [work.data]);
+  if (editions.data) await applyPulled('editions', editions.data);
+}
+
+/**
+ * 로컬 읽기 전에 — 이 사용자로 한 번이라도 받아 둔 적이 없으면 먼저 받음.
+ * 처음인데 연결이 없으면 보여 줄 것이 없으므로 network 오류.
+ */
+export async function ensureLocalReady(): Promise<string> {
+  const userId = await localUserId();
+  if (!userId) throw new ApiError('bad_request', '로그인이 필요해요.');
+  if ((await getMeta('user_id')) !== userId || !(await getMeta('cursor'))) await syncNow();
+  if (!(await getMeta('cursor'))) {
+    throw new ApiError('network', '처음 한 번은 인터넷 연결이 필요해요. 연결을 확인해 주세요.');
+  }
+  return userId;
+}
+
+/** 로컬 테이블 이름 (타입 확인용 재노출) */
+export type { LocalTable };

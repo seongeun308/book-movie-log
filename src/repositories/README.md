@@ -2,6 +2,20 @@
 
 데이터 접근 계층 (IMPLEMENTATION §0-A, §2.3).
 
-- 화면 → `queries/` 훅 → **여기** → Supabase. 화면·컴포넌트는 Supabase를 직접 import 하지 않음 (ESLint로 막음).
-- 각 저장소는 인터페이스(`types.ts`)와 Supabase 구현을 나눠 둔다. Phase 2에 expo-sqlite 로컬 구현으로 바꿔 끼울 때 화면 코드는 그대로.
+- 화면 → `queries/` 훅 → **여기** → 로컬 DB / Supabase. 화면·컴포넌트는 Supabase를 직접 import 하지 않음 (ESLint로 막음).
 - 쓰기는 `newId()`(UUID v7)로 만든 id로 insert, 삭제는 `deleted_at` 소프트 삭제.
+
+## 오프라인 · 동기화 (Phase 2 ①, `local/`)
+
+- **기기(iOS · Android)**: 기록 · 리뷰 · 문장 · 목표는 expo-sqlite 로컬 DB(`local/db.ts`)에 바로 쓰고 쓰기 큐(outbox)에 쌓음.
+  리스트 · 캘린더 · 상세 · 리뷰 · 문장 · 목표 · 설정 읽기도 로컬 DB. 각 함수는 `LOCAL_DB_ENABLED` 로 분기하고
+  아래 기존 Supabase 코드는 웹에서 그대로 씀.
+- **웹**: `local/db.web.ts` (`LOCAL_DB_ENABLED = false`) — 지금처럼 Supabase 직결.
+- **동기화**(`local/sync.ts`): 큐를 순서대로 올림(최근 수정 우선 — `update … where updated_at <= 수정 시각`) →
+  `server_updated_at` 커서로 증분 받기(2분 겹침), 작품 · 판본은 `sync_pull_works` · `sync_pull_editions` RPC.
+  규칙(오류 분류 · 재시도 간격 · 커서 · v_work_summary/v_calendar_entries 로컬 계산)은 `domain/sync.ts` + Vitest,
+  서버 쪽은 `20261214000000_offline_sync.sql`(`set_sync_times` 트리거) + pgTAP.
+- **온라인 전용**: 검색 · 작품 등록(Edge Function), 표지 바꾸기(Storage), 통계 그래프 RPC, 내 기록 내용 검색,
+  백업 내보내기, 설정 · 닉네임 바꾸기, 계정 삭제. 오프라인이면 `ApiError('network')`.
+- 회차 번호가 다른 기기와 겹치면 올릴 때 다음 번호로 다시 매기고, 같은 해·종류 목표는 서버 행에 합침.
+  서버 규칙이 거절한 변경은 버리고 서버 값으로 되돌림(27 알림).

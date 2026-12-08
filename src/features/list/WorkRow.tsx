@@ -6,6 +6,7 @@ import ReanimatedSwipeable, {
 
 import { Cover } from '@/components/Cover';
 import { StatusBadge } from '@/components/StatusBadge';
+import { SyncBadge } from '@/components/SyncStatus';
 import { Text } from '@/components/Text';
 import { genreName } from '@/domain/genre';
 import { statusLabel } from '@/domain/status';
@@ -135,6 +136,7 @@ export const WorkRow = memo(function WorkRow({
           <Text variant="bodyMedium" numberOfLines={1}>
             {item.title}
           </Text>
+          <SyncBadge workId={item.workId} />
           {meta ? (
             <Text variant="caption" color="textSecondary" numberOfLines={1}>
               {meta}

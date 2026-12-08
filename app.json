@@ -80,6 +80,14 @@
           "recordAudioAndroid": false,
           "barcodeScannerEnabled": true
         }
+      ],
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/images/android-icon-monochrome.png",
+          "color": "#1A1A1A",
+          "enableRemoteNotifications": false
+        }
       ]
     ],
     "experiments": {

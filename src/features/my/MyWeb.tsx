@@ -34,17 +34,12 @@ const TWO_COLUMN = 960;
 /** 아직 없는 메뉴 — "준비 중" */
 const COMING: { label: string; desc: string; icon: SFSymbol }[] = [
   { label: '홈 화면 위젯', desc: '앱에서 설정해요', icon: 'square.grid.2x2' },
-  {
-    label: '다른 앱에서 가져오기',
-    desc: '쓰던 기록 앱의 기록 옮기기',
-    icon: 'square.and.arrow.down',
-  },
 ];
 
 /**
  * W7 MY (웹) — 프로필 띠(아바타 · 닉네임 · 기록 기간 · 프로필 수정 · 설정 → W8) + 누적 수 4개
  * → 올해 목표 카드 2개(남은 기간에 필요한 양) → 리뷰 모아보기 최근 3개 | 문장 카드 최근 3장
- * → 서재 꾸미기(21 모달) · 백업 · 내보내기(JSON · CSV 내려받기) · 아직 없는 메뉴는 "준비 중". 숫자는 17 과 같음.
+ * → 서재 꾸미기(21 모달) · 올해의 기록 리캡 · 백업 · 내보내기(JSON · CSV 내려받기) · 아직 없는 메뉴는 "준비 중". 숫자는 17 과 같음.
  */
 export function MyWeb() {
   const { colors } = useTheme();
@@ -145,6 +140,27 @@ export function MyWeb() {
                 <Text>서재 꾸미기</Text>
                 <Text variant="caption" color="textSecondary">
                   벽지 · 액자 · 책장 재질
+                </Text>
+              </View>
+              <SymbolView name="chevron.right" tintColor={colors.textSecondary} size={12} />
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="올해의 기록 리캡, 한 해를 넘겨 보고 이미지로 저장"
+              onPress={() => router.push('/recap')}
+              style={({ hovered }: WebPressState) => [
+                styles.soon,
+                styles.ready,
+                {
+                  borderColor: colors.border,
+                  backgroundColor: hovered ? colors.surface : 'transparent',
+                },
+              ]}>
+              <SymbolView name="sparkles" tintColor={colors.text} size={20} />
+              <View style={styles.flex}>
+                <Text>올해의 기록 리캡</Text>
+                <Text variant="caption" color="textSecondary">
+                  한 해를 넘겨 보고 이미지로 저장
                 </Text>
               </View>
               <SymbolView name="chevron.right" tintColor={colors.textSecondary} size={12} />

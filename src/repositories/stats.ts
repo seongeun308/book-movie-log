@@ -1,5 +1,5 @@
 import { resolveCover, type CoverOverride } from '@/domain/cover';
-import type { DoneRound } from '@/domain/stats';
+import type { RecapRound } from '@/domain/recap';
 import type { Bucket, StatsAllTime, StatsOverview, StatWork } from '@/domain/statsCharts';
 import type { IsoDate, WorkType } from '@/domain/types';
 import { getSupabase } from '@/lib/supabase';
@@ -14,7 +14,7 @@ import { fetchAllPages, fetchMyCoverOverrides } from './workList';
  * 기간·범위별 완료 수는 화면에서 계산 (domain/stats) — 이전 기간 대비·목표 진행이 같이 씀.
  * 그래프·장르·평점 집계는 아래 RPC.
  */
-export async function fetchDoneRounds(): Promise<DoneRound[]> {
+export async function fetchDoneRounds(): Promise<RecapRound[]> {
   // 기기: 로컬 DB 에서 (목표 진행 · 기본 통계 숫자는 오프라인에서도). 그래프 RPC 는 온라인 전용
   if (LOCAL_DB_ENABLED) {
     await ensureLocalReady();
@@ -22,21 +22,33 @@ export async function fetchDoneRounds(): Promise<DoneRound[]> {
     const typeOf = new Map(works.map((w) => [w.id as string, w.type as WorkType]));
     return records
       .filter((r) => r.status === 'done' && !r.deleted_at && typeOf.has(r.work_id))
-      .map((r) => ({ type: typeOf.get(r.work_id)!, finishedDate: r.finished_date }));
+      .map((r) => toRound(r, typeOf.get(r.work_id)!));
   }
   const supabase = getSupabase();
   const rows = await fetchAllPages<any>(
     (a, b) =>
       supabase
         .from('records')
-        .select('id, finished_date, works!inner(type)')
+        .select('id, work_id, round, started_date, finished_date, rating, works!inner(type)')
         .eq('status', 'done')
         .is('deleted_at', null)
         .order('id')
         .range(a, b),
     '통계를 불러오지 못했어요.',
   );
-  return rows.map((r) => ({ type: r.works.type, finishedDate: r.finished_date }));
+  return rows.map((r) => toRound(r, r.works.type));
+}
+
+/** 완료 회차 한 행 → 통계 · 목표 · 연말 리캡이 같이 쓰는 모양 */
+function toRound(r: any, type: WorkType): RecapRound {
+  return {
+    type,
+    finishedDate: r.finished_date ?? null,
+    workId: r.work_id,
+    round: Number(r.round),
+    startedDate: r.started_date ?? null,
+    rating: r.rating == null ? null : Number(r.rating),
+  };
 }
 
 // ───────────────────────── Phase 2 ④ 통계 확장 (집계 RPC) ─────────────────────────

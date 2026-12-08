@@ -4,6 +4,8 @@ export const queryKeys = {
   profile: ['profile'] as const,
   /** 18 설정 (profiles.settings) */
   settings: ['profile', 'settings'] as const,
+  /** 18 알림 설정 — 기기에만 저장 (AsyncStorage) */
+  reminderPrefs: ['device', 'reminder-prefs'] as const,
   search: (scope: string, query: string) => ['search', scope, query] as const,
   searchAll: ['search'] as const,
   /** W10 카드 쪽수·러닝타임 — 물은 키 목록 기준. 기록이 바뀌어도 그대로라 search 밖에 둠 */

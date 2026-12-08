@@ -5,10 +5,8 @@ import { Button } from '@/components/Button';
 import { Text } from '@/components/Text';
 import { useTheme } from '@/theme/ThemeProvider';
 import { radius, spacing } from '@/theme/tokens';
-import { Alert } from '@/lib/alert';
+import { openDecor } from '@/features/decor/openDecor';
 import { openGoals } from '@/features/goals/openGoals';
-
-const comingSoon = (what: string) => Alert.alert(what, '준비 중이에요.');
 
 const GUIDE = [
   {
@@ -22,9 +20,9 @@ const GUIDE = [
     onPress: openGoals,
   },
   {
-    title: '다른 앱에서 가져오기',
-    desc: '쓰던 기록 앱의 기록을 옮겨요',
-    onPress: () => comingSoon('가져오기'),
+    title: '서재 꾸미기',
+    desc: '포스터 벽 벽지 · 액자, 책장 재질 고르기',
+    onPress: () => openDecor('wall'),
   },
 ] as const;
 

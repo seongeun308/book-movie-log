@@ -39,6 +39,24 @@ export type ImportInput =
 
 export type ImportResult = { workId: string; editionId: string | null };
 
+/**
+ * 소개·출연진이 생기기 전에 저장된 작품을 채움 — import-work refresh (서버가 작품당 한 번만 외부 API 호출).
+ * 기기 로컬 DB 는 서버가 이미 채운 작품이라도 예전에 받은 행(새 컬럼 없음)일 수 있으므로 늘 다시 받아 둠.
+ * 돌려주는 값: 상세를 다시 읽어야 하는지
+ */
+export async function refreshWorkInfo(workId: string): Promise<boolean> {
+  const { data, error } = await getSupabase().functions.invoke<{ updated: boolean }>(
+    'import-work',
+    { body: { type: 'refresh', workId } },
+  );
+  if (error) throw await toApiError(error);
+  if (LOCAL_DB_ENABLED) {
+    await cacheWork(workId).catch(() => undefined);
+    return true;
+  }
+  return !!data?.updated;
+}
+
 /** 검색 결과를 공유 캐시(works·editions)에 저장 — import-work Edge Function */
 export async function importWork(input: ImportInput): Promise<ImportResult> {
   const { data, error } = await getSupabase().functions.invoke<ImportResult>('import-work', {

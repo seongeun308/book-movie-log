@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 
 import { coverTarget, findOverride, resolveCover } from '@/domain/cover';
-import { editionLine } from '@/domain/detail';
+import { countryName, editionLine } from '@/domain/detail';
 import { latestRound } from '@/domain/status';
 import { Alert } from '@/lib/alert';
 import { isWeb } from '@/lib/responsive';
@@ -55,7 +55,7 @@ export function useDetailModel(data: WorkDetail, initialRecordId?: string) {
           .join(' · ') || null;
   const facts = (
     work.type === 'movie'
-      ? [year, work.runtime ? `${work.runtime}분` : null, work.country]
+      ? [year, work.runtime ? `${work.runtime}분` : null, countryName(work.country)]
       : [edition?.publisher, year, edition?.pageCount ? `${edition.pageCount}쪽` : null]
   ).filter(Boolean) as string[];
   const editionsText = editionLine(records, editions);

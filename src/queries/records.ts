@@ -11,7 +11,14 @@ import {
   type ChangeStatusInput,
   type RecordMeta,
 } from '@/repositories/records';
-import { fetchWorkDetail, type RoundRecord, type WorkDetail } from '@/repositories/workDetail';
+import { needsInfoRefresh } from '@/domain/workInfo';
+import {
+  fetchWorkDetail,
+  type RoundRecord,
+  type WorkDetail,
+  type WorkInfo,
+} from '@/repositories/workDetail';
+import { refreshWorkInfo } from '@/repositories/works';
 
 import { queryClient } from './client';
 import { queryKeys } from './keys';
@@ -30,6 +37,27 @@ export function useWorkDetail(workId: string | undefined) {
     queryKey: queryKeys.works.detail(workId ?? ''),
     queryFn: () => fetchWorkDetail(workId!),
     enabled: !!workId,
+  });
+}
+
+/**
+ * 소개·출연진이 비어 있는 이전 작품이면 상세를 열 때 한 번 채우고 상세를 새로 받음.
+ * 세션 동안 작품당 한 번만(실패·오프라인이면 조용히 넘어가고 다음 실행 때 다시).
+ */
+export function useWorkInfoRefresh(work: WorkInfo | undefined) {
+  const workId = work?.id ?? '';
+  return useQuery({
+    queryKey: queryKeys.works.infoRefresh(workId),
+    queryFn: async () => {
+      const updated = await refreshWorkInfo(workId);
+      if (updated)
+        await queryClient.invalidateQueries({ queryKey: queryKeys.works.detail(workId) });
+      return updated;
+    },
+    enabled: !!work && needsInfoRefresh(work),
+    staleTime: Infinity,
+    gcTime: Infinity,
+    retry: false,
   });
 }
 

@@ -40,6 +40,7 @@ import { radius, spacing } from '@/theme/tokens';
 
 import { RoundMeta } from './RoundMeta';
 import { useDetailModel } from './useDetailModel';
+import { WorkInfoSections } from './WorkInfoSections';
 import { openNewQuote } from '@/features/quote/openNewQuote';
 
 /** 리뷰 한 줄 길이 제한 (46자 안팎, SCREENS W3) */
@@ -47,7 +48,8 @@ const REVIEW_MAX_WIDTH = 720;
 
 /**
  * W3 작품 상세 (웹 ≥768px) — 기능은 04 와 같고 배치만 다름.
- * 표지를 흐리게 깐 히어로 → 내 기록(회차 카드 가로 나열 · 진행 단계 막대 · 평점) → 선택 회차 리뷰(펼침) → 문장 카드 3열.
+ * 표지를 흐리게 깐 히어로 → 내 기록(회차 카드 가로 나열 · 진행 단계 막대 · 평점) → 선택 회차 리뷰(펼침) → 문장 카드 3열
+ * → 작품 정보(기본 정보 · 감독/저자 · 출연 · 카테고리 · 소개).
  */
 export function WorkDetailWeb({
   data,
@@ -205,6 +207,11 @@ export function WorkDetailWeb({
               </Text>
             </View>
           )}
+          <WorkInfoSections
+            work={work}
+            edition={model.edition ?? data.editions[0] ?? null}
+            layout="web"
+          />
         </PageContainer>
       </ScrollView>
     </>

@@ -92,3 +92,103 @@ export function roundPeriod(record: RecordDates & { status: RecordStatus }): str
   const current = record[DATE_FIELD[record.status]];
   return current ? formatDotDate(current) : null;
 }
+
+// ───────────────────────── 작품 정보 (04 · W3 아래쪽) ─────────────────────────
+
+/** TMDB 제작 국가(ISO 3166-1) → 한국어. KOBIS 는 이미 한국어 이름이라 그대로, 모르는 코드도 그대로 */
+const COUNTRY_NAMES: Record<string, string> = {
+  KR: '한국',
+  US: '미국',
+  JP: '일본',
+  CN: '중국',
+  HK: '홍콩',
+  TW: '대만',
+  GB: '영국',
+  FR: '프랑스',
+  DE: '독일',
+  IT: '이탈리아',
+  ES: '스페인',
+  CA: '캐나다',
+  AU: '호주',
+  NZ: '뉴질랜드',
+  IN: '인도',
+  TH: '태국',
+  SE: '스웨덴',
+  DK: '덴마크',
+  NO: '노르웨이',
+  FI: '핀란드',
+  BE: '벨기에',
+  NL: '네덜란드',
+  IE: '아일랜드',
+  AT: '오스트리아',
+  CH: '스위스',
+  PL: '폴란드',
+  RU: '러시아',
+  MX: '멕시코',
+  BR: '브라질',
+  AR: '아르헨티나',
+  IR: '이란',
+  TR: '튀르키예',
+};
+
+export function countryName(country: string | null): string | null {
+  if (!country) return null;
+  return COUNTRY_NAMES[country.toUpperCase()] ?? country;
+}
+
+export type InfoRow = { label: string; value: string };
+
+/**
+ * 기본 정보 표 — 값이 있는 줄만. 제목은 화면 위에 이미 있으므로 원제부터.
+ * 영화: 원제 · 개봉 · 상영 시간 · 국가 / 책: 원제 · 출판사 · 출간일 · 쪽수 · 판본 · ISBN (선택 회차의 판본 기준)
+ */
+export function basicInfoRows(
+  work: {
+    type: WorkType;
+    title: string;
+    originalTitle: string | null;
+    releaseDate: IsoDate | null;
+    runtime: number | null;
+    country: string | null;
+  },
+  edition: {
+    publisher: string | null;
+    publishedDate: IsoDate | null;
+    pageCount: number | null;
+    editionLabel: string | null;
+    isbn13: string | null;
+  } | null,
+): InfoRow[] {
+  const original =
+    work.originalTitle && work.originalTitle !== work.title ? work.originalTitle : null;
+  const rows: [string, string | null | undefined][] =
+    work.type === 'movie'
+      ? [
+          ['원제', original],
+          ['개봉', work.releaseDate && formatDotDate(work.releaseDate)],
+          ['상영 시간', work.runtime ? `${work.runtime}분` : null],
+          ['국가', countryName(work.country)],
+        ]
+      : [
+          ['원제', original],
+          ['출판사', edition?.publisher],
+          [
+            '출간일',
+            (edition?.publishedDate ?? work.releaseDate) &&
+              formatDotDate((edition?.publishedDate ?? work.releaseDate)!),
+          ],
+          ['쪽수', edition?.pageCount ? `${edition.pageCount}쪽` : null],
+          ['판본', edition?.editionLabel],
+          ['ISBN', edition?.isbn13],
+        ];
+  return rows
+    .filter((r): r is [string, string] => !!r[1])
+    .map(([label, value]) => ({ label, value }));
+}
+
+/** 작품 소개를 처음에 접어 둘 만큼 긴지 (대략 앱 4~5줄) */
+export const OVERVIEW_FOLD_CHARS = 160;
+
+export function isLongOverview(text: string): boolean {
+  return text.length > OVERVIEW_FOLD_CHARS;
+}

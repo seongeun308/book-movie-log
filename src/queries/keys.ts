@@ -12,6 +12,8 @@ export const queryKeys = {
     all: ['works'] as const,
     detail: (workId: string) => ['works', workId] as const,
     tmdbPosters: (workId: string) => ['works', workId, 'tmdb-posters'] as const,
+    /** 소개·출연진 채우기 — detail 아래에 두면 상세를 새로 받을 때마다 같이 불려서 밖에 둠 */
+    infoRefresh: (workId: string) => ['work-info-refresh', workId] as const,
   },
   records: {
     all: ['records'] as const,

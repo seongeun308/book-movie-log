@@ -3,6 +3,7 @@ import { AppState } from 'react-native';
 import { nextRoundNumber } from '@/domain/status';
 import {
   advanceCursor,
+  canDiscardLocal,
   classifyPushError,
   primaryKey,
   PULL_USER_TABLES,
@@ -19,15 +20,17 @@ import { ApiError } from '../errors';
 import {
   applyPulled,
   deleteRow,
+  discardLocal,
   getMeta,
+  lastUser,
   LOCAL_DB_ENABLED,
   outboxSummary,
   peekOutbox,
   readRow,
   readRows,
   removeOutbox,
-  resetLocal,
   retargetOutbox,
+  selectUser,
   setMeta,
   updateOutbox,
   writeLocal,
@@ -82,20 +85,13 @@ async function refreshPending() {
 
 // ───────────────────────── 사용자 ─────────────────────────
 
-/** 기기에 저장된 세션의 사용자 (네트워크 없이) */
+/** 기기에 저장된 세션의 사용자 (네트워크 없이). 그 사용자의 로컬 DB 를 고름 */
 export async function localUserId(): Promise<string | null> {
   const { data, error } = await getSupabase().auth.getSession();
-  if (data.session) return data.session.user.id;
-  // 오프라인에서 토큰이 만료돼 갱신에 실패한 경우 — 로그아웃이 아니므로 기기 DB 의 사용자로 계속
-  if (error) return getMeta('user_id');
-  return null;
-}
-
-async function ensureUser(userId: string) {
-  const owner = await getMeta('user_id');
-  if (owner === userId) return;
-  if (owner) await resetLocal();
-  await setMeta('user_id', userId);
+  // 오프라인에서 토큰이 만료돼 갱신에 실패한 경우 — 로그아웃이 아니므로 마지막 사용자로 계속
+  const userId = data.session?.user.id ?? (error ? await lastUser() : null);
+  if (userId) await selectUser(userId);
+  return userId;
 }
 
 // ───────────────────────── 실행 제어 ─────────────────────────
@@ -161,7 +157,6 @@ class OfflineError extends Error {}
 async function runOnce() {
   const userId = await localUserId();
   if (!userId) return;
-  await ensureUser(userId);
   setState({ syncing: true });
   let changed = false;
   try {
@@ -358,11 +353,58 @@ export async function cacheWork(workId: string): Promise<void> {
 export async function ensureLocalReady(): Promise<string> {
   const userId = await localUserId();
   if (!userId) throw new ApiError('bad_request', '로그인이 필요해요.');
-  if ((await getMeta('user_id')) !== userId || !(await getMeta('cursor'))) await syncNow();
+  if (!(await getMeta('cursor'))) await syncNow();
   if (!(await getMeta('cursor'))) {
     throw new ApiError('network', '처음 한 번은 인터넷 연결이 필요해요. 연결을 확인해 주세요.');
   }
   return userId;
+}
+
+// ───────────────────────── 로그아웃 ─────────────────────────
+
+/** 로그아웃 전 올리기를 기다리는 최대 시간 — 연결이 느려도 대화상자가 너무 늦게 뜨지 않게 */
+const SIGN_OUT_SYNC_TIMEOUT_MS = 8_000;
+
+/** 로그아웃 전에 — 남은 변경이 있으면 먼저 올려 보고, 그래도 남은 건수를 돌려줌 */
+export async function pendingBeforeSignOut(): Promise<number> {
+  if (!LOCAL_DB_ENABLED || !(await localUserId())) return 0;
+  if ((await outboxSummary()).count === 0) return 0;
+  await Promise.race([
+    syncNow().catch(() => undefined),
+    new Promise((r) => setTimeout(r, SIGN_OUT_SYNC_TIMEOUT_MS)),
+  ]);
+  await refreshPending();
+  return state.pending;
+}
+
+/** 지우려는데 올리지 못한 변경이 남아 있고 사용자가 확인하지 않았을 때 */
+export class PendingChangesError extends Error {
+  constructor(readonly pending: number) {
+    super(`아직 올리지 못한 변경 ${pending}건이 있어요.`);
+  }
+}
+
+/** 지우기 전 확인 — 확인 없이 대기 건을 지우려 하면 PendingChangesError */
+export async function assertCanDiscard(confirmedLoss: boolean): Promise<string | null> {
+  if (!LOCAL_DB_ENABLED) return null;
+  const userId = await localUserId();
+  if (!userId) return null;
+  const { count } = await outboxSummary();
+  if (!canDiscardLocal(count, confirmedLoss)) throw new PendingChangesError(count);
+  return userId;
+}
+
+/** 이 사용자의 기기 데이터를 지움 — 돌고 있는 동기화가 끝난 뒤 */
+export async function discardLocalData(userId: string | null): Promise<void> {
+  if (!LOCAL_DB_ENABLED || !userId) return;
+  if (retryTimer) clearTimeout(retryTimer);
+  if (debounceTimer) clearTimeout(debounceTimer);
+  retryTimer = debounceTimer = null;
+  await running?.catch(() => undefined);
+  await discardLocal(userId);
+  pendingWorkIds = new Set();
+  setState({ online: true, pending: 0, syncing: false, rejected: 0 });
+  emitDataChanged();
 }
 
 /** 로컬 테이블 이름 (타입 확인용 재노출) */

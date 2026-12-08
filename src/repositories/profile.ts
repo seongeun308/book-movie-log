@@ -2,8 +2,8 @@ import { getSupabase } from '@/lib/supabase';
 
 import { signOutProviders } from './authProviders';
 import { ApiError, toApiError } from './errors';
-import { LOCAL_DB_ENABLED, readRow, resetLocal } from './local/db';
-import { ensureLocalReady, requestSync } from './local/sync';
+import { LOCAL_DB_ENABLED, readRow } from './local/db';
+import { discardLocalData, ensureLocalReady, localUserId, requestSync } from './local/sync';
 
 export type Profile = {
   nickname: string | null;
@@ -45,7 +45,7 @@ export async function deleteAccount(): Promise<void> {
   const { error } = await supabase.functions.invoke('delete-account', { body: { confirm: true } });
   if (error) throw await toApiError(error);
   // 기기에 남은 기록도 지움 (올리지 못한 변경 포함 — 계정이 사라졌으므로)
-  if (LOCAL_DB_ENABLED) await resetLocal().catch(() => undefined);
+  if (LOCAL_DB_ENABLED) await discardLocalData(await localUserId()).catch(() => undefined);
   await signOutProviders();
   await supabase.auth.signOut({ scope: 'local' });
 }

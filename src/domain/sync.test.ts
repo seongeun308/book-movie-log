@@ -4,13 +4,16 @@ import {
   advanceCursor,
   applyLocalPatch,
   calendarRows,
+  canDiscardLocal,
   classifyPushError,
+  localDbName,
   offlineBannerText,
   pullSince,
   pushPayload,
   reconnectToastText,
   retryDelayMs,
   shouldApplyPulled,
+  signOutConfirm,
   summarizeWorks,
   type RecordRow,
   type WorkRow,
@@ -227,5 +230,30 @@ describe('calendarRows (v_calendar_entries + 기간)', () => {
       ['a', '2026-03-10'],
       ['b', '2026-03-10'],
     ]);
+  });
+});
+
+describe('로그아웃 · 계정 전환', () => {
+  it('올리지 못한 변경이 있으면 사라진다고 확인을 받음', () => {
+    expect(signOutConfirm(3)).toEqual({
+      title: '아직 올리지 못한 변경 3건이 있어요.',
+      message: '로그아웃하면 이 기기에서 사라져요.',
+      confirmLabel: '그래도 로그아웃',
+    });
+    expect(signOutConfirm(0)).toEqual({ title: '로그아웃할까요?', confirmLabel: '로그아웃' });
+  });
+
+  it('대기 건이 있으면 확인했을 때만 기기 데이터를 지움', () => {
+    expect(canDiscardLocal(0, false)).toBe(true);
+    expect(canDiscardLocal(2, false)).toBe(false);
+    expect(canDiscardLocal(2, true)).toBe(true);
+  });
+
+  it('계정마다 다른 로컬 DB 파일', () => {
+    const a = localDbName('0193A1B2-0000-7000-8000-000000000001');
+    expect(a).toBe('local-0193a1b2-0000-7000-8000-000000000001.db');
+    expect(localDbName('0193a1b2-0000-7000-8000-000000000002')).not.toBe(a);
+    expect(() => localDbName('../x')).toThrow();
+    expect(() => localDbName('')).toThrow();
   });
 });

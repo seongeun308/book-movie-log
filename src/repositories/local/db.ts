@@ -1,6 +1,7 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as SQLite from 'expo-sqlite';
 
-import type { LocalTable, OutboxOp, PushTable } from '@/domain/sync';
+import { localDbName, type LocalTable, type OutboxOp, type PushTable } from '@/domain/sync';
 
 /**
  * 기기 로컬 DB (expo-sqlite) — 오프라인 · 동기화 (IMPLEMENTATION §5-1).
@@ -9,18 +10,47 @@ import type { LocalTable, OutboxOp, PushTable } from '@/domain/sync';
  * 행은 서버 행 모양(JSON, snake_case) 그대로 저장 — repositories 의 변환 함수를 그대로 씀.
  *   rows   (tbl, id) → data JSON, work_id 는 작품별 조회용
  *   outbox 올리지 못한 변경 (seq 순서대로 올림)
- *   meta   사용자 id · 받기 커서
+ *   meta   받기 커서
+ *
+ * 파일은 계정마다 따로(domain localDbName). 다른 계정으로 로그인해도 이전 계정의 큐를 지우지 않고,
+ * 그 계정으로 다시 로그인하면 이어서 올라감. 지우는 것은 로그아웃 · 계정 삭제 때만(discardLocal).
  */
 export const LOCAL_DB_ENABLED = true;
 
 const SCHEMA_VERSION = 1;
 
+/** 마지막 사용자 — 오프라인에서 토큰 갱신에 실패했을 때 어느 계정 파일을 열지 */
+const LAST_USER_KEY = 'local-db-user';
+
+let currentUser: string | null = null;
 let dbPromise: Promise<SQLite.SQLiteDatabase> | null = null;
+
+/** 이 사용자의 로컬 DB 를 씀 (로그인 · 계정 전환 때). 이전 계정 파일은 그대로 둠 */
+export async function selectUser(userId: string): Promise<void> {
+  if (currentUser === userId) return;
+  await closeCurrent();
+  currentUser = userId;
+  await AsyncStorage.setItem(LAST_USER_KEY, userId);
+}
+
+/** 마지막으로 쓴 사용자 (로그아웃하면 없음) */
+export function lastUser(): Promise<string | null> {
+  return AsyncStorage.getItem(LAST_USER_KEY);
+}
+
+async function closeCurrent() {
+  const p = dbPromise;
+  dbPromise = null;
+  if (p) await (await p.catch(() => null))?.closeAsync().catch(() => undefined);
+}
 
 function open(): Promise<SQLite.SQLiteDatabase> {
   if (!dbPromise) {
     dbPromise = (async () => {
-      const db = await SQLite.openDatabaseAsync('local-records.db');
+      const userId = currentUser ?? (await lastUser());
+      if (!userId) throw new Error('로그인이 필요해요.');
+      currentUser = userId;
+      const db = await SQLite.openDatabaseAsync(localDbName(userId));
       await db.execAsync('PRAGMA journal_mode = WAL;');
       const row = await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version');
       if ((row?.user_version ?? 0) < SCHEMA_VERSION) {
@@ -246,8 +276,19 @@ export async function setMeta(key: string, value: string | null): Promise<void> 
   await db.runAsync('INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)', [key, value]);
 }
 
-/** 다른 사용자로 로그인하면 이전 사용자의 로컬 데이터를 모두 지움 */
-export async function resetLocal(): Promise<void> {
-  const db = await open();
-  await db.execAsync('DELETE FROM rows; DELETE FROM outbox; DELETE FROM meta;');
+/**
+ * 이 사용자의 기기 데이터를 지움 (로그아웃 · 계정 삭제). 올리지 못한 변경도 사라지므로
+ * 부르는 쪽이 domain canDiscardLocal 로 확인을 받은 뒤에만.
+ */
+export async function discardLocal(userId: string): Promise<void> {
+  if (currentUser === userId) {
+    const db = await open().catch(() => null);
+    await db
+      ?.execAsync('DELETE FROM rows; DELETE FROM outbox; DELETE FROM meta;')
+      .catch(() => undefined);
+    await closeCurrent();
+    currentUser = null;
+  }
+  await SQLite.deleteDatabaseAsync(localDbName(userId)).catch(() => undefined);
+  if ((await lastUser()) === userId) await AsyncStorage.removeItem(LAST_USER_KEY);
 }

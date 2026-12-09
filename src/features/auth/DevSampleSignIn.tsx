@@ -9,7 +9,7 @@ import { useTheme } from '@/theme/ThemeProvider';
 import { radius, spacing } from '@/theme/tokens';
 
 /**
- * 개발 빌드에서만 — 소셜 로그인 없이 이메일 계정으로 들어감 (로컬: 샘플 계정, 원격 dev: .env.local 테스트 계정).
+ * 개발 빌드에서만 — 소셜 로그인 없이 이메일 계정으로 들어감 (로컬: 샘플 계정, 원격 dev: .env.dev 테스트 계정).
  * 01 로그인(iOS)·W9(웹) 공용. 보여 줄지는 isDevSampleSignInAvailable 로 화면에서 판단.
  */
 export function DevSampleSignIn() {
@@ -21,7 +21,13 @@ export function DevSampleSignIn() {
       disabled={signIn.isPending}
       onPress={() =>
         signIn.mutate(undefined, {
-          onError: (error) => Alert.alert(devLogin?.target === 'dev' ? '테스트 계정으로 들어가지 못했어요' : '샘플 계정으로 들어가지 못했어요', error.message),
+          onError: (error) =>
+            Alert.alert(
+              devLogin?.target === 'dev'
+                ? '테스트 계정으로 들어가지 못했어요'
+                : '샘플 계정으로 들어가지 못했어요',
+              error.message,
+            ),
         })
       }
       style={({ pressed, hovered }: WebPressState) => [

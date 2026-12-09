@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { mergeEnv, parseEnv } from './env-run.mjs';
+import { conflictingKeys, mergeEnv, parseEnv } from './env-run.mjs';
 
 const projects = { dev: 'devref', prod: 'prodref' };
 const local = {
@@ -62,5 +62,21 @@ describe('mergeEnv', () => {
       mergeEnv('dev', {}, { EXPO_PUBLIC_SUPABASE_URL: dev.EXPO_PUBLIC_SUPABASE_URL }, projects),
     ).toThrow();
     expect(() => mergeEnv('prod', {}, dev, projects)).toThrow();
+  });
+});
+
+describe('conflictingKeys — Expo 가 실행 중에 덮어쓰는 파일', () => {
+  it('Supabase · 개발 로그인 키만 골라냄', () => {
+    expect(
+      conflictingKeys({
+        '.env': { EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: 'g' },
+        '.env.local': {
+          EXPO_PUBLIC_SUPABASE_URL: 'u',
+          EXPO_PUBLIC_DEV_LOGIN_EMAIL: 'e',
+          OTHER: 'x',
+        },
+      }),
+    ).toEqual(['.env.local: EXPO_PUBLIC_SUPABASE_URL', '.env.local: EXPO_PUBLIC_DEV_LOGIN_EMAIL']);
+    expect(conflictingKeys({})).toEqual([]);
   });
 });

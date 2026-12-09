@@ -25,6 +25,7 @@
   - `.env.dev` 가 prod 주소면, `.env.localdb` 가 로컬 주소가 아니면 실행이 거부된다.
   - prod 주소 · 키는 개발 PC 파일에 두지 않는다. 예시는 `.env*.example`.
   - 워크트리에 파일이 없으면 메인 체크아웃의 파일을 쓴다.
+  - Expo 는 개발 모드에서 `.env` · `.env.development` · `.env.local` · `.env.development.local` 을 **실행 중에 다시 읽어** 고른 대상을 덮어쓴다. 그래서 이 파일들에 Supabase · 개발 로그인 값이 있으면 실행이 거부된다.
 
 - EAS 빌드: 프로필별 EAS environment 변수 (`eas.json` 의 `environment`)
   - `development` · `preview` → dev 프로젝트 URL · anon 키

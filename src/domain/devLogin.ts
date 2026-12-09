@@ -3,7 +3,7 @@
  *
  * - 개발 빌드(__DEV__)에서만. 운영 빌드에선 늘 꺼짐.
  * - local(로컬 스택): 따로 정하지 않으면 시드 샘플 계정(supabase/seeds/sample_1000.sql).
- * - dev(원격 개발 프로젝트): `.env.local` 의 EXPO_PUBLIC_DEV_LOGIN_EMAIL · EXPO_PUBLIC_DEV_LOGIN_PASSWORD 가
+ * - dev(원격 개발 프로젝트): `.env.dev` 의 EXPO_PUBLIC_DEV_LOGIN_EMAIL · EXPO_PUBLIC_DEV_LOGIN_PASSWORD 가
  *   둘 다 있을 때만 (dev 프로젝트 대시보드에서 만든 테스트 계정). 기본값은 두지 않음.
  * - prod · unknown: 늘 꺼짐 — 운영 DB 에는 개발용 로그인을 두지 않음.
  */

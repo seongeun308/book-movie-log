@@ -6,7 +6,8 @@ export const queryKeys = {
   settings: ['profile', 'settings'] as const,
   /** 18 알림 설정 — 기기에만 저장 (AsyncStorage) */
   reminderPrefs: ['device', 'reminder-prefs'] as const,
-  search: (scope: string, query: string) => ['search', scope, query] as const,
+  /** 03 검색 — 서버엔 늘 '전체'로 묻고 범위는 화면에서 거르므로 검색어만 키 */
+  search: (query: string) => ['search', 'works', query] as const,
   searchAll: ['search'] as const,
   /** W10 카드 쪽수·러닝타임 — 물은 키 목록 기준. 기록이 바뀌어도 그대로라 search 밖에 둠 */
   searchExtents: (keys: string) => ['search-extents', keys] as const,

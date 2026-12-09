@@ -12,8 +12,8 @@ import { LOCAL_DB_ENABLED } from './local/db';
 import { cacheWork } from './local/sync';
 import { localSummaries } from './workList';
 
-/** 03 검색 — search Edge Function (외부 API + 내 기록 표시) */
-export async function searchWorks(query: string, scope: SearchScope): Promise<SearchResponse> {
+/** 03 검색 — search Edge Function (외부 API + 내 기록 표시). 앱은 늘 'all' 로 묻고 범위는 화면에서 거름 */
+export async function searchWorks(query: string, scope: SearchScope = 'all'): Promise<SearchResponse> {
   const { data, error } = await getSupabase().functions.invoke<SearchResponse>('search', {
     body: { query, scope },
   });

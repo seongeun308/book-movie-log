@@ -27,7 +27,7 @@ export function EmptyState() {
 }
 
 /** 27 외부 API 실패 */
-export function ErrorState({ error, onRetry }: { error: Error; onRetry: () => void }) {
+export function ErrorState({ error, onRetry }: { error?: Error | null; onRetry: () => void }) {
   const offline = error instanceof ApiError && error.code === 'network';
   return (
     <View style={styles.center}>

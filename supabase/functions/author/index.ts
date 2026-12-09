@@ -1,9 +1,11 @@
 // 28 · W21 2차 책 저자 상세 — 전거(KAC…)가 있으면 국립중앙도서관 LOD 저자 정보 · 저서(공유 캐시 authors, 7일),
-// 없으면 이름으로 카카오 저자 검색(이름이 정확히 같은 책만, 동명이인 안내). 표지·ISBN 은 카카오로 보강(저장하지 않음).
+// 없으면 이름으로 카카오 저자 검색(이름이 정확히 같은 책만, 동명이인 안내) — 단 그 책 앞 3권의 전거가 하나로
+// 모이면 전거로 (검색 저자 바로가기는 이름 기반이라). 표지·ISBN 은 카카오로 보강(저장하지 않음).
 // 저서에는 호출한 사용자의 기록(상태 배지 · 다른 판본 기록)을 붙임.
 // 약력: 전거의 위키데이터(owl:sameAs)가 있으면 한국어 위키백과 요약(CC BY-SA — 출처 링크). 실패하면 약력 없이.
 // 호출: 전거 — 캐시가 오래됐거나 예전 버전일 때만 LOD 2번(저자 · 저서, 병렬) + 위키 최대 2번
-//       + 카카오 저자 검색 최대 2쪽 / 이름 — 카카오 최대 2쪽.
+//       + 카카오 저자 검색 최대 2쪽 / 이름 — 카카오 최대 2쪽 + 전거 확인(카카오 정확도순 1쪽 + 저장 안 된 책만
+//       LOD ISBN 최대 3번, 병렬). 전거가 모이면 전거 경로를 이어서.
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2';
 
 import { TtlCache } from '../_shared/cache.ts';
@@ -12,10 +14,14 @@ import {
   type AuthorBook,
   type AuthorProfile,
   type AuthorResponse,
+  authorKacIsbns,
   isExactAuthor,
   jobLabels,
+  lodAuthorKac,
   MAX_BOOK_CREATORS,
   pickAuthorBooks,
+  resolveShortcutKac,
+  storedAuthorKac,
 } from '../_shared/domain/author.ts';
 import {
   normalizeTitle,
@@ -38,7 +44,7 @@ import {
   type KakaoBook,
   searchKakaoBooks,
 } from '../_shared/sources/kakao.ts';
-import { lodAuthor, lodAuthorBooks } from '../_shared/sources/lod.ts';
+import { lodAuthor, lodAuthorBooks, lodCreatorsByIsbn } from '../_shared/sources/lod.ts';
 import { wikiPersonInfo } from '../_shared/sources/wiki.ts';
 
 type Body = { kac?: unknown; name?: unknown };
@@ -77,7 +83,15 @@ Deno.serve(
       result = await byAuthority(adminClient(), body.kac, name || null);
     } else {
       if (!name) throw new HttpError(400, 'bad_request', '저자 이름이 없어요.');
-      result = await byName(name);
+      // 검색 저자 바로가기 · 전거 없는 저자 링크 — 이 이름의 책 앞 3권 전거가 하나로 모이면 전거 페이지 내용으로.
+      // (검색 응답을 늦추지 않으려고 검색 함수에서 여기로 옮김.) 확인 실패·불일치면 이름 기반 그대로
+      const [named, kac] = await Promise.all([byName(name), nameAuthority(adminClient(), name)]);
+      result = named;
+      if (kac) {
+        result = await byAuthority(adminClient(), kac, name).catch(
+          (e) => (console.warn('author by resolved kac', e), result),
+        );
+      }
     }
     const books = await attachRecords(req, result.books);
     return json({ ...result, books } satisfies AuthorResponse);
@@ -182,6 +196,68 @@ function enrich(books: AuthorBook[], name: string, kakao: KakaoBook[]): PersonWo
       coverUrl: k?.thumbnail || null,
     });
   });
+}
+
+// ───────────────────────── 이름 → 전거 ─────────────────────────
+
+/** 이름 → 전거 확인용 LOD 타임아웃 — 저자 화면이 눈에 띄게 늦어지지 않게 짧게 (보통 0.1~0.5초) */
+const LOD_TIMEOUT_MS = 1200;
+
+/**
+ * 이름으로 들어온 저자의 전거 (28 · W21 2차) — 카카오 저자 검색 정확도순(검색 화면과 같은 순서)에서 이 이름이 저자인
+ * 책 앞 3권의 전거를 모아 하나로 모일 때만 (domain/author resolveShortcutKac). 최신순(저서 목록)은 갓 나온 판본 ·
+ * 동명이인 책이 앞에 와서 LOD 에 없거나 갈리기 쉬움. 저장된 작품(works.creators)을 먼저 보고, 저장 안 된 책만
+ * LOD 를 ISBN 으로 병렬 조회. 실패·시간 초과·불일치면 null(이름 기반).
+ */
+async function nameAuthority(db: SupabaseClient, name: string): Promise<string | null> {
+  try {
+    const docs = await kakaoRelevant(name);
+    const books = docs.flatMap((d) => {
+      const isbn13 = pickIsbn13(d.isbn);
+      return isbn13 ? [{ isbn13, creators: d.authors, translators: d.translators }] : [];
+    });
+    const isbns = authorKacIsbns(books, name);
+    if (!isbns.length) return null;
+    const { data, error } = await db
+      .from('works')
+      .select('source_id, creators')
+      .eq('source', 'kakao')
+      .in('source_id', isbns);
+    if (error) console.warn('works kac', error);
+    const stored = new Map<string, string | null | undefined>(
+      (data ?? []).map((w) => [
+        w.source_id as string,
+        storedAuthorKac(Array.isArray(w.creators) ? w.creators : [], name),
+      ]),
+    );
+    const found = await Promise.all(
+      isbns.map(async (isbn) => {
+        const known = stored.get(isbn);
+        if (known !== undefined) return known;
+        const book = books.find((b) => b.isbn13 === isbn);
+        if (!book) return null;
+        const lod = await lodCreatorsByIsbn(isbn, LOD_TIMEOUT_MS).catch(
+          (e) => (console.warn('lod name authority', e), null),
+        );
+        return lod ? lodAuthorKac(book.creators, book.translators, lod, name) : null;
+      }),
+    );
+    return resolveShortcutKac(found);
+  } catch (e) {
+    console.warn('name authority', e);
+    return null;
+  }
+}
+
+/** 카카오 저자 검색 정확도순 한 쪽 (검색 화면의 저자 검색과 같은 요청) — 메모리에만 10분 */
+async function kakaoRelevant(name: string): Promise<KakaoBook[]> {
+  if (!hasKakaoKey()) return [];
+  const key = `relevant|${name}`;
+  const cached = kakaoCache.get(key);
+  if (cached) return cached;
+  const docs = await searchKakaoBooks(name, { target: 'person', size: 20 });
+  kakaoCache.set(key, docs);
+  return docs;
 }
 
 // ───────────────────────── 이름 ─────────────────────────

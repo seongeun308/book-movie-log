@@ -13,13 +13,14 @@ import type { TmdbMovie } from './tmdb.ts';
 
 const BASE = 'https://api.themoviedb.org/3';
 
-function get<T>(path: string, params: Record<string, string> = {}) {
+function get<T>(path: string, params: Record<string, string> = {}, signal?: AbortSignal) {
   const qs = new URLSearchParams({ language: 'ko-KR', ...params });
   return fetchJson<T>(`${BASE}${path}?${qs}`, {
     headers: {
       Authorization: `Bearer ${Deno.env.get('TMDB_READ_TOKEN')}`,
       accept: 'application/json',
     },
+    signal,
   });
 }
 
@@ -46,17 +47,23 @@ export type PersonMovie = {
   personId: number;
 };
 
+/** 검색에 덧붙이는 인물 결과의 시간 제한 (두 단계 합) — 넘으면 인물 결과 없이 응답 (03 검색) */
+export const PERSON_SEARCH_TIMEOUT_MS = 1500;
+
 /**
  * 검색어와 이름이 맞는 인물(최대 2명)을 찾고, 그 사람의 감독작·출연작을 돌려줌.
- * 호출: 인물 검색 1번 + 인물마다 영화 목록 1번 (병렬).
+ * 호출: 인물 검색 1번 + 인물마다 영화 목록 1번 (병렬). 두 단계를 합쳐 timeoutMs 안에 끝나지 않으면 오류.
  */
 export async function searchTmdbPersonMovies(
   query: string,
+  timeoutMs = PERSON_SEARCH_TIMEOUT_MS,
 ): Promise<{ topPopularity: number | null; movies: PersonMovie[] }> {
-  const { results } = await get<{ results: PersonResult[] }>('/search/person', {
-    query,
-    include_adult: 'false',
-  });
+  const signal = AbortSignal.timeout(timeoutMs);
+  const { results } = await get<{ results: PersonResult[] }>(
+    '/search/person',
+    { query, include_adult: 'false' },
+    signal,
+  );
   const people = pickPeople(
     results
       .filter((p) => !p.adult)
@@ -72,7 +79,7 @@ export async function searchTmdbPersonMovies(
 
   const lists = await Promise.all(
     people.map(async (p) => {
-      const { cast, crew } = await get<MovieCredits>(`/person/${p.id}/movie_credits`);
+      const { cast, crew } = await get<MovieCredits>(`/person/${p.id}/movie_credits`, {}, signal);
       const byId = new Map<number, CreditMovie>();
       const credits: PersonCredit[] = [];
       for (const c of crew) {

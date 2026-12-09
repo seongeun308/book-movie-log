@@ -57,8 +57,8 @@ export type MatchedPerson = {
   /** TMDB 인물 id — 영화 인물 상세(28 · W21)로 가는 링크. 책 저자·예전 배포 응답에는 없음 */
   tmdbId?: number | null;
   /**
-   * 책 저자 전거번호(KAC…) — 검색 저자 바로가기를 전거 페이지로. 찾은 책들이 한 전거로 모일 때만
-   * (domain/author resolveShortcutKac). 없으면 이름 기반
+   * 책 저자 전거번호(KAC…) — 있으면 바로가기가 전거 페이지로. 검색 응답은 늘 이름 기반이라 없음
+   * (전거는 이름으로 열린 저자 화면에서 author 함수가 확인 — domain/author resolveShortcutKac). 예전 배포 응답 호환용
    */
   kac?: string | null;
 };
@@ -95,6 +95,54 @@ export function groupSearchItems(items: readonly SearchItem[]): SearchGroup[] {
 export function representative(group: SearchGroup): SearchItem {
   const { items } = group;
   return items.find((i) => i.recorded) ?? items.find((i) => !i.editionLabel) ?? items[0];
+}
+
+// ───────────────────────── 검색어 · 범위 (03 · W10 · 헤더 미리보기) ─────────────────────────
+
+/** 입력이 이만큼 멈췄을 때 검색 (PLANNING §4.1 은 300ms — 한글 조합 중 요청을 줄이려고 늘림) */
+export const SEARCH_DEBOUNCE_MS = 400;
+
+/** 한글 자모(초성·중성·종성 낱자) — 마지막 글자가 이거면 아직 조합 중 */
+const HANGUL_JAMO = /[\u1100-\u11FF\u3130-\u318F\uA960-\uA97F\uD7B0-\uD7FF]$/u;
+/** 한 글자로도 찾을 만한 글자 — 완성형 한글 음절 · 한자 (『흰』, 『시』, 『봄』 같은 제목이 있음) */
+const ONE_CHAR_OK = /^[\uAC00-\uD7A3\p{Script=Han}]$/u;
+
+/**
+ * 입력칸 글자 → 서버에 보낼 검색어.
+ * - null: 마지막 글자가 조합 중인 자모("봉준ㅎ", "ㅂ") — 새로 요청하지 말고 이전 검색어를 유지
+ * - '': 비었거나 너무 짧음 — 한 글자는 완성형 한글 · 한자만 (영문·숫자 한 글자는 결과가 너무 넓음)
+ * - 그 밖: 앞뒤 공백을 뗀 검색어
+ */
+export function readySearchQuery(text: string): string | null {
+  const q = text.trim();
+  if (!q) return '';
+  if (HANGUL_JAMO.test(q)) return null;
+  if ([...q].length === 1 && !ONE_CHAR_OK.test(q)) return '';
+  return q;
+}
+
+/** 범위에 해당하는 출처 — 영화는 TMDB·KOBIS, 책은 카카오 */
+function sourceInScope(source: SearchSource, scope: SearchScope): boolean {
+  if (scope === 'all') return true;
+  return scope === 'book' ? source === 'kakao' : source !== 'kakao';
+}
+
+/**
+ * 서버에는 늘 '전체'로 한 번 묻고 범위(전체/영화/책)는 화면에서 거름 — 미리보기·결과 화면·범위 바꾸기가
+ * 같은 응답을 같이 씀. 순서는 그대로(서버 정렬 유지), 실패 출처도 그 범위 것만.
+ * ISBN 검색은 서버가 범위와 상관없이 책만 찾으므로 그대로 맞음.
+ */
+export function scopeSearchResponse(res: SearchResponse, scope: SearchScope): SearchResponse {
+  if (scope === 'all') return res;
+  return {
+    items: res.items.filter((i) => i.type === scope),
+    failedSources: res.failedSources.filter((s) => sourceInScope(s, scope)),
+  };
+}
+
+/** 범위로 거른 결과가 비었는데 그 범위 출처가 실패했으면 "불러오지 못했어요"(27) — 결과 없음(25)이 아님 */
+export function isScopeFailure(res: SearchResponse | undefined): boolean {
+  return !!res && !res.items.length && res.failedSources.length > 0;
 }
 
 // ───────────────────────── 인물로 찾기 (감독 · 출연 · 저자) ─────────────────────────
@@ -408,6 +456,27 @@ export function extentRequests(items: readonly SearchItem[]): ExtentRequest[] {
     seen.add(key);
     out.push({ key, type, source, sourceId });
     if (out.length >= MAX_EXTENT_ITEMS) break;
+  }
+  return out;
+}
+
+/** 카드가 화면에 뜨는 만큼씩 묻는 묶음 크기 (2열 4줄 — 첫 화면 분량) */
+export const EXTENT_BATCH_GROUPS = 8;
+
+/**
+ * 보이는 카드(앞에서부터 visibleGroups 묶음)만 쪽수·러닝타임을 물음. EXTENT_BATCH_GROUPS 묶음 단위로 잘라
+ * 스크롤로 더 보일 때 앞 묶음은 다시 묻지 않게 (묶음 경계는 결과가 같으면 늘 같음).
+ */
+export function extentBatches(
+  groups: readonly SearchGroup[],
+  visibleGroups: number,
+  batchGroups = EXTENT_BATCH_GROUPS,
+): ExtentRequest[][] {
+  const out: ExtentRequest[][] = [];
+  const end = Math.min(groups.length, Math.ceil(Math.max(visibleGroups, 0) / batchGroups) * batchGroups);
+  for (let i = 0; i < end; i += batchGroups) {
+    const batch = extentRequests(groups.slice(i, i + batchGroups).flatMap((g) => g.items));
+    if (batch.length) out.push(batch);
   }
   return out;
 }

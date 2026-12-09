@@ -13,12 +13,22 @@ import { cacheWork } from './local/sync';
 import { localSummaries } from './workList';
 
 /** 03 검색 — search Edge Function (외부 API + 내 기록 표시). 앱은 늘 'all' 로 묻고 범위는 화면에서 거름 */
-export async function searchWorks(query: string, scope: SearchScope = 'all'): Promise<SearchResponse> {
+export async function searchWorks(
+  query: string,
+  scope: SearchScope = 'all',
+): Promise<SearchResponse> {
   const { data, error } = await getSupabase().functions.invoke<SearchResponse>('search', {
     body: { query, scope },
   });
   if (error) throw await toApiError(error);
   return data ?? { items: [], failedSources: [] };
+}
+
+/** 검색 함수 미리 깨우기 — 빈 검색어는 외부 API 를 부르지 않고 바로 빈 결과. 실패해도 무시 */
+export async function warmUpSearch(): Promise<void> {
+  await getSupabase()
+    .functions.invoke('search', { body: { query: '' } })
+    .catch(() => undefined);
 }
 
 /** W10 카드의 쪽수 · 러닝타임 — search-extents Edge Function (키 → 값) */

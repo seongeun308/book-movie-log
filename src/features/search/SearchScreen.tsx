@@ -15,7 +15,7 @@ import {
 } from '@/domain/search';
 import { isWeb, useIsWideWeb } from '@/lib/responsive';
 import { useSearchQuery } from '@/lib/useSearchQuery';
-import { useWorkSearch } from '@/queries/works';
+import { useWarmUpSearch, useWorkSearch } from '@/queries/works';
 import { useTheme } from '@/theme/ThemeProvider';
 import { fonts, radius, spacing } from '@/theme/tokens';
 
@@ -36,6 +36,7 @@ const SCOPES = [
 /** 03 검색 · 웹 넓은 화면은 W10 검색 결과 페이지 */
 export function SearchScreen() {
   const wide = useIsWideWeb();
+  useWarmUpSearch();
   return wide ? <SearchResultsPage /> : <MobileSearch />;
 }
 

@@ -103,6 +103,16 @@ export function representative(group: SearchGroup): SearchItem {
 /** 입력이 이만큼 멈췄을 때 검색 (PLANNING §4.1 은 300ms — 한글 조합 중 요청을 줄이려고 늘림) */
 export const SEARCH_DEBOUNCE_MS = 400;
 
+/**
+ * 검색 함수 미리 깨우기 간격 — 함수는 1분 안팎 쉬면 내려가고, 다시 뜰 때 2~3초 걸림(첫 검색이 느린 이유).
+ * 검색 화면이 열릴 때 빈 검색어로 한 번 불러 깨워 두되, 이 시간 안에 이미 깨웠으면 다시 부르지 않음.
+ */
+export const SEARCH_WARM_UP_GAP_MS = 30_000;
+
+export function shouldWarmUpSearch(lastWarmUpMs: number | null, nowMs: number): boolean {
+  return lastWarmUpMs === null || nowMs - lastWarmUpMs >= SEARCH_WARM_UP_GAP_MS;
+}
+
 /** 한글 자모(초성·중성·종성 낱자) — 마지막 글자가 이거면 아직 조합 중 */
 const HANGUL_JAMO = /[\u1100-\u11FF\u3130-\u318F\uA960-\uA97F\uD7B0-\uD7FF]$/u;
 /** 한 글자로도 찾을 만한 글자 — 완성형 한글 음절 · 한자 (『흰』, 『시』, 『봄』 같은 제목이 있음) */
@@ -474,7 +484,10 @@ export function extentBatches(
   batchGroups = EXTENT_BATCH_GROUPS,
 ): ExtentRequest[][] {
   const out: ExtentRequest[][] = [];
-  const end = Math.min(groups.length, Math.ceil(Math.max(visibleGroups, 0) / batchGroups) * batchGroups);
+  const end = Math.min(
+    groups.length,
+    Math.ceil(Math.max(visibleGroups, 0) / batchGroups) * batchGroups,
+  );
   for (let i = 0; i < end; i += batchGroups) {
     const batch = extentRequests(groups.slice(i, i + batchGroups).flatMap((g) => g.items));
     if (batch.length) out.push(batch);

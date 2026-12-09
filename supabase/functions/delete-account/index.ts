@@ -1,5 +1,5 @@
 // 18 설정 → 계정 삭제 — 호출한 사용자 본인의 auth 사용자와 데이터를 지움.
-// - 본인 확인: handle() 이 요청의 JWT 로 auth.getUser() → 그 사용자 id 만 삭제 (다른 id 는 받지 않음)
+// - 본인 확인: handleWithUser() 가 요청의 JWT 로 auth.getUser() → 그 사용자 id 만 삭제 (다른 id 는 받지 않음)
 // - 데이터: auth.users 를 지우면 profiles·records·reviews·quote_cards·user_cover_overrides·goals·
 //   직접 등록 works/editions 가 on delete cascade 로 함께 지워짐 (supabase/tests/account_delete.test.sql)
 // - Storage(covers/{user_id}/…)는 cascade 대상이 아니라 먼저 지움
@@ -8,7 +8,7 @@
 //   Apple: 앱(iOS)이 Apple 재인증으로 받은 authorizationCode 로 토큰 교환 → revoke (심사 지침 5.1.1(v))
 //   카카오: 서비스 앱 어드민 키로 연결 끊기 · Google: 해지 의무 없음, 서버에 Google 토큰이 없어 하지 않음
 import { adminClient } from '../_shared/clients.ts';
-import { handle, HttpError, json, readBody } from '../_shared/http.ts';
+import { handleWithUser, HttpError, json, readBody } from '../_shared/http.ts';
 import {
   AppleMismatchError,
   appleConfig,
@@ -26,12 +26,12 @@ const BUCKET = 'covers';
 const PAGE = 100;
 
 Deno.serve(
-  handle(async (req, user) => {
+  handleWithUser(async (req, user) => {
     const { confirm, appleAuthorizationCode } = await readBody<Body>(req);
     // 실수로 부르는 일을 막는 안전장치 — 앱의 확인 단계를 거친 요청만
     if (confirm !== true) throw new HttpError(400, 'bad_request', '확인이 필요해요.');
 
-    // 본인 확인은 handle() 이 요청 JWT 로 끝냄 — 그 사용자 id 만 지움
+    // 본인 확인은 handleWithUser() 가 요청 JWT 로 끝냄 — 그 사용자 id 만 지움
     const userId = user.id;
     const admin = adminClient();
 

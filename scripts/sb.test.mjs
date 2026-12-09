@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { buildArgs, loadProjects } from './sb.mjs';
+import { buildArgs, loadProjects, maskArgs } from './sb.mjs';
 
 const projects = { dev: 'devref', prod: 'prodref' };
 
@@ -32,5 +32,22 @@ describe('sb — 원격 Supabase 명령에 환경 붙이기', () => {
 
   it('projects.json 에 prod ref 가 있음', () => {
     expect(loadProjects().prod).toMatch(/^[a-z0-9]{20}$/);
+  });
+
+  it('secrets set 의 값은 화면에서 가림', () => {
+    expect(maskArgs(['supabase', 'secrets', 'set', 'A=1', 'B_C=x=y', '--remote=r'])).toEqual([
+      'supabase',
+      'secrets',
+      'set',
+      'A=***',
+      'B_C=***',
+      '--remote=r',
+    ]);
+    expect(maskArgs(['supabase', 'db', 'push', '--remote=r'])).toEqual([
+      'supabase',
+      'db',
+      'push',
+      '--remote=r',
+    ]);
   });
 });

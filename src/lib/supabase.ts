@@ -5,6 +5,10 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { AppState, Platform } from 'react-native';
 
+import { devTargetWarning, supabaseTarget, type SupabaseTarget } from '@/domain/supabaseTarget';
+
+import projects from '../../supabase/projects.json';
+
 /**
  * Supabase 클라이언트 — repositories/ 에서만 import 한다 (IMPLEMENTATION §2.3, ESLint 규칙으로 막음).
  * 환경변수는 .env (예: .env.example) 에서 EXPO_PUBLIC_* 로 주입.
@@ -14,10 +18,15 @@ const anonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
 
 export const isSupabaseConfigured = Boolean(url && anonKey);
 
-/** 로컬 Supabase(npx supabase start)에 붙어 있는지 — 개발용 샘플 로그인을 여기서만 보여 줌 */
-export const isLocalSupabase = Boolean(
-  url && /^https?:\/\/(127\.0\.0\.1|localhost)(:|\/|$)/.test(url),
-);
+/** 붙은 Supabase 환경 — local · dev · prod · unknown (domain/supabaseTarget, ref 는 supabase/projects.json) */
+export const supabaseTargetName: SupabaseTarget = supabaseTarget(url, projects);
+
+/** 로컬 Supabase(npx supabase start)에 붙어 있는지 */
+export const isLocalSupabase = supabaseTargetName === 'local';
+
+/** 개발 빌드가 운영 · 모르는 곳에 붙었으면 경고 문구 (운영 빌드에선 늘 null) */
+export const devSupabaseWarning = devTargetWarning(__DEV__, supabaseTargetName);
+if (devSupabaseWarning) console.warn(devSupabaseWarning);
 
 let client: SupabaseClient | null = null;
 

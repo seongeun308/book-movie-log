@@ -11,7 +11,8 @@ description: 이 앱(dev.bookmovielog.app)을 iOS 시뮬레이터에서 직접 �
 - dev 빌드는 이미 설치돼 있다(번들 `dev.bookmovielog.app`). Metro가 떠 있으면 JS 수정은 핫리로드로 바로 반영.
 - **새 라우트 파일**(`src/app/**`)을 추가했거나 라우트가 안 열리면 재실행:
   `xcrun simctl terminate booted dev.bookmovielog.app && xcrun simctl launch booted dev.bookmovielog.app`
-- 네이티브 모듈을 추가했을 때만 다시 빌드: `npx expo run:ios --device "<시뮬레이터 이름>"` (오래 걸리니 백그라운드로, `LANG=en_US.UTF-8`).
+- Metro 는 대상을 골라 띄운다: `npm run start:local` (로컬 Supabase · 샘플 계정) 또는 `npm run start:dev` (원격 dev · 테스트 계정). `npx expo start` 를 바로 쓰지 않는다 — 대상 파일을 안 읽음 (supabase/ENVIRONMENTS.md).
+- 네이티브 모듈을 추가했을 때만 다시 빌드: `npm run ios:local -- --device "<시뮬레이터 이름>"` (또는 `ios:dev`, 오래 걸리니 백그라운드로, `LANG=en_US.UTF-8`).
 
 ## 화면 이동은 딥링크가 빠르다
 `open_url` 로 `bookmovielog://<경로>` — 예: `reviews`, `quotes`, `work/<workId>`, `work/<workId>/reviews`, `work/<workId>/quotes`.

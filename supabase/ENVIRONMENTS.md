@@ -28,7 +28,7 @@
 ```bash
 npm run sb:dev -- db push
 npm run sb:dev -- functions deploy --use-api
-npm run sb:dev -- secrets set --env-file supabase/functions/.env
+npm run sb:dev -- secrets set --env-file supabase/functions/.env  # 비밀값은 늘 파일로 (명령줄에 쓰면 화면에 찍힘)
 npm run sb:prod -- db push
 ```
 

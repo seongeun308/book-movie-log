@@ -75,7 +75,9 @@
     "format": "prettier --write .",
     "db:types": "supabase gen types typescript --local > src/lib/database.types.ts",
     "db:sample": "supabase db query -f supabase/seeds/sample_1000.sql",
-    "sync:edge": "node scripts/sync-edge-domain.mjs"
+    "sync:edge": "node scripts/sync-edge-domain.mjs",
+    "sb:dev": "node scripts/sb.mjs dev",
+    "sb:prod": "node scripts/sb.mjs prod"
   },
   "private": true
 }

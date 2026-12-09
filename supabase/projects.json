@@ -1,0 +1,5 @@
+{
+  "$comment": "원격 Supabase 프로젝트 ref (비밀값 아님). dev = 개발 빌드 · EAS preview, prod = EAS production 만. 사용법은 supabase/ENVIRONMENTS.md",
+  "dev": null,
+  "prod": "tzrqbjlypmmutkgzsgwo"
+}

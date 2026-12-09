@@ -34,7 +34,7 @@ export function supabaseTarget(
 export function devTargetWarning(isDev: boolean, target: SupabaseTarget): string | null {
   if (!isDev) return null;
   if (target === 'prod')
-    return '개발 빌드가 운영(prod) Supabase 에 붙어 있어요. .env.local 을 dev 프로젝트나 로컬로 바꿔 주세요.';
+    return '개발 빌드가 운영(prod) Supabase 에 붙어 있어요. npm run start:dev 또는 start:local 로 띄워 주세요.';
   if (target === 'unknown')
     return 'supabase/projects.json 에 없는 Supabase 주소예요. dev 프로젝트 ref 를 확인해 주세요.';
   return null;

@@ -13,6 +13,19 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 
 export const TARGET_FILES = { local: '.env.localdb', dev: '.env.dev' };
 
+/** 개발 모드에서 Expo 가 실행 중에 직접 읽어 process.env 를 덮어쓰는 파일 (@expo/metro-config 의 expo/virtual/env) */
+export const AUTO_LOADED = ['.env', '.env.development', '.env.local', '.env.development.local'];
+
+const TARGET_KEY = /^EXPO_PUBLIC_(SUPABASE_|DEV_LOGIN_)/;
+
+/** 자동으로 읽히는 파일에 대상별 키가 있으면 그 파일 이름 · 키 이름 목록 (값은 안 담음) */
+export function conflictingKeys(autoLoaded) {
+  const out = [];
+  for (const [file, vars] of Object.entries(autoLoaded))
+    for (const k of Object.keys(vars)) if (TARGET_KEY.test(k)) out.push(`${file}: ${k}`);
+  return out;
+}
+
 /** KEY=VALUE 줄 읽기 — 주석 · 빈 줄 무시, 바깥 따옴표 벗김, export 접두어 허용 */
 export function parseEnv(text) {
   const out = {};
@@ -93,6 +106,15 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const specific = readFirst(file);
     if (!specific)
       throw new Error(`${file} 이 없어요. ${file}.example 을 복사해 값을 채워 주세요.`);
+    // Expo 가 개발 모드에서 프로젝트 폴더의 이 파일들을 실행 중에 다시 읽어 덮어씀 → 대상별 키가 있으면 거부
+    const auto = {};
+    for (const f of AUTO_LOADED)
+      if (existsSync(join(root, f))) auto[f] = parseEnv(readFileSync(join(root, f), 'utf8'));
+    const conflicts = conflictingKeys(auto);
+    if (conflicts.length)
+      throw new Error(
+        `Expo 가 개발 모드에서 자동으로 읽는 파일에 Supabase · 개발 로그인 값이 있어요 (선택한 대상을 덮어씀):\n  ${conflicts.join('\n  ')}\n이 줄들을 ${file} 로 옮기거나 지워 주세요.`,
+      );
     const common = readFirst('.env')?.vars ?? {};
     const projects = JSON.parse(readFileSync(join(root, 'supabase/projects.json'), 'utf8'));
     const env = mergeEnv(target, common, specific.vars, projects);

@@ -18,6 +18,7 @@ import { queryKeys } from './keys';
 
 export {
   AuthCancelledError,
+  devLogin,
   isDevSampleSignInAvailable,
   PendingChangesError,
   pendingBeforeSignOut,
@@ -64,7 +65,7 @@ export function useSignIn() {
   return useMutation({ mutationFn: (provider: AuthProvider) => signInWith(provider) });
 }
 
-/** 개발용 샘플 계정 로그인 — isDevSampleSignInAvailable 일 때만 버튼을 보여 줌 */
+/** 개발용 이메일 로그인(로컬 샘플 · 원격 테스트 계정) — isDevSampleSignInAvailable 일 때만 버튼을 보여 줌 */
 export function useDevSampleSignIn() {
   return useMutation({ mutationFn: signInWithDevSample });
 }

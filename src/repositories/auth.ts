@@ -1,5 +1,6 @@
 import type { Session } from '@supabase/supabase-js';
 
+import { resolveDevLogin } from '@/domain/devLogin';
 import { getSupabase, isLocalSupabase, isSupabaseConfigured } from '@/lib/supabase';
 
 import { signOutProviders } from './authProviders';
@@ -43,22 +44,31 @@ export async function signOut(opts: { confirmedLoss?: boolean } = {}): Promise<v
 }
 
 /**
- * 개발용 샘플 계정 (supabase/seeds/sample_1000.sql, `npm run db:sample` 로 넣음).
- * 로컬 Supabase 엔 소셜 로그인이 없어서 비밀번호로 들어감. 운영 빌드(__DEV__ false)나 원격 Supabase 에선 꺼짐.
+ * 개발용 이메일 로그인 (domain/devLogin) — 시뮬레이터에서 소셜 로그인 없이 들어가기.
+ * 로컬 Supabase 는 샘플 계정(supabase/seeds/sample_1000.sql, `npm run db:sample`),
+ * 원격은 `.env.local` 의 EXPO_PUBLIC_DEV_LOGIN_EMAIL · EXPO_PUBLIC_DEV_LOGIN_PASSWORD (대시보드에서 만든 테스트 계정).
+ * 운영 빌드(__DEV__ false)에선 env 값을 읽지 않아 번들에도 들어가지 않음.
  */
-export const isDevSampleSignInAvailable = __DEV__ && isLocalSupabase;
+export const devLogin = resolveDevLogin({
+  isDev: __DEV__,
+  isLocalSupabase,
+  email: __DEV__ ? process.env.EXPO_PUBLIC_DEV_LOGIN_EMAIL : undefined,
+  password: __DEV__ ? process.env.EXPO_PUBLIC_DEV_LOGIN_PASSWORD : undefined,
+});
 
-const DEV_SAMPLE_EMAIL = 'sample@local.test';
-const DEV_SAMPLE_PASSWORD = 'sample-local-only';
+export const isDevSampleSignInAvailable = devLogin !== null;
 
 export async function signInWithDevSample(): Promise<void> {
-  if (!isDevSampleSignInAvailable)
-    throw new Error('개발 모드 + 로컬 Supabase 에서만 쓸 수 있어요.');
+  if (!devLogin) throw new Error('개발 빌드에서만 쓸 수 있어요.');
   const { error } = await getSupabase().auth.signInWithPassword({
-    email: DEV_SAMPLE_EMAIL,
-    password: DEV_SAMPLE_PASSWORD,
+    email: devLogin.email,
+    password: devLogin.password,
   });
   if (error) {
-    throw new Error(`${error.message}\n샘플 계정이 없으면 npm run db:sample 로 넣어 주세요.`);
+    throw new Error(
+      devLogin.target === 'local'
+        ? `${error.message}\n샘플 계정이 없으면 npm run db:sample 로 넣어 주세요.`
+        : `${error.message}\n.env.local 의 EXPO_PUBLIC_DEV_LOGIN_EMAIL · PASSWORD 와 대시보드 테스트 계정을 확인해 주세요.`,
+    );
   }
 }

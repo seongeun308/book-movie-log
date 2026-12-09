@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 
 import { normalizeTitle } from './edition';
 import {
+  SEARCH_WARM_UP_GAP_MS,
+  shouldWarmUpSearch,
   bookPersonMatch,
   famousPersonType,
   extentBatches,
@@ -118,10 +120,7 @@ describe('범위 거르기 (서버는 늘 전체)', () => {
       'movie:tmdb:1',
       'movie:tmdb:3',
     ]);
-    expect(scopeSearchResponse(res, 'book').items.map((i) => i.key)).toEqual([
-      'book:2',
-      'book:4',
-    ]);
+    expect(scopeSearchResponse(res, 'book').items.map((i) => i.key)).toEqual(['book:2', 'book:4']);
   });
 
   it('실패 출처도 그 범위 것만', () => {
@@ -512,5 +511,13 @@ describe('이름난 인물 이름 = 검색어 (대표작 끌어올리기)', () =
       'v1',
       'v2',
     ]);
+  });
+});
+
+describe('shouldWarmUpSearch — 검색 함수 미리 깨우기', () => {
+  it('처음이거나 간격이 지났으면 깨움, 그 안이면 안 깨움', () => {
+    expect(shouldWarmUpSearch(null, 1_000)).toBe(true);
+    expect(shouldWarmUpSearch(1_000, 1_000 + SEARCH_WARM_UP_GAP_MS - 1)).toBe(false);
+    expect(shouldWarmUpSearch(1_000, 1_000 + SEARCH_WARM_UP_GAP_MS)).toBe(true);
   });
 });

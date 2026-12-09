@@ -1,8 +1,10 @@
 import { keepPreviousData, useMutation, useQueries, useQuery } from '@tanstack/react-query';
+import { useEffect } from 'react';
 
 import { coverTarget } from '@/domain/cover';
 import {
   scopeSearchResponse,
+  shouldWarmUpSearch,
   type ExtentRequest,
   type SearchExtent,
   type SearchResponse,
@@ -18,6 +20,7 @@ import {
   fetchSearchExtents,
   importWork,
   searchWorks,
+  warmUpSearch,
   type ImportInput,
   type ManualWorkInput,
 } from '@/repositories/works';
@@ -30,6 +33,18 @@ export type { ImportResult, RecordedSummary } from '@/repositories/works';
 
 /** 검색 결과를 다시 묻지 않는 시간 — 같은 검색어를 미리보기 · 결과 화면 · 범위 바꾸기에서 다시 씀 */
 const SEARCH_STALE_MS = 10 * 60_000;
+
+let lastSearchWarmUp: number | null = null;
+
+/** 검색 화면이 열릴 때 검색 함수를 미리 깨움 — 글자를 치는 동안 함수가 떠서 첫 검색이 빨라짐 (30초에 한 번) */
+export function useWarmUpSearch() {
+  useEffect(() => {
+    const now = Date.now();
+    if (!shouldWarmUpSearch(lastSearchWarmUp, now)) return;
+    lastSearchWarmUp = now;
+    void warmUpSearch();
+  }, []);
+}
 
 /**
  * 03 검색 · W10 · 웹 상단 미리보기 — 검색어는 화면에서 디바운스한 값(useSearchQuery).

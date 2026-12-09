@@ -28,22 +28,47 @@ export class HttpError extends Error {
   }
 }
 
+/** 요청한 로그인 사용자 — 대부분의 함수는 id 만 씀 */
+export type Caller = { id: string };
+
+// 함수 인스턴스(워커) 하나에서 다시 씀 → getClaims 가 받아 온 공개키(JWKS)를 캐시
+let claimsClient: ReturnType<typeof userClient> | null = null;
+
+const bearer = (req: Request) => req.headers.get('Authorization')?.replace(/^Bearer\s+/i, '') ?? '';
+const unauthorized = () => new HttpError(401, 'unauthorized', '다시 로그인한 뒤 시도해 주세요.');
+
 /**
  * 로그인한 사용자만 받음. verify_jwt 는 앱에 들어 있는 anon 키(JWT)도 통과시키므로
- * 여기서 실제 사용자 토큰인지 Auth 서버로 확인함 → 비로그인 호출로 외부 API 할당량·공유 캐시를 쓰지 못하게.
+ * 여기서 실제 사용자 토큰인지 확인함 → 비로그인 호출로 외부 API 할당량·공유 캐시를 쓰지 못하게.
+ * getClaims: 비대칭 서명 키 프로젝트는 공개키로 서버 안에서 바로 검증(Auth 왕복 없음),
+ * 옛 대칭 키(HS256) 프로젝트는 알아서 Auth 서버에 물음 — 어느 쪽이든 결과는 같음.
  */
+async function requireCaller(req: Request): Promise<Caller> {
+  const token = bearer(req);
+  if (!token) throw unauthorized();
+  claimsClient ??= userClient(new Request('http://local'));
+  const { data, error } = await claimsClient.auth.getClaims(token);
+  const claims = data?.claims;
+  if (error || !claims?.sub || claims.role !== 'authenticated') throw unauthorized();
+  return { id: claims.sub };
+}
+
+/** 최신 사용자 정보(연결된 소셜 계정 등)가 필요할 때만 — Auth 서버에 물음 */
 async function requireUser(req: Request): Promise<User> {
   const { data, error } = await userClient(req).auth.getUser();
-  if (error || !data.user) throw new HttpError(401, 'unauthorized', '다시 로그인한 뒤 시도해 주세요.');
+  if (error || !data.user) throw unauthorized();
   return data.user;
 }
 
-export function handle(fn: (req: Request, user: User) => Promise<Response>) {
+function wrap<T>(
+  auth: (req: Request) => Promise<T>,
+  fn: (req: Request, who: T) => Promise<Response>,
+) {
   return async (req: Request): Promise<Response> => {
     if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
     if (req.method !== 'POST') return json({ code: 'method', message: 'POST 만 받습니다.' }, 405);
     try {
-      return await fn(req, await requireUser(req));
+      return await fn(req, await auth(req));
     } catch (e) {
       if (e instanceof HttpError) return json({ code: e.code, message: e.message }, e.status);
       console.error(e);
@@ -51,6 +76,14 @@ export function handle(fn: (req: Request, user: User) => Promise<Response>) {
     }
   };
 }
+
+/** 로그인 사용자 요청 처리 — 토큰 검증만 (빠름) */
+export const handle = (fn: (req: Request, caller: Caller) => Promise<Response>) =>
+  wrap(requireCaller, fn);
+
+/** 로그인 사용자 요청 처리 — Auth 서버의 최신 사용자 정보까지 (계정 삭제처럼 identities 가 필요할 때) */
+export const handleWithUser = (fn: (req: Request, user: User) => Promise<Response>) =>
+  wrap(requireUser, fn);
 
 export async function readBody<T>(req: Request): Promise<T> {
   try {
@@ -61,7 +94,11 @@ export async function readBody<T>(req: Request): Promise<T> {
 }
 
 /** 외부 API 호출 — 시간 제한 + 실패 시 출처 이름을 담은 오류. init.signal 이 있으면 둘 중 먼저 끝나는 쪽 */
-export async function fetchJson<T>(url: string, init: RequestInit = {}, timeoutMs = 6000): Promise<T> {
+export async function fetchJson<T>(
+  url: string,
+  init: RequestInit = {},
+  timeoutMs = 6000,
+): Promise<T> {
   const timeout = AbortSignal.timeout(timeoutMs);
   const signal = init.signal ? AbortSignal.any([init.signal, timeout]) : timeout;
   const res = await fetch(url, { ...init, signal });

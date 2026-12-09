@@ -10,7 +10,7 @@
  *    크기(72 ~ 100%)와 칸 안 위치로 걸어 크기 · 높이가 섞인 벽. 같은 작품은 언제나 같은 모습
  *    (작품 id 해시로 정함 — 다시 그려도, 폭이 바뀌어도 비율이 같음).
  */
-import { frameSize, type FrameSize } from './posterWall';
+import { frameSize, type FrameSize } from './frame';
 import type { WallLayout } from './decor';
 
 // ───────────────────────── 큰 액자 기준 ─────────────────────────

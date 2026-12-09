@@ -1,5 +1,6 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import type { NativeScrollEvent, NativeSyntheticEvent } from 'react-native';
 import {
   ActivityIndicator,
   Pressable,
@@ -15,7 +16,10 @@ import { PageContainer } from '@/components/PageContainer';
 import { SymbolView } from '@/components/Symbol';
 import { Text } from '@/components/Text';
 import {
+  EXTENT_BATCH_GROUPS,
+  extentBatches,
   groupSearchItems,
+  isScopeFailure,
   type SearchExtent,
   type SearchGroup,
   type SearchScope,
@@ -51,6 +55,7 @@ export function SearchResultsPage() {
   const { q } = useLocalSearchParams<{ q?: string }>();
   const query = (q ?? '').trim();
   const [scope, setScope] = useState<SearchScope>('all');
+  // 범위는 화면에서 거름 — 칩을 바꿔도 새 요청 없음 (queries/works useWorkSearch)
   const search = useWorkSearch(query, scope);
   const add = useAddFromSearch();
 
@@ -59,12 +64,31 @@ export function SearchResultsPage() {
     g.items.map((i) => i.recorded?.workId).filter((id): id is string => !!id),
   );
   const summaries = useRecordedSummaries(recordedIds);
-  // 쪽수·러닝타임은 카드가 뜬 뒤 따로 (검색 API 에 없음)
-  const extents = useSearchExtents(search.data?.items).data;
   const byWork = new Map((summaries.data ?? []).map((s) => [s.workId, s]));
   const books = groups.filter((g) => g.items[0].type === 'book');
   const movies = groups.filter((g) => g.items[0].type === 'movie');
   const stale = search.isPlaceholderData;
+
+  // 쪽수·러닝타임은 카드가 뜬 뒤 따로 (검색 API 에 없음) — 화면에 보이는 묶음까지만, 스크롤하면 다음 묶음
+  const [visible, setVisible] = useState({ key: '', count: EXTENT_BATCH_GROUPS });
+  const resultKey = `${query}|${scope}`;
+  const visibleCount = visible.key === resultKey ? visible.count : EXTENT_BATCH_GROUPS;
+  const extents = useSearchExtents(
+    stale ? [] : extentBatches([...books, ...movies], visibleCount),
+  );
+  // 지금 보이는 곳(+반 화면)까지의 묶음 수를 스크롤 위치 비율로 어림 — 카드 높이가 거의 같아서 충분.
+  // 화면 순서: 책 묶음 → 영화 묶음. 첫 화면은 onContentSizeChange 로
+  const [viewport, setViewport] = useState(0);
+  const reveal = (offset: number, contentHeight: number) => {
+    if (!viewport || !contentHeight) return;
+    const seen = Math.ceil(((offset + viewport * 1.5) / contentHeight) * groups.length);
+    if (seen > visibleCount) setVisible({ key: resultKey, count: seen });
+  };
+  const scrollY = useRef(0);
+  const onScroll = ({ nativeEvent: e }: NativeSyntheticEvent<NativeScrollEvent>) => {
+    scrollY.current = e.contentOffset.y;
+    reveal(e.contentOffset.y, e.contentSize.height);
+  };
 
   const section = (title: string, list: SearchGroup[]) =>
     list.length ? (
@@ -84,6 +108,10 @@ export function SearchResultsPage() {
         options={{ headerShown: false, title: query ? `${query} 검색` : '기록 추가' }}
       />
       <ScrollView
+        onScroll={onScroll}
+        scrollEventThrottle={200}
+        onLayout={(e) => setViewport(e.nativeEvent.layout.height)}
+        onContentSizeChange={(_w, h) => reveal(scrollY.current, h)}
         style={{ backgroundColor: colors.background }}
         contentContainerStyle={styles.scroll}>
         <PageContainer style={styles.page}>
@@ -113,7 +141,7 @@ export function SearchResultsPage() {
             <StartBox />
           )}
 
-          {!query ? null : search.isError && !search.data ? (
+          {!query ? null : (search.isError && !search.data) || isScopeFailure(search.data) ? (
             <ErrorState error={search.error} onRetry={() => search.refetch()} />
           ) : search.isPending ? (
             <ActivityIndicator style={styles.loading} color={colors.textSecondary} />

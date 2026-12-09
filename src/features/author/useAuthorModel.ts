@@ -25,11 +25,13 @@ export function useAuthorModel() {
       }))
     : [];
 
+  // 이름으로 열었어도 author 함수가 전거를 찾았으면(data.author.kac) 전거 기준으로
+  const kac = ref?.kac ?? data?.author.kac ?? null;
   const mine =
     data && myWorks.data && ref
       ? authorMine(
           myWorks.data,
-          ref.kac ? { kac: ref.kac, name: data.author.name } : ref,
+          kac ? { kac, name: data.author.name } : ref,
           new Set(data.books.map((b) => b.sourceId)),
         )
       : null;

@@ -8,10 +8,13 @@ export const corsHeaders = {
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
   'Access-Control-Allow-Headers':
     'authorization, x-client-info, apikey, content-type, x-retry-count, traceparent, tracestate, baggage',
+  // 웹 개발자 도구에서 구간별 시간(_shared/timing.ts)을 보이게
+  'Access-Control-Expose-Headers': 'server-timing',
+  'Timing-Allow-Origin': '*',
 };
 
-export function json(body: unknown, status = 200): Response {
-  return Response.json(body, { status, headers: corsHeaders });
+export function json(body: unknown, status = 200, headers: Record<string, string> = {}): Response {
+  return Response.json(body, { status, headers: { ...corsHeaders, ...headers } });
 }
 
 /** 앱이 사용자에게 보여 줄 수 있는 오류. code 로 화면 분기 (27) */
@@ -57,9 +60,11 @@ export async function readBody<T>(req: Request): Promise<T> {
   }
 }
 
-/** 외부 API 호출 — 시간 제한 + 실패 시 출처 이름을 담은 오류 */
+/** 외부 API 호출 — 시간 제한 + 실패 시 출처 이름을 담은 오류. init.signal 이 있으면 둘 중 먼저 끝나는 쪽 */
 export async function fetchJson<T>(url: string, init: RequestInit = {}, timeoutMs = 6000): Promise<T> {
-  const res = await fetch(url, { ...init, signal: AbortSignal.timeout(timeoutMs) });
+  const timeout = AbortSignal.timeout(timeoutMs);
+  const signal = init.signal ? AbortSignal.any([init.signal, timeout]) : timeout;
+  const res = await fetch(url, { ...init, signal });
   if (!res.ok) throw new Error(`${new URL(url).host} ${res.status}`);
   return (await res.json()) as T;
 }

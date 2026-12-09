@@ -7,13 +7,14 @@ import { SymbolView } from '@/components/Symbol';
 import { Text } from '@/components/Text';
 import {
   groupSearchItems,
+  isScopeFailure,
   representative,
   type SearchGroup,
   type SearchItem,
   type SearchScope,
 } from '@/domain/search';
 import { isWeb, useIsWideWeb } from '@/lib/responsive';
-import { useDebouncedValue } from '@/lib/useDebouncedValue';
+import { useSearchQuery } from '@/lib/useSearchQuery';
 import { useWorkSearch } from '@/queries/works';
 import { useTheme } from '@/theme/ThemeProvider';
 import { fonts, radius, spacing } from '@/theme/tokens';
@@ -38,7 +39,7 @@ export function SearchScreen() {
   return wide ? <SearchResultsPage /> : <MobileSearch />;
 }
 
-/** 03 검색 — 300ms 디바운스, 범위 탭, 판본 묶음, 내 기록 표시, 결과 없음(25)·실패(27) */
+/** 03 검색 — 디바운스(한글 조합 중엔 대기), 범위 탭(화면에서 거름), 판본 묶음, 내 기록 표시, 결과 없음(25)·실패(27) */
 function MobileSearch() {
   const { colors } = useTheme();
   // 웹 상단 메뉴 검색창에서 넘어온 검색어 (W10)
@@ -60,7 +61,7 @@ function MobileSearch() {
     }
   }
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
-  const query = useDebouncedValue(text.trim(), 300);
+  const query = useSearchQuery(text);
   const search = useWorkSearch(query, scope);
   const { choose, openDetail, pending, importingId } = useAddFromSearch();
 
@@ -168,7 +169,7 @@ function MobileSearch() {
 
       {!query ? (
         <Hint />
-      ) : search.isError && !search.data ? (
+      ) : (search.isError && !search.data) || isScopeFailure(search.data) ? (
         <ErrorState error={search.error} onRetry={() => search.refetch()} />
       ) : search.isPending ? (
         <ActivityIndicator style={styles.loading} color={colors.textSecondary} />

@@ -4,10 +4,12 @@ import { normalizeTitle } from './edition';
 import {
   bookPersonMatch,
   famousPersonType,
+  extentBatches,
   extentLabel,
   extentRequests,
   groupSearchItems,
   isMovieSourceId,
+  isScopeFailure,
   isSelfAppearance,
   matchedPersonLabel,
   MAX_EXTENT_ITEMS,
@@ -16,7 +18,9 @@ import {
   orderPersonCredits,
   personTypeFirst,
   pickPeople,
+  readySearchQuery,
   representative,
+  scopeSearchResponse,
   searchedPeople,
   type PersonCandidate,
   type SearchItem,
@@ -76,7 +80,78 @@ describe('검색 결과 묶기', () => {
   });
 });
 
+describe('검색어 준비 (조합 중 · 너무 짧음)', () => {
+  it('앞뒤 공백을 떼고, 비면 빈 검색어', () => {
+    expect(readySearchQuery('  기생충 ')).toBe('기생충');
+    expect(readySearchQuery('   ')).toBe('');
+  });
+
+  it('마지막 글자가 자모(조합 중)면 기다림', () => {
+    expect(readySearchQuery('ㅂ')).toBeNull();
+    expect(readySearchQuery('봉준ㅎ')).toBeNull();
+    expect(readySearchQuery('봉주ㄴ')).toBeNull();
+    // 완성된 음절로 끝나면 바로
+    expect(readySearchQuery('봉준호')).toBe('봉준호');
+    // 중간의 자모는 상관없음
+    expect(readySearchQuery('ㅋㅋ 영화')).toBe('ㅋㅋ 영화');
+  });
+
+  it('한 글자는 완성형 한글 · 한자만 (『흰』, 『시』)', () => {
+    expect(readySearchQuery('흰')).toBe('흰');
+    expect(readySearchQuery('家')).toBe('家');
+    expect(readySearchQuery('a')).toBe('');
+    expect(readySearchQuery('7')).toBe('');
+    expect(readySearchQuery('?')).toBe('');
+    expect(readySearchQuery('it')).toBe('it');
+  });
+});
+
+describe('범위 거르기 (서버는 늘 전체)', () => {
+  const res = {
+    items: [movie('1'), book('2', 'a'), movie('3'), book('4', 'b')],
+    failedSources: ['kobis' as const],
+  };
+
+  it('전체는 그대로, 영화·책은 순서를 지키며 거름', () => {
+    expect(scopeSearchResponse(res, 'all')).toBe(res);
+    expect(scopeSearchResponse(res, 'movie').items.map((i) => i.key)).toEqual([
+      'movie:tmdb:1',
+      'movie:tmdb:3',
+    ]);
+    expect(scopeSearchResponse(res, 'book').items.map((i) => i.key)).toEqual([
+      'book:2',
+      'book:4',
+    ]);
+  });
+
+  it('실패 출처도 그 범위 것만', () => {
+    expect(scopeSearchResponse(res, 'movie').failedSources).toEqual(['kobis']);
+    expect(scopeSearchResponse(res, 'book').failedSources).toEqual([]);
+  });
+
+  it('범위 결과가 비고 그 범위 출처가 실패했으면 실패로', () => {
+    const kakaoDown = { items: [movie('1')], failedSources: ['kakao' as const] };
+    expect(isScopeFailure(scopeSearchResponse(kakaoDown, 'book'))).toBe(true);
+    expect(isScopeFailure(scopeSearchResponse(kakaoDown, 'movie'))).toBe(false);
+    expect(isScopeFailure({ items: [], failedSources: [] })).toBe(false);
+    expect(isScopeFailure(undefined)).toBe(false);
+  });
+});
+
 describe('쪽수 · 러닝타임 (W10)', () => {
+  it('보이는 묶음까지만, 묶음 단위로 잘라 물음', () => {
+    const groups = groupSearchItems(Array.from({ length: 20 }, (_, i) => movie(String(i))));
+    expect(extentBatches(groups, 0)).toEqual([]);
+    const first = extentBatches(groups, 3, 8);
+    expect(first).toHaveLength(1);
+    expect(first[0].map((r) => r.sourceId)).toEqual(['0', '1', '2', '3', '4', '5', '6', '7']);
+    // 더 보이면 앞 묶음은 그대로, 뒤에 붙음
+    const more = extentBatches(groups, 9, 8);
+    expect(more[0]).toEqual(first[0]);
+    expect(more[1].map((r) => r.sourceId)).toEqual(['8', '9', '10', '11', '12', '13', '14', '15']);
+    expect(extentBatches(groups, 100, 8).flat()).toHaveLength(20);
+  });
+
   it('물을 항목은 키 중복 없이, 최대 개수까지', () => {
     const items = [book('1', 'a'), book('1', 'a'), movie('9')];
     expect(extentRequests(items)).toEqual([

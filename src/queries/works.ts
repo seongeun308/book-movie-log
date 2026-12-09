@@ -1,7 +1,13 @@
-import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQueries, useQuery } from '@tanstack/react-query';
 
 import { coverTarget } from '@/domain/cover';
-import { extentRequests, type SearchItem, type SearchScope } from '@/domain/search';
+import {
+  scopeSearchResponse,
+  type ExtentRequest,
+  type SearchExtent,
+  type SearchResponse,
+  type SearchScope,
+} from '@/domain/search';
 import type { IsoDate, RecordStatus } from '@/domain/types';
 import { compressForUpload } from '@/lib/image';
 import { setPhotoCover } from '@/repositories/covers';
@@ -22,33 +28,45 @@ import { queryKeys } from './keys';
 export { ApiError } from '@/repositories/errors';
 export type { ImportResult, RecordedSummary } from '@/repositories/works';
 
-/** 03 검색 — 검색어는 화면에서 300ms 디바운스한 값 */
+/** 검색 결과를 다시 묻지 않는 시간 — 같은 검색어를 미리보기 · 결과 화면 · 범위 바꾸기에서 다시 씀 */
+const SEARCH_STALE_MS = 10 * 60_000;
+
+/**
+ * 03 검색 · W10 · 웹 상단 미리보기 — 검색어는 화면에서 디바운스한 값(useSearchQuery).
+ * 서버에는 늘 '전체'로 한 번만 묻고 범위는 화면에서 거름(scopeSearchResponse) → 범위를 바꿔도 새 요청 없음.
+ */
 export function useWorkSearch(query: string, scope: SearchScope) {
   const q = query.trim();
   return useQuery({
-    queryKey: queryKeys.search(scope, q),
-    queryFn: () => searchWorks(q, scope),
+    queryKey: queryKeys.search(q),
+    queryFn: () => searchWorks(q, 'all'),
     enabled: q.length > 0,
-    staleTime: 60_000,
+    staleTime: SEARCH_STALE_MS,
+    gcTime: SEARCH_STALE_MS,
     retry: false,
     // 입력 중에는 이전 결과를 유지해 목록이 깜빡이지 않게
     placeholderData: keepPreviousData,
+    select: (res: SearchResponse) => scopeSearchResponse(res, scope),
   });
 }
 
 /**
  * W10 — 검색 결과가 뜬 뒤 쪽수·러닝타임을 따로 받음. 실패해도 카드는 그대로(값만 빠짐).
- * 결과(판본 포함)의 키 목록이 같으면 다시 묻지 않음.
+ * 화면에 보이는 카드 묶음(domain/search extentBatches)마다 한 번 — 이미 물은 묶음은 다시 묻지 않음.
  */
-export function useSearchExtents(items: readonly SearchItem[] | undefined) {
-  const requests = extentRequests(items ?? []);
-  const keys = requests.map((r) => r.key).join(',');
-  return useQuery({
-    queryKey: queryKeys.searchExtents(keys),
-    queryFn: () => fetchSearchExtents(requests),
-    enabled: requests.length > 0,
-    staleTime: Infinity,
-    retry: false,
+export function useSearchExtents(batches: readonly ExtentRequest[][]) {
+  return useQueries({
+    queries: batches.map((requests) => ({
+      queryKey: queryKeys.searchExtents(requests.map((r) => r.key).join(',')),
+      queryFn: () => fetchSearchExtents(requests),
+      staleTime: Infinity,
+      retry: false,
+    })),
+    combine: (results) => {
+      const all: Record<string, SearchExtent> = {};
+      for (const r of results) Object.assign(all, r.data);
+      return all;
+    },
   });
 }
 

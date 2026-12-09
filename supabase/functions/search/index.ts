@@ -2,15 +2,6 @@
 // 제목뿐 아니라 인물(감독·출연·저자) 이름으로 찾은 결과도 합쳐서,
 // 호출한 사용자의 기존 기록("이미 기록됨" / "다른 판본 기록 있음")을 붙여 돌려줌.
 import { TtlCache } from '../_shared/cache.ts';
-import { adminClient } from '../_shared/clients.ts';
-import {
-  lodAuthorKac,
-  resolveShortcutKac,
-  shortcutAuthorIsbns,
-  shortcutAuthorName,
-  storedAuthorKac,
-  withShortcutKac,
-} from '../_shared/domain/author.ts';
 import {
   isbnQuery,
   normalizeTitle,
@@ -30,6 +21,7 @@ import {
 } from '../_shared/domain/search.ts';
 import { handle, HttpError, json, readBody } from '../_shared/http.ts';
 import { attachRecords } from '../_shared/records.ts';
+import { Timings } from '../_shared/timing.ts';
 import {
   hasKakaoKey,
   kakaoDate,
@@ -43,7 +35,6 @@ import {
   tmdbPoster,
   type TmdbMovie,
 } from '../_shared/sources/tmdb.ts';
-import { lodCreatorsByIsbn } from '../_shared/sources/lod.ts';
 import { searchTmdbPersonMovies } from '../_shared/sources/tmdbPeople.ts';
 
 type Body = { query?: string; scope?: SearchScope };
@@ -59,30 +50,42 @@ Deno.serve(
     if (!['all', 'movie', 'book'].includes(scope))
       throw new HttpError(400, 'bad_request', '범위가 올바르지 않아요.');
 
+    const timings = new Timings();
     const cacheKey = `${scope}|${query.toLowerCase()}`;
     let external = cache.get(cacheKey);
+    timings.note('cache', external ? 'hit' : 'miss');
     if (!external) {
-      external = await searchExternal(query, scope);
-      external = { ...external, items: await withAuthorAuthority(external.items, query) };
+      // 저자 바로가기는 이름 기반으로 바로 내보내고 전거(KAC) 확인은 저자 화면(author 함수)에서
+      external = await searchExternal(query, scope, timings);
       // 전부 실패한 결과는 캐시하지 않음
       if (external.items.length || !external.failed.length) cache.set(cacheKey, external);
     }
     if (!external.items.length && external.failed.length) {
+      timings.log('search');
       throw new HttpError(502, 'source_failed', '작품 정보를 불러오지 못했어요.');
     }
 
-    const items = await attachRecords(req, external.items);
-    return json({ items, failedSources: external.failed } satisfies SearchResponse);
+    const found = external.items;
+    const items = await timings.time('attachRecords', () => attachRecords(req, found));
+    timings.note('items', items.length);
+    timings.log('search');
+    return json({ items, failedSources: external.failed } satisfies SearchResponse, 200, {
+      'Server-Timing': timings.header(),
+    });
   }),
 );
 
 /** 외부 검색만 (사용자 기록 붙이기 전) — 내보내는 건 스크립트로 확인하기 위해서 */
-export async function searchExternal(query: string, scope: SearchScope) {
+export async function searchExternal(
+  query: string,
+  scope: SearchScope,
+  timings: Timings = new Timings(),
+) {
   const failed: SearchSource[] = [];
   const guard = async <T>(source: SearchSource, enabled: boolean, run: () => Promise<T[]>) => {
     if (!enabled) return [] as T[];
     try {
-      return await run();
+      return await timings.time(source, run);
     } catch (e) {
       console.warn(source, e);
       failed.push(source);
@@ -94,12 +97,13 @@ export async function searchExternal(query: string, scope: SearchScope) {
   const isbn = isbnQuery(query);
   const wantMovie = scope !== 'book' && !isbn;
   const wantBook = scope !== 'movie';
-  // 인물 검색은 덧붙이는 결과 — 실패해도 출처 실패로 알리지 않고 조용히 뺌
+  // 인물 검색은 덧붙이는 결과 — 실패해도 출처 실패로 알리지 않고 조용히 뺌.
+  // TMDB 인물은 두 단계(인물 → 영화 목록)라 1.5초 안에 못 끝나면 인물 결과 없이 응답 (PERSON_SEARCH_TIMEOUT_MS)
   const wantPerson = !isbn && wantsPersonSearch(query);
-  const extra = async <T>(enabled: boolean, run: () => Promise<T[]>) => {
+  const extra = async <T>(name: string, enabled: boolean, run: () => Promise<T[]>) => {
     if (!enabled) return [] as T[];
     try {
-      return await run();
+      return await timings.time(name, run);
     } catch (e) {
       console.warn('person search', e);
       return [] as T[];
@@ -112,10 +116,10 @@ export async function searchExternal(query: string, scope: SearchScope) {
     guard('kakao', wantBook && hasKakaoKey(), () =>
       isbn ? searchKakaoBooks(isbn, { target: 'isbn' }) : searchKakaoBooks(query),
     ),
-    extra(wantPerson && wantMovie && hasTmdbToken(), async () => [
+    extra('tmdbPerson', wantPerson && wantMovie && hasTmdbToken(), async () => [
       await searchTmdbPersonMovies(query),
     ]),
-    extra(wantPerson && wantBook && hasKakaoKey(), () =>
+    extra('kakaoPerson', wantPerson && wantBook && hasKakaoKey(), () =>
       searchKakaoBooks(query, { target: 'person', size: 20 }),
     ),
   ]);
@@ -236,49 +240,4 @@ function kakaoItems(docs: KakaoBook[], query: string): SearchItem[] {
     });
   }
   return books;
-}
-
-/** 저자 바로가기 전거 확인용 LOD 타임아웃 — 검색이 눈에 띄게 늦어지지 않게 짧게 (보통 0.1~0.5초) */
-const LOD_TIMEOUT_MS = 1200;
-
-/**
- * 검색 저자 바로가기를 전거 페이지로 (28 · W21 2차) — 이름이 검색어와 같은 저자의 책 앞 3권에서
- * 전거를 모아 하나로 모일 때만 붙임 (domain/author resolveShortcutKac). 저장된 작품(works.creators)을 먼저 보고,
- * 저장 안 된 책만 LOD 를 ISBN 으로 병렬 조회. 실패·시간 초과·불일치면 그대로(이름 기반).
- */
-async function withAuthorAuthority(items: SearchItem[], query: string): Promise<SearchItem[]> {
-  const name = shortcutAuthorName(items, query);
-  if (!name) return items;
-  const isbns = shortcutAuthorIsbns(items, name);
-  try {
-    const { data, error } = await adminClient()
-      .from('works')
-      .select('source_id, creators')
-      .eq('source', 'kakao')
-      .in('source_id', isbns);
-    if (error) console.warn('works kac', error);
-    const stored = new Map<string, string | null | undefined>(
-      (data ?? []).map((w) => [
-        w.source_id as string,
-        storedAuthorKac(Array.isArray(w.creators) ? w.creators : [], name),
-      ]),
-    );
-    const found = await Promise.all(
-      isbns.map(async (isbn) => {
-        const known = stored.get(isbn);
-        if (known !== undefined) return known;
-        const item = items.find((i) => i.isbn13 === isbn);
-        if (!item) return null;
-        const lod = await lodCreatorsByIsbn(isbn, LOD_TIMEOUT_MS).catch(
-          (e) => (console.warn('lod shortcut', e), null),
-        );
-        return lod ? lodAuthorKac(item.creators, item.translators, lod, name) : null;
-      }),
-    );
-    const kac = resolveShortcutKac(found);
-    return kac ? withShortcutKac(items, name, kac) : items;
-  } catch (e) {
-    console.warn('author shortcut', e);
-    return items;
-  }
 }

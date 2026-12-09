@@ -12,7 +12,7 @@ import {
 import { HeaderSearchSuggest } from '@/features/search/HeaderSearchSuggest';
 import { useAddFromSearch } from '@/features/search/useAddFromSearch';
 import { useIsWideWeb, type WebPressState } from '@/lib/responsive';
-import { useDebouncedValue } from '@/lib/useDebouncedValue';
+import { useSearchQuery } from '@/lib/useSearchQuery';
 import { useTheme } from '@/theme/ThemeProvider';
 import { fonts, radius, spacing } from '@/theme/tokens';
 
@@ -138,7 +138,7 @@ function NavLink({
 }
 
 /**
- * 상단 검색창 — 입력하는 대로(300ms) 아래에 미리보기 결과, Enter 는 W10 검색 결과 페이지.
+ * 상단 검색창 — 입력하는 대로(디바운스, 한글 조합 중엔 대기) 아래에 미리보기 결과, Enter 는 W10 검색 결과 페이지.
  * 결과 페이지에 있는 동안은 미리보기 대신 페이지 결과가 입력을 따라 바뀜.
  */
 function SearchBox() {
@@ -154,7 +154,7 @@ function SearchBox() {
     setShown(current);
     setText(current);
   }
-  const query = useDebouncedValue(text.trim(), 300);
+  const query = useSearchQuery(text);
   const { openDetail, choose } = useAddFromSearch();
 
   // 결과 페이지에서는 입력을 따라 검색어(?q=)를 바꿈

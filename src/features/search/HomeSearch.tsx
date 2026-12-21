@@ -11,7 +11,6 @@ import {
   type ViewStyle,
 } from 'react-native';
 
-import { Cover } from '@/components/Cover';
 import { SymbolView } from '@/components/Symbol';
 import { Text } from '@/components/Text';
 import {
@@ -27,13 +26,10 @@ import { useWarmUpSearch, useWorkSearch } from '@/queries/works';
 import { useTheme } from '@/theme/ThemeProvider';
 import { field, hitSize, radius, shadow, spacing } from '@/theme/tokens';
 
-import { SearchedPeople } from '@/features/person/SearchedPeople';
-
 import { goManual, useAddFromSearch } from './useAddFromSearch';
 
 /** 미리보기에 보이는 작품 수 — 나머지는 "모두 보기"(검색 결과 화면) */
 const MAX = isWeb ? 6 : 5;
-const COVER = spacing.xxl;
 /** RN 의 role 타입에 listbox 가 없음 — 웹(react-native-web)은 그대로 role 속성으로 그림 */
 const LISTBOX = { role: 'listbox' } as object;
 
@@ -41,7 +37,8 @@ const LISTBOX = { role: 'listbox' } as object;
  * 홈 본문 맨 위 검색 — 입력하는 대로(디바운스, 한글 조합 중엔 대기) 바로 아래에 상위 결과.
  * 웹은 본문 위로 뜨는 패널(위·아래 화살표로 고르기, Enter 로 열기, Esc · 바깥 누름으로 닫기),
  * iOS 는 화면 안에 펼쳐지는 목록(키보드 바깥을 누르면 닫힘).
- * 결과를 누르면 작품 상세, 오른쪽 + 는 바로 기록 추가. 고른 결과 없이 Enter(키보드 검색)는 검색 결과 화면(/search?q=).
+ * 미리보기는 이미지 없이 한 줄씩(제목 · 갈래 · 감독/저자 · 연도)만 — 누르면 작품 상세.
+ * 고른 결과 없이 Enter(키보드 검색)는 검색 결과 화면(/search?q=). 표지 · 인물 · 기록 추가는 그 화면에서.
  */
 export function HomeSearch() {
   const { colors, scheme } = useTheme();
@@ -51,7 +48,7 @@ export function HomeSearch() {
   const [active, setActive] = useState(-1);
   const query = useSearchQuery(text);
   const search = useWorkSearch(query, 'all');
-  const { openDetail, choose } = useAddFromSearch({ detailFrom: null });
+  const { openDetail } = useAddFromSearch({ detailFrom: null });
   useWarmUpSearch();
 
   const groups = search.data ? groupSearchItems(search.data.items).slice(0, MAX) : [];
@@ -93,10 +90,6 @@ export function HomeSearch() {
   const pick = (item: SearchItem) => {
     close();
     openDetail(item);
-  };
-  const add = (item: SearchItem) => {
-    close();
-    choose(item);
   };
   const submit = () => {
     const q = text.trim();
@@ -216,8 +209,6 @@ export function HomeSearch() {
             optionId={optionId}
             onHover={setActive}
             onPick={pick}
-            onAdd={add}
-            onClose={close}
           />
           <View style={[styles.footer, { borderColor: colors.border }]}>
             <FooterButton label={`“${query}” 검색 결과 모두 보기`} onPress={submit} />
@@ -246,8 +237,6 @@ function Results({
   optionId,
   onHover,
   onPick,
-  onAdd,
-  onClose,
 }: {
   query: string;
   search: ReturnType<typeof useWorkSearch>;
@@ -258,8 +247,6 @@ function Results({
   optionId: (i: number) => string;
   onHover: (i: number) => void;
   onPick: (item: SearchItem) => void;
-  onAdd: (item: SearchItem) => void;
-  onClose: () => void;
 }) {
   const { colors } = useTheme();
 
@@ -294,8 +281,6 @@ function Results({
 
   return (
     <View style={search.isPlaceholderData && styles.stale}>
-      {/* 감독·배우·저자 이름으로 찾았으면 맨 위에 인물 바로가기 (28 · W21) */}
-      <SearchedPeople items={search.data?.items} query={query} compact onBeforeOpen={onClose} />
       <View
         {...LISTBOX}
         nativeID={listId}
@@ -315,7 +300,6 @@ function Results({
                 nativeID={optionId(i)}
                 aria-selected={selected}
                 accessibilityLabel={`${item.title}, ${meta.join(', ')}${item.recorded ? ', 기록함' : ''}`}
-                // 웹: 화살표로 고르는 줄이라 Tab 순서에서는 뺌 (+ 버튼만 Tab 으로)
                 focusable={!isWeb}
                 onHoverIn={() => onHover(i)}
                 onPress={() => onPick(item)}
@@ -323,30 +307,17 @@ function Results({
                   styles.row,
                   (selected || pressed) && { backgroundColor: colors.surface },
                 ]}>
-                <Cover uri={item.coverUrl} title={item.title} type={item.type} width={COVER} />
-                <View style={styles.rowText}>
-                  <Text variant="bodyMedium" numberOfLines={1}>
-                    {item.title}
-                  </Text>
-                  <Text variant="caption" color="textSecondary" numberOfLines={1}>
-                    {meta.join(' · ')}
-                  </Text>
-                </View>
+                <Text variant="bodyMedium" numberOfLines={1} style={styles.title}>
+                  {item.title}
+                </Text>
+                <Text variant="caption" color="textSecondary" numberOfLines={1} style={styles.meta}>
+                  {meta.join(' · ')}
+                </Text>
                 {item.recorded ? (
                   <Text variant="small" color="textSecondary">
                     기록함
                   </Text>
                 ) : null}
-              </Pressable>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={`${item.title} 기록하기`}
-                onPress={() => onAdd(item)}
-                style={({ hovered, pressed }: WebPressState) => [
-                  styles.add,
-                  { backgroundColor: hovered || pressed ? colors.border : colors.surface },
-                ]}>
-                <SymbolView name="plus" tintColor={colors.text} size={16} />
               </Pressable>
             </View>
           );
@@ -416,26 +387,19 @@ const styles = StyleSheet.create({
     marginTop: spacing.xs,
   },
   shadow: { boxShadow: shadow.popover } as ViewStyle,
-  rowWrap: { flexDirection: 'row', alignItems: 'center', paddingRight: spacing.md },
+  rowWrap: { paddingHorizontal: spacing.xs },
   row: {
     flex: 1,
     minWidth: 0,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.md,
-    paddingLeft: spacing.md,
-    paddingRight: spacing.sm,
-    paddingVertical: spacing.sm,
+    gap: spacing.sm,
+    minHeight: hitSize,
+    paddingHorizontal: spacing.md,
     borderRadius: radius.button,
   },
-  rowText: { flex: 1, minWidth: 0 },
-  add: {
-    width: hitSize - spacing.md,
-    height: hitSize - spacing.md,
-    borderRadius: radius.pill,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  title: { flexShrink: 1 },
+  meta: { flexShrink: 2 },
   stale: { opacity: 0.6 },
   note: { padding: spacing.lg, gap: spacing.xs, alignItems: 'center' },
   noteText: { textAlign: 'center' },

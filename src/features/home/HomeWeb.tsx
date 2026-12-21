@@ -28,7 +28,7 @@ import { HomeSearch } from '@/features/search/HomeSearch';
 import { openRecords } from '@/features/records/openRecords';
 import { today as todayIso } from '@/lib/date';
 import type { WebPressState } from '@/lib/responsive';
-import { useGoalProgress } from '@/queries/goals';
+import { useMonthGoalProgress } from '@/queries/goals';
 import { useWorkList } from '@/queries/workList';
 import { useTheme } from '@/theme/ThemeProvider';
 import { numeric, radius, spacing } from '@/theme/tokens';
@@ -102,7 +102,8 @@ function Dashboard({ items }: { items: WorkListItem[] }) {
   const { width } = useWindowDimensions();
   const twoColumn = width >= TWO_COLUMN;
   const month = useThisMonth(today);
-  const goals = useGoalProgress(Number(today.slice(0, 4)));
+  // 머리 숫자 줄(HomeHero)은 올해 목표, 책 · 영화 상자 막대는 이번 달 목표
+  const goals = useMonthGoalProgress(Number(today.slice(0, 4)), Number(today.slice(5, 7)));
 
   return (
     <View style={styles.sections}>
@@ -201,7 +202,7 @@ const TYPE_WORD = {
 /** 책 · 영화 카드에 보이는 기록 줄 수 — 나머지는 "외 N권" */
 const TYPE_ROWS = 3;
 
-/** W1 이번 달 책 / 영화 상자 — 이번 달 기록한 작품(완료 먼저, 읽는/보는 중은 꼬리표) + 올해 목표 막대 */
+/** W1 이번 달 책 / 영화 상자 — 이번 달 기록한 작품(완료 먼저, 읽는/보는 중은 꼬리표) + 이번 달 목표 막대 */
 function TypeCard({
   type,
   entries,
@@ -211,7 +212,7 @@ function TypeCard({
   type: WorkType;
   entries: ReturnType<typeof useThisMonth>['entries'];
   loaded: boolean;
-  /** 올해 목표 진행 (목표를 불러오기 전이면 undefined) */
+  /** 이번 달 목표 진행 (목표를 불러오기 전이면 undefined) */
   goal: GoalProgress | undefined;
 }) {
   const { colors } = useTheme();
@@ -252,7 +253,7 @@ function TypeCard({
   );
 }
 
-/** 상자 아래 막대 — 올해 목표 대비 다 읽은/본 수. 목표가 없으면 "올해 목표 정하기" */
+/** 상자 아래 막대 — 이번 달 목표 대비 이번 달에 다 읽은/본 수. 목표가 없으면 "이번 달 목표 정하기" */
 function GoalBarRow({ type, goal }: { type: WorkType; goal: GoalProgress | undefined }) {
   const { colors } = useTheme();
   const word = TYPE_WORD[type];
@@ -261,10 +262,11 @@ function GoalBarRow({ type, goal }: { type: WorkType; goal: GoalProgress | undef
     return (
       <Pressable
         accessibilityRole="button"
+        accessibilityLabel={`이번 달 ${word.name} 목표 정하기`}
         onPress={openGoals}
         style={({ hovered }: WebPressState) => [styles.barRow, { opacity: hovered ? 0.7 : 1 }]}>
         <Text variant="caption" color="textSecondary">
-          {`올해 ${word.name} 목표 정하기 ›`}
+          이번 달 목표 정하기 ›
         </Text>
       </Pressable>
     );
@@ -272,12 +274,12 @@ function GoalBarRow({ type, goal }: { type: WorkType; goal: GoalProgress | undef
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`올해 ${word.name} 목표 ${goal.target}${word.unit} 중 ${word.done} ${goal.done}${word.unit}`}
-      accessibilityHint="올해 목표를 고쳐요"
+      accessibilityLabel={`이번 달 ${word.name} 목표 ${goal.target}${word.unit} 중 ${word.done} ${goal.done}${word.unit}`}
+      accessibilityHint="목표를 고쳐요"
       onPress={openGoals}
       style={({ hovered }: WebPressState) => [styles.barRow, { opacity: hovered ? 0.8 : 1 }]}>
       <Text variant="caption" color="textSecondary">
-        올해 목표
+        이번 달 목표
       </Text>
       <View style={[styles.track, { backgroundColor: colors.surface }]}>
         <View

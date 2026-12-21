@@ -197,8 +197,10 @@ export const numeric = { fontVariant: ['tabular-nums'] } as const;
  */
 export const field = {
   text: { fontFamily: fonts.sans, fontSize: 16 },
-  /** 리뷰 · 문장 편집 본문 — 오래 읽고 쓰는 긴 글 */
+  /** 문장 편집 본문 — 책에서 옮겨 적는 글 */
   editor: { fontFamily: fonts.serif, fontSize: 18, lineHeight: 30 },
+  /** 웹 리뷰 쓰기 한 줄 기록 — 웹 홈이 한 줄 기록을 명조 인용구로 보여 줘서 맞춤 (iOS 쓰기 · 감상평은 고딕) */
+  oneLiner: { fontFamily: fonts.serif, fontSize: 18 },
   /** 목표 · 진행처럼 숫자 하나를 적는 칸 */
   number: { fontFamily: fonts.sansMedium, fontSize: 20 },
 } as const;

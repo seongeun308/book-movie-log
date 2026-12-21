@@ -43,7 +43,7 @@ import type { WebPressState } from '@/lib/responsive';
 import { useDebouncedValue } from '@/lib/useDebouncedValue';
 import { useMyRecordSearch, useWorkList } from '@/queries/workList';
 import { useTheme } from '@/theme/ThemeProvider';
-import { numeric, radius, spacing } from '@/theme/tokens';
+import { fonts, numeric, radius, spacing } from '@/theme/tokens';
 
 import { FilterButton } from './FilterButton';
 import { FilterModal } from './FilterModal';
@@ -568,12 +568,12 @@ const styles = StyleSheet.create({
   skeletonText: { flex: 1, gap: spacing.xs },
   th: { flexDirection: 'row', alignItems: 'center', gap: 2, paddingVertical: spacing.sm },
   sortable: { cursor: 'pointer' },
-  bold: { fontFamily: 'NotoSansKR_700Bold' },
+  bold: { fontFamily: fonts.sansBold },
   grow: { flex: 1, minWidth: TITLE_MIN },
   td: { paddingVertical: spacing.sm, paddingRight: spacing.sm, justifyContent: 'center' },
   titleCell: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   titleText: { flex: 1, minWidth: 0, gap: 2 },
-  titleLink: { fontFamily: 'NotoSansKR_700Bold' },
+  titleLink: { fontFamily: fonts.sansBold },
   kind: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   dot: { width: 8, height: 8, borderRadius: radius.pill },
   menu: {

@@ -29,6 +29,7 @@ export function ReviewIssue({ wide }: { wide: boolean }) {
   const { colors } = useTheme();
   const reviews = useAllReviews();
   const recent = reviews.data?.slice(0, ROWS) ?? [];
+  // 펼친 줄 (-1 이면 모두 접힘)
   const [active, setActive] = useState(0);
 
   return (
@@ -42,7 +43,13 @@ export function ReviewIssue({ wide }: { wide: boolean }) {
       {recent.length ? (
         <View accessibilityRole="list">
           {recent.map((r, i) => (
-            <Row key={r.id} item={r} open={i === active} wide={wide} onOpen={() => setActive(i)} />
+            <Row
+              key={r.id}
+              item={r}
+              open={i === active}
+              wide={wide}
+              onToggle={() => setActive(i === active ? -1 : i)}
+            />
           ))}
         </View>
       ) : reviews.isPending ? null : (
@@ -60,12 +67,13 @@ function Row({
   item,
   open,
   wide,
-  onOpen,
+  onToggle,
 }: {
   item: ReviewFeedItem;
   open: boolean;
   wide: boolean;
-  onOpen: () => void;
+  /** 펼치기 · 접기 — 제목 말고 줄 어디를 눌러도 */
+  onToggle: () => void;
 }) {
   const { colors } = useTheme();
   const { work } = item;
@@ -82,10 +90,10 @@ function Row({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={`${work.title}, ${kind}${item.rating != null ? `, 별점 ${formatRating(item.rating)}` : ''}${line ? `. ${line}` : ''}`}
-      accessibilityHint={open ? '작품 상세로 가요' : '리뷰를 펼쳐요'}
+      accessibilityHint={open ? '리뷰를 접어요' : '리뷰를 펼쳐요'}
       accessibilityState={{ expanded: open }}
       aria-expanded={open}
-      onPress={open ? go : onOpen}
+      onPress={onToggle}
       style={({ hovered }: WebPressState) => [
         styles.row,
         { borderTopColor: colors.border },
@@ -94,9 +102,26 @@ function Row({
       {wide ? <View style={styles.kindCol}>{label}</View> : null}
       <View style={styles.main}>
         {wide ? null : label}
-        <Text variant={open ? 'pageTitle' : 'title'} numberOfLines={open ? 2 : 1}>
-          {work.title}
-        </Text>
+        {open ? (
+          <Pressable
+            accessibilityRole="link"
+            accessibilityLabel={`${work.title} 상세`}
+            onPress={go}
+            style={styles.titleLink}>
+            {({ hovered }: WebPressState) => (
+              <Text
+                variant="title"
+                numberOfLines={2}
+                style={hovered ? styles.titleHover : undefined}>
+                {`${work.title} ›`}
+              </Text>
+            )}
+          </Pressable>
+        ) : (
+          <Text variant="bodyMedium" numberOfLines={1}>
+            {work.title}
+          </Text>
+        )}
         {open ? (
           <Animated.View entering={FadeIn.duration(200)} style={styles.detail}>
             {item.rating != null ? (
@@ -118,7 +143,7 @@ function Row({
               </Text>
             ) : null}
             <Text variant="small" color="textSecondary">
-              {`${createdDate(item.createdAt)} · 누르면 작품으로 ›`}
+              {createdDate(item.createdAt)}
             </Text>
           </Animated.View>
         ) : null}
@@ -143,6 +168,8 @@ function Row({
 }
 
 const styles = StyleSheet.create({
+  titleLink: { alignSelf: 'flex-start' },
+  titleHover: { textDecorationLine: 'underline' },
   panel: {
     padding: spacing.xl,
     gap: spacing.md,

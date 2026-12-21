@@ -7,7 +7,7 @@ import { type CalendarItem, type DayKind } from '@/domain/calendar';
 import { formatRating } from '@/domain/rating';
 import type { IsoDate } from '@/domain/types';
 import { useTheme } from '@/theme/ThemeProvider';
-import { radius, spacing } from '@/theme/tokens';
+import { fonts, radius, spacing } from '@/theme/tokens';
 
 import { kindFill } from './kindStyle';
 
@@ -129,7 +129,7 @@ const styles = StyleSheet.create({
   topRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: 2 },
   rank: { width: 18, textAlign: 'center' },
   topBody: { flex: 1, gap: 2 },
-  bold: { fontFamily: 'NotoSansKR_700Bold' },
+  bold: { fontFamily: fonts.sansBold },
   listLink: {
     alignItems: 'center',
     paddingVertical: spacing.md,

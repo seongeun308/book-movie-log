@@ -7,7 +7,7 @@ import { Text } from '@/components/Text';
 import type { CalendarView } from '@/domain/calendar';
 import type { WebPressState } from '@/lib/responsive';
 import { useTheme } from '@/theme/ThemeProvider';
-import { radius, spacing } from '@/theme/tokens';
+import { fonts, radius, spacing } from '@/theme/tokens';
 
 export type RecordsMode = 'calendar' | 'list';
 /** 머리의 기간 단위 — 리스트는 '전체'(기간 없음)도, 필터에서 고른 기간이면 'custom'(아무것도 선택 안 됨) */
@@ -165,7 +165,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   modes: { width: 200 },
   nav: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, minWidth: 0 },
-  label: { minWidth: 120, textAlign: 'center', fontFamily: 'NotoSansKR_700Bold' },
+  label: { minWidth: 120, textAlign: 'center', fontFamily: fonts.sansBold },
   arrow: {
     width: 36,
     height: 36,

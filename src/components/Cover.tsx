@@ -4,7 +4,7 @@ import { StyleSheet, View } from 'react-native';
 
 import type { WorkType } from '@/domain/types';
 import { useTheme } from '@/theme/ThemeProvider';
-import { radius, spacing } from '@/theme/tokens';
+import { fonts, radius, spacing } from '@/theme/tokens';
 
 import { Text } from './Text';
 
@@ -99,5 +99,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  fallbackText: { fontFamily: 'NotoSerifKR_700Bold' },
+  fallbackText: { fontFamily: fonts.serifBold },
 });

@@ -1,12 +1,12 @@
 /**
  * 디자인 토큰 — SCREENS.md §1 기준.
- * 2026-12-21 색표: 중성 흰 바탕 + 자연 톤 포인트(숲 초록 · 청회색 영화 · 세이지 책 · 체리). 괄호 안 숫자는 WCAG 대비비.
+ * 2026-12-21 색표: 흰 바탕(리디처럼 순백, 카드는 선으로 나눔) + 자연 톤 포인트(숲 초록 · 청회색 영화 · 세이지 책 · 체리). 괄호 안 숫자는 WCAG 대비비.
  */
 
 export type ColorScheme = 'light' | 'dark';
 
 const light = {
-  background: '#F7F7F5', // 눈이 편한 중성 흰색 — 푸른 기도 베이지 기도 없게 (채도 0.8%), 흰 카드가 떠 보일 만큼만 낮춤
+  background: '#FFFFFF', // 순백 — 카드와 같은 색이라 카드 · 패널은 border 선으로 나눔
   card: '#FFFFFF',
   surface: '#EFEFEC', // 보조 면 — 카드 안 회색 버튼 · 입력 칸
   elevated: '#FFFFFF', // 보조 면 위에 올라오는 면 (Segmented 선택 칸 등)
@@ -42,7 +42,7 @@ const light = {
   overlay: 'rgba(0,0,0,0.6)', // 흰 표지 최악 경우 흰 글자 5.74, 85% 흰 글자 4.69
   onOverlay: '#FFFFFF', // overlay · 어두운 장면(랜딩 히어로) 위 글자 · 로딩 표시
   onOverlaySoft: 'rgba(255,255,255,0.78)', // 같은 자리의 보조 글자
-  scrim: 'rgba(247,247,245,0.8)', // 흐린 표지 히어로 위에 덮는 배경색 면 — 글자가 표지에 묻히지 않게
+  scrim: 'rgba(255,255,255,0.8)', // 흐린 표지 히어로 위에 덮는 배경색 면 — 글자가 표지에 묻히지 않게
 } as const;
 
 export type Palette = { [K in keyof typeof light]: string };
@@ -153,11 +153,15 @@ export const shadow = { popover: '0 12px 32px rgba(0,0,0,0.14)' } as const;
 export const hitSize = 44;
 
 export const fonts = {
-  sans: 'NotoSansKR_400Regular',
-  sansMedium: 'NotoSansKR_500Medium',
-  sansBold: 'NotoSansKR_700Bold',
-  serif: 'NotoSerifKR_400Regular',
-  serifBold: 'NotoSerifKR_700Bold',
+  // 기본 고딕 — 원티드 산스 (SIL OFL)
+  sans: 'WantedSans_400Regular',
+  sansMedium: 'WantedSans_500Medium',
+  sansBold: 'WantedSans_700Bold',
+  // 명조 — 부크크 명조(Light · Bold 두 굵기)
+  serif: 'BookkMyungjo_Light',
+  serifBold: 'BookkMyungjo_Bold',
+  /** 홈 달 포인트 문구 하나에만 — 국민대 성곡 세리프(굵고 단정한 현대 명조) */
+  display: 'KMU80SungkokSerif',
 } as const;
 
 export const typography = {
@@ -171,7 +175,7 @@ export const typography = {
   /** 홈 오늘의 문장 띠처럼 화면 폭을 다 쓰는 큰 문장 */
   quoteLarge: { fontFamily: fonts.serif, fontSize: 26, lineHeight: 44 },
   /** 웹 홈 머리의 달마다 다른 포인트 문구 — 화면에서 가장 큰 글자 (좁은 화면은 34/44 로 줄임) */
-  heroTitle: { fontFamily: fonts.sansBold, fontSize: 52, lineHeight: 62, letterSpacing: -1.5 },
+  heroTitle: { fontFamily: fonts.display, fontSize: 52, lineHeight: 64, letterSpacing: -1 },
   /** 웹 페이지 제목 · 작품/작가/인물 상세 제목 */
   pageTitle: { fontFamily: fonts.sansBold, fontSize: 28, lineHeight: 36 },
   /** 통계 요약처럼 숫자 하나가 주인공인 자리 */

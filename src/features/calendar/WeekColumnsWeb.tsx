@@ -10,7 +10,7 @@ import type { IsoDate, WorkType } from '@/domain/types';
 import type { WebPressState } from '@/lib/responsive';
 import { openStatusModal } from '@/features/records/openStatusModal';
 import { useTheme } from '@/theme/ThemeProvider';
-import { radius, spacing } from '@/theme/tokens';
+import { fonts, radius, spacing } from '@/theme/tokens';
 
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
 
@@ -126,7 +126,7 @@ const styles = StyleSheet.create({
   empty: { paddingTop: spacing.sm },
   entry: { gap: spacing.xs, alignItems: 'flex-start' },
   entryLink: { gap: spacing.xs, alignSelf: 'stretch' },
-  title: { fontFamily: 'NotoSansKR_700Bold' },
+  title: { fontFamily: fonts.sansBold },
   bars: { position: 'absolute', left: 0, right: 0, top: 0, gap: 1 },
   bar: { height: 3 },
 });

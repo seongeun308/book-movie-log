@@ -188,6 +188,7 @@ const TYPE_WORD = {
     name: '책',
     unit: '권',
     done: '다 읽은',
+    finished: '다 읽음',
     doing: '읽는 중',
     none: '이번 달 기록한 책이 없어요.',
   },
@@ -195,6 +196,7 @@ const TYPE_WORD = {
     name: '영화',
     unit: '편',
     done: '다 본',
+    finished: '다 봄',
     doing: '보는 중',
     none: '이번 달 기록한 영화가 없어요.',
   },
@@ -217,7 +219,7 @@ function TypeCard({
 }) {
   const { colors } = useTheme();
   const word = TYPE_WORD[type];
-  const { items, total } = monthByType(entries, type);
+  const { items, total, done } = monthByType(entries, type);
   const rest = total - TYPE_ROWS;
   return (
     <View style={[styles.card, styles.typeCard, panelColors(colors)]}>
@@ -248,53 +250,67 @@ function TypeCard({
           </Text>
         ) : null}
       </View>
-      <GoalBarRow type={type} goal={goal} />
+      <GoalBarRow type={type} goal={goal} recorded={total} done={done} />
     </View>
   );
 }
 
-/** 상자 아래 막대 — 이번 달 목표 대비 이번 달에 다 읽은/본 수. 목표가 없으면 "이번 달 목표 정하기" */
-function GoalBarRow({ type, goal }: { type: WorkType; goal: GoalProgress | undefined }) {
+/**
+ * 상자 아래 막대 — 이번 달 목표가 있으면 목표 대비 다 읽은/본 수,
+ * 없으면 이번 달 기록 중 다 읽은/본 수 + "목표 정하기 ›". 누르면 목표 고치기
+ */
+function GoalBarRow({
+  type,
+  goal,
+  recorded,
+  done,
+}: {
+  type: WorkType;
+  goal: GoalProgress | undefined;
+  recorded: number;
+  done: number;
+}) {
   const { colors } = useTheme();
   const word = TYPE_WORD[type];
   if (!goal) return <View style={styles.barRow} />;
-  if (goal.target == null) {
-    return (
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`이번 달 ${word.name} 목표 정하기`}
-        onPress={openGoals}
-        style={({ hovered }: WebPressState) => [styles.barRow, { opacity: hovered ? 0.7 : 1 }]}>
-        <Text variant="caption" color="textSecondary">
-          이번 달 목표 정하기 ›
-        </Text>
-      </Pressable>
-    );
-  }
+  const hasGoal = goal.target != null;
+  const ratio = hasGoal ? goal.ratio : recorded ? done / recorded : 0;
+  const figure = hasGoal
+    ? `${goal.done}/${goal.target}${word.unit}`
+    : `${done}/${recorded}${word.unit}`;
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`이번 달 ${word.name} 목표 ${goal.target}${word.unit} 중 ${word.done} ${goal.done}${word.unit}`}
-      accessibilityHint="목표를 고쳐요"
+      accessibilityLabel={
+        hasGoal
+          ? `이번 달 ${word.name} 목표 ${goal.target}${word.unit} 중 ${word.done} ${goal.done}${word.unit}`
+          : `이번 달 기록한 ${word.name} ${recorded}${word.unit} 중 ${word.done} ${done}${word.unit}`
+      }
+      accessibilityHint={hasGoal ? '목표를 고쳐요' : '이번 달 목표를 정해요'}
       onPress={openGoals}
       style={({ hovered }: WebPressState) => [styles.barRow, { opacity: hovered ? 0.8 : 1 }]}>
       <Text variant="caption" color="textSecondary">
-        이번 달 목표
+        {hasGoal ? '목표' : word.finished}
       </Text>
       <View style={[styles.track, { backgroundColor: colors.surface }]}>
         <View
           style={[
             styles.fill,
             {
-              width: `${goal.ratio * 100}%`,
+              width: `${ratio * 100}%`,
               backgroundColor: type === 'book' ? colors.book : colors.movie,
             },
           ]}
         />
       </View>
       <Text variant="caption" color="textSecondary" style={numeric}>
-        {`${goal.done}/${goal.target}${word.unit}`}
+        {figure}
       </Text>
+      {hasGoal ? null : (
+        <Text variant="caption" color="accent">
+          목표 정하기 ›
+        </Text>
+      )}
     </Pressable>
   );
 }
@@ -393,10 +409,7 @@ function MonthPanel({
       />
       <View style={[styles.monthBody, !twoColumn && styles.stackPair]}>
         <View style={[styles.monthLeft, twoColumn && styles.calendarCol]}>
-          <View style={styles.counts}>
-            <Count kind="book" value={month.counts.book} />
-            <Count kind="movie" value={month.counts.movie} />
-          </View>
+          <MonthLedger entries={month.entries} />
           <MonthCircles
             year={month.year}
             month={month.month}
@@ -422,27 +435,78 @@ function MonthPanel({
   );
 }
 
-/** 이번 달 개수 한 칸 — 그 갈래 색으로 옅게 물들인 작은 면 */
-function Count({ kind, value }: { kind: WorkType; value: number }) {
+/**
+ * 이번 달 책 · 영화 장부 — 위에 둘의 몫을 나눈 막대 하나, 아래 갈래마다 큰 수와
+ * "N권 다 읽음 · N권 읽는 중". 옅은 색 상자 대신 선과 숫자로
+ */
+function MonthLedger({ entries }: { entries: ReturnType<typeof useThisMonth>['entries'] }) {
   const { colors } = useTheme();
-  const ink = kind === 'movie' ? colors.movieSoftText : colors.bookSoftText;
+  const book = monthByType(entries, 'book');
+  const movie = monthByType(entries, 'movie');
+  const sum = book.total + movie.total;
+  return (
+    <View style={styles.ledger}>
+      <View style={[styles.split, { backgroundColor: colors.surface }]}>
+        {sum > 0 ? (
+          <>
+            {book.total ? (
+              <View style={{ flex: book.total, backgroundColor: colors.book }} />
+            ) : null}
+            {movie.total ? (
+              <View style={{ flex: movie.total, backgroundColor: colors.movie }} />
+            ) : null}
+          </>
+        ) : null}
+      </View>
+      <View style={styles.ledgerCols}>
+        <LedgerCol kind="book" total={book.total} done={book.done} />
+        <LedgerCol kind="movie" total={movie.total} done={movie.done} divided />
+      </View>
+    </View>
+  );
+}
+
+function LedgerCol({
+  kind,
+  total,
+  done,
+  divided,
+}: {
+  kind: WorkType;
+  total: number;
+  done: number;
+  divided?: boolean;
+}) {
+  const { colors } = useTheme();
   const word = TYPE_WORD[kind];
+  const doing = total - done;
+  const detail = total
+    ? [
+        done ? `${done}${word.unit} ${word.finished}` : '',
+        doing ? `${doing}${word.unit} ${word.doing}` : '',
+      ]
+        .filter(Boolean)
+        .join(', ')
+    : '아직 없어요';
   return (
     <View
       accessible
-      accessibilityLabel={`${word.name} ${value}${word.unit}`}
+      accessibilityLabel={`${word.name} ${total}${word.unit}, ${detail}`}
       style={[
-        styles.count,
-        { backgroundColor: kind === 'movie' ? colors.movieSoft : colors.bookSoft },
+        styles.ledgerCol,
+        divided && [styles.ledgerDivided, { borderLeftColor: colors.border }],
       ]}>
-      <Text variant="caption" style={{ color: ink }}>
+      <Text variant="caption" style={{ color: kind === 'book' ? colors.bookText : colors.movie }}>
         {word.name}
       </Text>
-      <Text variant="title" style={[numeric, { color: ink }]}>
-        {value}
-        <Text variant="caption" style={{ color: ink }}>
-          {` ${word.unit}`}
+      <Text variant="figure" style={numeric}>
+        {total}
+        <Text variant="body" color="textSecondary">
+          {word.unit}
         </Text>
+      </Text>
+      <Text variant="caption" color="textSecondary">
+        {detail}
       </Text>
     </View>
   );
@@ -540,8 +604,11 @@ const styles = StyleSheet.create({
   monthBody: { flexDirection: 'row', gap: spacing.xxl, alignItems: 'flex-start' },
   monthLeft: { gap: spacing.lg },
   calendarCol: { width: 380 },
-  counts: { flexDirection: 'row', gap: spacing.md },
-  count: { flex: 1, padding: spacing.md, borderRadius: radius.button, gap: spacing.xxs },
+  ledger: { gap: spacing.md },
+  split: { flexDirection: 'row', height: 6, borderRadius: radius.pill, overflow: 'hidden', gap: 2 },
+  ledgerCols: { flexDirection: 'row' },
+  ledgerCol: { flex: 1, minWidth: 0, gap: spacing.xxs },
+  ledgerDivided: { borderLeftWidth: StyleSheet.hairlineWidth, paddingLeft: spacing.lg },
   dayCol: { gap: spacing.sm, paddingTop: spacing.lg, borderTopWidth: StyleSheet.hairlineWidth },
   dayColBeside: { flex: 1, paddingTop: 0, borderTopWidth: 0 },
   shelf: { flexDirection: 'row', gap: spacing.lg, width: '100%' },

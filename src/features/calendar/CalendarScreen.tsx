@@ -37,7 +37,7 @@ import { prefetchCalendarItems, useCalendarItems } from '@/queries/calendar';
 import { useSettings } from '@/queries/settings';
 import { useWorkList } from '@/queries/workList';
 import { useTheme } from '@/theme/ThemeProvider';
-import { spacing } from '@/theme/tokens';
+import { fonts, spacing } from '@/theme/tokens';
 
 import { CalendarEntryRow } from './CalendarEntryRow';
 import { MonthView } from './MonthView';
@@ -338,7 +338,7 @@ const styles = StyleSheet.create({
   nav: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   arrow: { width: 32, height: 44, alignItems: 'center', justifyContent: 'center' },
   navLabel: { flexShrink: 1 },
-  bold: { fontFamily: 'NotoSansKR_700Bold' },
+  bold: { fontFamily: fonts.sansBold },
   flex: { flex: 1 },
   legend: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   body: { gap: spacing.md },

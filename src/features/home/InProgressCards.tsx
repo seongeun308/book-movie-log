@@ -3,7 +3,6 @@ import { FlatList, Pressable, StyleSheet, useWindowDimensions, View } from 'reac
 
 import { Cover } from '@/components/Cover';
 import { Reveal } from '@/components/motion/Reveal';
-import { StatusBadge } from '@/components/StatusBadge';
 import { Text } from '@/components/Text';
 import { formatMonthDay } from '@/domain/detail';
 import { readingProgress } from '@/domain/progress';
@@ -70,6 +69,7 @@ export function InProgressCard({
 }) {
   const { colors } = useTheme();
   const days = dayCountLabel(item.statusDate, today);
+  // 묶음 이름이 이미 "읽는 중 · 보는 중"이라 상태 배지는 두지 않음 — 2회차부터만 회차를 적음
   const since = item.statusDate ? `${formatMonthDay(item.statusDate)} 시작` : '시작일 없음';
   const isBook = item.type === 'book';
   const progress = isBook ? readingProgress(item.currentPage, item.pageCount) : null;
@@ -99,7 +99,6 @@ export function InProgressCard({
           fallbackColor={item.palette?.[0]}
         />
         <View style={styles.body}>
-          <StatusBadge type={item.type} status={item.status} round={item.latestRound} />
           <Text variant="bodyMedium" numberOfLines={2}>
             {item.title}
           </Text>
@@ -109,7 +108,9 @@ export function InProgressCard({
             </Text>
           ) : null}
           <Text variant="small" color="textSecondary">
-            {days ? `${since} · ${days}` : since}
+            {[since, days, item.latestRound > 1 ? `${item.latestRound}회차` : '']
+              .filter(Boolean)
+              .join(' · ')}
           </Text>
         </View>
       </Pressable>

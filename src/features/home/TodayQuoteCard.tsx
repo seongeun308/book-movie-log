@@ -87,6 +87,7 @@ export function TodayQuoteCard({
           </View>
           <Cover
             uri={work.coverUrl}
+            cacheKey={work.coverCacheKey}
             title={work.title}
             type={work.type}
             width={wide ? 96 : 56}

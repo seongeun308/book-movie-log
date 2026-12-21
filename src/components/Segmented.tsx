@@ -4,7 +4,7 @@ import Animated from 'react-native-reanimated';
 
 import { useSlidingIndicator } from '@/components/motion/useSlidingIndicator';
 import { useTheme } from '@/theme/ThemeProvider';
-import { radius, spacing } from '@/theme/tokens';
+import { fonts, radius, spacing } from '@/theme/tokens';
 
 import { Text } from './Text';
 
@@ -84,5 +84,5 @@ const styles = StyleSheet.create({
     borderRadius: radius.button - PAD,
     paddingHorizontal: spacing.sm,
   },
-  bold: { fontFamily: 'NotoSansKR_700Bold' },
+  bold: { fontFamily: fonts.sansBold },
 });

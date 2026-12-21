@@ -7,7 +7,7 @@ import { openGoals } from '@/features/goals/openGoals';
 import type { WebPressState } from '@/lib/responsive';
 import { useGoalProgress } from '@/queries/goals';
 import { useTheme } from '@/theme/ThemeProvider';
-import { numeric, spacing } from '@/theme/tokens';
+import { fonts, numeric, spacing } from '@/theme/tokens';
 
 import type { useThisMonth } from './useHomeModel';
 
@@ -15,8 +15,8 @@ const UNIT = { book: '권', movie: '편' } as const;
 const NAME = { book: '책', movie: '영화' } as const;
 
 /**
- * W1 홈 머리 — 잡지 표지처럼. 왼쪽: 작은 "12월," + 달마다 다른 큰 포인트 문구 + 한 줄 요약(명조)
- * + 굵은 선 아래 숫자 줄(기록한 날 · 올해 목표). 목표와 짝인 책 · 영화 상자는 바로 아래(HomeWeb).
+ * W1 홈 머리 — 잡지 표지처럼. 작은 "12월," + 달마다 다른 큰 포인트 문구, 크게 띄운 아래에
+ * 한 줄 요약(명조)과 굵은 선 아래 숫자 줄(기록한 날 · 올해 목표)을 한 묶음으로. 목표와 짝인 책 · 영화 상자는 바로 아래(HomeWeb).
  */
 export function HomeHero({
   today,
@@ -32,7 +32,9 @@ export function HomeHero({
     <View style={styles.hero}>
       <View style={styles.main}>
         <View>
-          <Text variant="title" color="textSecondary">{`${month.month}월,`}</Text>
+          <Text variant="title" color="textSecondary" style={styles.kicker}>
+            {`${month.month}월,`}
+          </Text>
           <Text
             variant="heroTitle"
             accessibilityRole="header"
@@ -41,12 +43,14 @@ export function HomeHero({
             {monthPhrase(month.month)}
           </Text>
         </View>
-        <Text variant="quote" style={styles.standfirst}>
-          {month.loaded ? `${monthGreeting(month.counts)}을 기록했어요.` : ' '}
-        </Text>
-        <View style={[styles.figures, { borderTopColor: colors.text }]}>
-          <Figure value={`${month.kinds.size}일`} label="기록한 날" first />
-          <GoalFigures today={today} />
+        <View style={styles.summary}>
+          <Text variant="quote" style={styles.standfirst}>
+            {month.loaded ? `${monthGreeting(month.counts)}을 기록했어요.` : ' '}
+          </Text>
+          <View style={[styles.figures, { borderTopColor: colors.text }]}>
+            <Figure value={`${month.kinds.size}일`} label="기록한 날" first />
+            <GoalFigures today={today} />
+          </View>
         </View>
       </View>
     </View>
@@ -119,7 +123,10 @@ function Figure({
 
 const styles = StyleSheet.create({
   hero: { gap: spacing.xxl },
-  main: { gap: spacing.lg, justifyContent: 'flex-end' },
+  main: { gap: spacing.xxxl, justifyContent: 'flex-end' },
+  summary: { gap: spacing.md },
+  // 달 문구와 한 묶음 — 같은 서체(성곡 세리프)
+  kicker: { fontFamily: fonts.display },
   narrowTitle: { fontSize: 34, lineHeight: 44, letterSpacing: -1 },
   standfirst: { maxWidth: 520 },
   figures: { flexDirection: 'row', borderTopWidth: 2, paddingTop: spacing.md },

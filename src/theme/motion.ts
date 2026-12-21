@@ -40,3 +40,6 @@ export const enterOffset = 12;
 
 /** 누를 때 줄어드는 비율 */
 export const pressScale = 0.97;
+
+/** 별점처럼 고른 것 하나가 살짝 커졌다 돌아올 때의 최대 비율 */
+export const pickScale = 1.15;

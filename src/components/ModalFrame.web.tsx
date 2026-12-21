@@ -1,12 +1,23 @@
 import { router } from 'expo-router';
 import { useEffect, type ComponentType, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
+import Animated, { FadeIn, FadeInDown, useReducedMotion } from 'react-native-reanimated';
 
 import { isDialogOpen } from '@/lib/webDialog';
+import { duration, easing, enterOffset } from '@/theme/motion';
 import { useTheme } from '@/theme/ThemeProvider';
 import { radius, spacing } from '@/theme/tokens';
 
 const DEFAULT_WIDTH = 520;
+
+const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
+
+/** 배경은 페이드, 카드는 살짝 떠오르며 (동작 줄이기면 카드도 페이드만) */
+const backdropEntering = FadeIn.duration(duration.slow).easing(easing.out);
+const cardEntering = FadeInDown.withInitialValues({ transform: [{ translateY: enterOffset }] })
+  .duration(duration.slow)
+  .easing(easing.out);
+const cardEnteringReduced = FadeIn.duration(duration.slow).easing(easing.out);
 
 /** 모달 닫기 — 주소로 바로 들어와 뒤로 갈 곳이 없으면 홈으로 */
 export function closeModal() {
@@ -38,32 +49,38 @@ export function ModalFrame({
   children,
   width = DEFAULT_WIDTH,
   label,
+  onClose = closeModal,
 }: {
   children: ReactNode;
   width?: number;
   label?: string;
+  /** 기본은 라우트 닫기(뒤로) — 라우트가 아닌 곳(컴포넌트 갤러리)에서 띄울 때만 넘김 */
+  onClose?: () => void;
 }) {
   const { colors, scheme } = useTheme();
+  const reduced = useReducedMotion();
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       // 한글 조합 중 Esc 는 조합 취소, 대화상자가 떠 있으면 대화상자가 먼저 닫힘
       if (e.key !== 'Escape' || e.defaultPrevented || e.isComposing || isDialogOpen()) return;
-      closeModal();
+      onClose();
     };
     // 캡처 단계 — react-native-web TextInput 이 keydown 전파를 막아서 입력 칸 안에서도 받으려면 필요
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
-  }, []);
+  }, [onClose]);
 
   return (
     <View style={styles.root}>
-      <Pressable
+      <AnimatedPressable
+        entering={backdropEntering}
         accessibilityLabel="닫기"
-        onPress={closeModal}
+        onPress={onClose}
         style={[StyleSheet.absoluteFill, { backgroundColor: colors.overlay }]}
       />
-      <View
+      <Animated.View
+        entering={reduced ? cardEnteringReduced : cardEntering}
         role="dialog"
         aria-modal
         aria-label={label}
@@ -75,7 +92,7 @@ export function ModalFrame({
             : (styles.shadow as ViewStyle),
         ]}>
         {children}
-      </View>
+      </Animated.View>
     </View>
   );
 }

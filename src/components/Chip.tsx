@@ -1,9 +1,14 @@
 import { Pressable, StyleSheet, View } from 'react-native';
+import Animated from 'react-native-reanimated';
+
+import { usePressScale } from '@/components/motion/usePressScale';
 
 import { useTheme } from '@/theme/ThemeProvider';
 import { radius, spacing } from '@/theme/tokens';
 
 import { Text } from './Text';
+
+const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
 type Props = {
   label: string;
@@ -15,25 +20,28 @@ type Props = {
 
 export function Chip({ label, selected = false, dotColor, onPress }: Props) {
   const { colors } = useTheme();
+  const press = usePressScale();
   return (
-    <Pressable
+    <AnimatedPressable
       accessibilityRole="button"
       accessibilityState={{ selected }}
       onPress={onPress}
+      onPressIn={press.onPressIn}
+      onPressOut={press.onPressOut}
       hitSlop={6}
-      style={({ pressed }) => [
+      style={[
         styles.chip,
         {
           backgroundColor: selected ? colors.primary : colors.card,
           borderColor: selected ? colors.primary : colors.border,
-          opacity: pressed ? 0.75 : 1,
         },
+        press.style,
       ]}>
       {dotColor ? <View style={[styles.dot, { backgroundColor: dotColor }]} /> : null}
       <Text variant="caption" color={selected ? 'onPrimary' : 'text'}>
         {label}
       </Text>
-    </Pressable>
+    </AnimatedPressable>
   );
 }
 

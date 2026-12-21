@@ -15,7 +15,7 @@ export type RevealPlan = {
  * - 목록이 처음 열릴 때 보이는 줄(FIRST_ROWS)만 차례로 올라오며 나타남 — 긴 복도를 걸어 들어가듯 위에서 아래로
  * - 스크롤로 떼었다 다시 붙는 줄, 무한 스크롤로 더 불러온 줄은 연출 없이 그대로
  * - resetKey(정렬 · 필터 · 배치)가 바뀌어 목록을 새로 그릴 때만 다시 처음 묶음 연출
- * 줄 안에서는 <RevealSeen> 으로 기록하고, 칸마다 <EnterView order={order + 칸 순서}> 로 감싼다.
+ * 줄 안에서는 <RevealSeen> 으로 기록하고, 칸마다 <Reveal index={order + 칸 순서} animate={order !== undefined}> 로 감싼다.
  */
 export function useFirstReveal(resetKey: string): RevealPlan {
   // 그린 줄 key — 렌더에서는 읽기만, 기록은 줄이 화면에 붙은 뒤(effect)

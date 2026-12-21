@@ -6,7 +6,7 @@ import type { WorkListItem } from '@/domain/workList';
 import type { ShelfPalette } from '@/theme/decor';
 import { fonts, spacing } from '@/theme/tokens';
 
-import { EnterView } from '../EnterView';
+import { Reveal } from '@/components/motion/Reveal';
 import { ShelfProp } from './ShelfProp';
 import { Spine } from './Spine';
 
@@ -73,8 +73,9 @@ export const ShelfRowView = memo(function ShelfRowView({
   ) : null;
   return (
     <View style={styles.shelf}>
-      <EnterView
-        order={enterOrder}
+      <Reveal
+        index={enterOrder}
+        animate={enterOrder !== undefined}
         style={[
           styles.books,
           { height: dims.rowHeight, gap: dims.gap, paddingHorizontal: dims.inset },
@@ -98,7 +99,7 @@ export const ShelfRowView = memo(function ShelfRowView({
             {prop}
           </>
         ) : null}
-      </EnterView>
+      </Reveal>
       {/* 선반 판: 윗면 · 앞면 · 아래 그림자 */}
       <View
         style={[

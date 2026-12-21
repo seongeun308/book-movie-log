@@ -28,7 +28,7 @@ import { wallPalette } from '@/theme/decor';
 import { duration, easing } from '@/theme/motion';
 import { fonts, radius, spacing } from '@/theme/tokens';
 
-import { EnterView } from '../EnterView';
+import { Reveal } from '@/components/motion/Reveal';
 import { RevealSeen, useFirstReveal } from '../useFirstReveal';
 import { WallBackdrop } from '../WallBackdrop';
 import { useWall } from './useWall';
@@ -203,8 +203,7 @@ function SummaryCard({
   const { badge, planned } = posterLook(item);
   const year = item.releaseDate?.slice(0, 4);
   return (
-    <EnterView
-      order={0}
+    <Reveal
       accessibilityRole="summary"
       exiting={FadeOut.duration(duration.fast).easing(easing.in)}
       style={[
@@ -252,7 +251,7 @@ function SummaryCard({
         />
         <Button label="상태 바꾸기" variant="secondary" onPress={() => onChangeStatus(item)} />
       </View>
-    </EnterView>
+    </Reveal>
   );
 }
 

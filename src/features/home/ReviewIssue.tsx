@@ -143,7 +143,7 @@ function Row({
               </Text>
             ) : null}
             <Text variant="small" color="textSecondary">
-              {`${createdDate(item.createdAt)} · 제목을 누르면 작품으로`}
+              {createdDate(item.createdAt)}
             </Text>
           </Animated.View>
         ) : null}

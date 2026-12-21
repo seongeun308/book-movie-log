@@ -61,7 +61,7 @@ export function DayRecords({
         <View style={styles.list}>
           <Text variant="caption" color="textSecondary">{`기록 ${records.length}개`}</Text>
           {records.length >= TABLE_FROM ? (
-            <View style={[styles.table, { borderTopColor: colors.text }]}>
+            <View>
               {records.map((r) => (
                 <TableRow key={r.recordId} item={r} />
               ))}
@@ -195,7 +195,6 @@ function TableRow({ item }: { item: CalendarItem }) {
 }
 
 const styles = StyleSheet.create({
-  table: { borderTopWidth: 2 },
   tableRow: {
     flexDirection: 'row',
     alignItems: 'center',

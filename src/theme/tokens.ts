@@ -126,6 +126,9 @@ export const radius = {
 /** 색이 제각각인 면(문장 카드 테마 등) 위에서도 같은 세기로 보이는 hover 바탕 */
 export const tint = { hover: 'rgba(127,127,127,0.18)' } as const;
 
+/** 본문 위로 뜨는 면(검색 미리보기 패널 등)의 그림자 — 라이트 전용, 다크는 면 · 선으로 높이를 표현 */
+export const shadow = { popover: '0 12px 32px rgba(0,0,0,0.14)' } as const;
+
 /** 최소 터치 영역 */
 export const hitSize = 44;
 

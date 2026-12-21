@@ -42,7 +42,7 @@ import type { WebPressState } from '@/lib/responsive';
 import { useDebouncedValue } from '@/lib/useDebouncedValue';
 import { useMyRecordSearch, useWorkList } from '@/queries/workList';
 import { useTheme } from '@/theme/ThemeProvider';
-import { radius, spacing } from '@/theme/tokens';
+import { numeric, radius, spacing } from '@/theme/tokens';
 
 import { FilterButton } from './FilterButton';
 import { FilterModal } from './FilterModal';
@@ -429,14 +429,17 @@ const TableRow = memo(function TableRow({ item }: { item: WorkListItem }) {
         </Pressable>
       </Cell>
       <Cell width={112}>
-        <Text variant="caption" color={item.statusDate ? 'text' : 'textDisabled'}>
+        <Text variant="caption" color={item.statusDate ? 'text' : 'textDisabled'} style={numeric}>
           {rowDateLabel(item)}
         </Text>
       </Cell>
       <Cell width={80}>
         {item.rating != null ? (
           <Text variant="caption" style={{ color: colors.star }}>
-            ★ <Text variant="caption">{formatRating(item.rating)}</Text>
+            ★{' '}
+            <Text variant="caption" style={numeric}>
+              {formatRating(item.rating)}
+            </Text>
           </Text>
         ) : (
           <Text variant="caption" color="textDisabled">

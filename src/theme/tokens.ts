@@ -145,6 +145,10 @@ export const typography = {
   caption: { fontFamily: fonts.sans, fontSize: 13, lineHeight: 18 },
   small: { fontFamily: fonts.sansMedium, fontSize: 11, lineHeight: 14 },
   quote: { fontFamily: fonts.serif, fontSize: 17, lineHeight: 28 },
+  /** 웹 페이지 제목 · 작품/작가/인물 상세 제목 */
+  pageTitle: { fontFamily: fonts.sansBold, fontSize: 28, lineHeight: 36 },
+  /** 통계 요약처럼 숫자 하나가 주인공인 자리 */
+  figure: { fontFamily: fonts.sansBold, fontSize: 32, lineHeight: 40 },
   /** 랜딩처럼 화면에서 가장 먼저 읽히는 큰 명조 한 줄 — 좁은 화면 */
   display: { fontFamily: fonts.serifBold, fontSize: 34, lineHeight: 46, letterSpacing: -0.6 },
   /** 같은 자리, 넓은 화면 */
@@ -152,3 +156,6 @@ export const typography = {
 } as const;
 
 export type TypographyVariant = keyof typeof typography;
+
+/** 날짜 · 개수 · 평점처럼 위아래로 줄을 맞춰 읽는 숫자 — 자릿수 폭을 같게 */
+export const numeric = { fontVariant: ['tabular-nums'] } as const;

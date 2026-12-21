@@ -364,9 +364,7 @@ function Hero({
               style={{ color: work.type === 'movie' ? colors.movie : colors.bookText }}>
               {work.type === 'movie' ? '영화' : '책'}
             </Text>
-            <Text variant="title" style={styles.heroTitle}>
-              {work.title}
-            </Text>
+            <Text variant="pageTitle">{work.title}</Text>
             {work.originalTitle && work.originalTitle !== work.title ? (
               <Text color="textSecondary">{work.originalTitle}</Text>
             ) : null}
@@ -755,7 +753,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   heroMeta: { flex: 1, gap: spacing.xs, minWidth: 0 },
-  heroTitle: { fontSize: 30, lineHeight: 40 },
   heroActions: {
     flexDirection: 'row',
     flexWrap: 'wrap',

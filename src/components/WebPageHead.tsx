@@ -34,7 +34,7 @@ export function WebPageHead({
           {backLabel}
         </Text>
       </Pressable>
-      <Text variant="title" accessibilityRole="header" style={styles.title}>
+      <Text variant="pageTitle" accessibilityRole="header">
         {title}
       </Text>
     </View>
@@ -50,5 +50,4 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
     minHeight: 32,
   },
-  title: { fontSize: 28, lineHeight: 38 },
 });

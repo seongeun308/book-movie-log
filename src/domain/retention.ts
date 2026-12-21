@@ -1,7 +1,7 @@
 /**
  * 보존 기간 · 파기 규칙 — 개인정보 처리방침 "보유 기간 · 파기" 절과 같은 값.
- * DB 마이그레이션 20261221000000_retention.sql 의 public.retention_days() 가 같은 숫자를 씀
- * (retention.test.ts 가 두 곳이 같은지 확인) — 한쪽을 바꾸면 다른 쪽도.
+ * DB public.retention_days() (마지막 정의: 20261224000000_drop_web_ocr_quota.sql)가 같은 숫자를 씀
+ * (pgTAP retention.test.sql 이 같은 값을 확인) — 한쪽을 바꾸면 다른 쪽도.
  *
  * 소프트 삭제(deleted_at) 행은 오프라인 동기화의 "묘비"(다른 기기에 삭제를 알리는 표시)라
  * 바로 지우지 못함. 서버가 받은 지(server_updated_at) 90일 뒤 영구 삭제하고, 그보다 오래 받지 못한 기기는
@@ -24,15 +24,12 @@ export const DEVICE_SYNC_HORIZON_DAYS = SOFT_DELETE_RETENTION_DAYS - CLOCK_SKEW_
 export const PURGE_LOG_RETENTION_DAYS = 365;
 /** 로그인 감사 기록(auth.audit_log_entries) */
 export const AUTH_AUDIT_LOG_RETENTION_DAYS = 90;
-/** 글자 인식 사용자별 하루 사용량(ocr_usage_daily) — 오늘 한도만 보므로 오늘 · 어제(시간대 경계)만 */
-export const OCR_USAGE_DAILY_KEEP_DAYS = 2;
 
 /** DB public.retention_days(kind) 와 같은 표 */
 export const RETENTION_DAYS = {
   soft_delete: SOFT_DELETE_RETENTION_DAYS,
   purge_log: PURGE_LOG_RETENTION_DAYS,
   auth_audit_log: AUTH_AUDIT_LOG_RETENTION_DAYS,
-  ocr_usage_daily: OCR_USAGE_DAILY_KEEP_DAYS,
 } as const;
 
 const ms = (iso: string | null | undefined): number => (iso ? Date.parse(iso) : NaN);

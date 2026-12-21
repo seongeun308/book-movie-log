@@ -1,5 +1,5 @@
 -- pgTAP: `npx supabase test db`
--- 보존 기간 정리 (20261221000000_retention.sql · domain/retention.ts)
+-- 보존 기간 정리 (20261221000000_retention.sql · 20261224000000_drop_web_ocr_quota.sql · domain/retention.ts)
 begin;
 select plan(22);
 
@@ -7,7 +7,7 @@ select plan(22);
 select is(public.retention_days('soft_delete'), 90, '소프트 삭제 90일');
 select is(public.retention_days('purge_log'), 365, '영구 삭제 기록 365일');
 select is(public.retention_days('auth_audit_log'), 90, '로그인 감사 기록 90일');
-select is(public.retention_days('ocr_usage_daily'), 2, '하루 글자 인식 횟수 2일');
+select is(public.retention_days('ocr_usage_daily'), null, '글자 인식 사용량은 더 없음 (브라우저 안 인식)');
 
 insert into auth.users (id, email) values
   ('11111111-1111-1111-1111-111111111111', 'a@test.local'),
@@ -41,31 +41,23 @@ update public.records set deleted_at = now() where id = 'bbbbbbbb-0000-0000-0000
 update public.reviews set deleted_at = now() where id = 'cccccccc-0000-0000-0000-000000000002';
 update public.goals set deleted_at = now() where id = 'eeeeeeee-0000-0000-0000-000000000001';
 
--- 로그인 감사 기록 · 하루 글자 인식 횟수
+-- 로그인 감사 기록
 insert into auth.audit_log_entries (id, payload, created_at) values
   ('f0000000-0000-0000-0000-000000000001', '{}', now() - interval '91 days'),
   ('f0000000-0000-0000-0000-000000000002', '{}', now() - interval '89 days');
-insert into public.ocr_usage_daily (user_id, day, calls) values
-  ('11111111-1111-1111-1111-111111111111', (now() at time zone 'Asia/Seoul')::date, 3),
-  ('11111111-1111-1111-1111-111111111111', (now() at time zone 'Asia/Seoul')::date - 1, 3),
-  ('11111111-1111-1111-1111-111111111111', (now() at time zone 'Asia/Seoul')::date - 2, 3);
 
--- 2) 지금 돌리면: 묘비는 그대로, 오래된 감사 기록 · 지난 날짜 사용량만
+-- 2) 지금 돌리면: 묘비는 그대로, 오래된 감사 기록만
 select is(
   public.purge_expired(now()),
-  '{"records":0,"reviews":0,"quote_cards":0,"goals":0,"user_cover_overrides":0,"purged_rows":0,"auth_audit_log":1,"ocr_usage_daily":1}'::jsonb,
-  '지금: 묘비는 남기고 감사 기록 1 · 사용량 1 지움'
+  '{"records":0,"reviews":0,"quote_cards":0,"goals":0,"user_cover_overrides":0,"purged_rows":0,"auth_audit_log":1}'::jsonb,
+  '지금: 묘비는 남기고 감사 기록 1 지움'
 );
 select ok(
   exists (select 1 from auth.audit_log_entries where id = 'f0000000-0000-0000-0000-000000000002')
   and not exists (select 1 from auth.audit_log_entries where id = 'f0000000-0000-0000-0000-000000000001'),
   '감사 기록: 90일 지난 것만 지움'
 );
-select is(
-  (select count(*)::int from public.ocr_usage_daily),
-  2,
-  '하루 사용량: 오늘 · 어제만 남김'
-);
+select hasnt_table('public', 'ocr_usage_daily', '하루 글자 인식 사용량 표 없음');
 
 -- 3) 89일 뒤: 아직 아무것도 영구 삭제하지 않음
 select is(
@@ -77,7 +69,7 @@ select is(
 
 -- 4) 91일 뒤: 묘비와 지운 회차의 리뷰를 영구 삭제
 select is(
-  public.purge_expired(now() + interval '91 days') - 'auth_audit_log' - 'ocr_usage_daily',
+  public.purge_expired(now() + interval '91 days') - 'auth_audit_log',
   '{"records":1,"reviews":2,"quote_cards":0,"goals":1,"user_cover_overrides":0,"purged_rows":0}'::jsonb,
   '91일 뒤: 회차 1 · 리뷰 2(지운 것 + 지운 회차의 것) · 목표 1'
 );

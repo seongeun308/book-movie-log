@@ -72,9 +72,8 @@ export function useQuoteScan({
     recognizing: recognize.isPending,
     recognized: !!result,
     error,
-    /** 키 없음 · 한도 초과 · 기기 미지원 — "직접 입력"을 앞에 */
-    unavailable:
-      !!error && ['ocr_disabled', 'month_full', 'day_full'].includes(error.code as string),
+    /** 기기 · 브라우저 미지원 — "직접 입력"을 앞에 */
+    unavailable: error?.code === 'ocr_disabled',
     start,
     reset,
     select,

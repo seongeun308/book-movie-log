@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 
 import { isbnFromBarcode, barcodeRejectReason } from './barcode';
 import { isbnQuery } from './edition';
-import { OCR_DAILY_PER_USER, OCR_MONTHLY_CAP, ocrQuotaDecision } from './ocrQuota';
 import {
   canTrackProgress,
   CURRENT_PAGE_MAX,
@@ -92,18 +91,5 @@ describe('isbnQuery', () => {
     expect(isbnQuery('1984')).toBeNull();
     expect(isbnQuery('데미안')).toBeNull();
     expect(isbnQuery('9788937460448')).toBeNull();
-  });
-});
-
-describe('ocrQuotaDecision', () => {
-  it('월 상한 먼저, 그다음 사용자 하루 상한', () => {
-    expect(ocrQuotaDecision(0, 0)).toBe('ok');
-    expect(ocrQuotaDecision(OCR_MONTHLY_CAP - 1, OCR_DAILY_PER_USER - 1)).toBe('ok');
-    expect(ocrQuotaDecision(OCR_MONTHLY_CAP, 0)).toBe('month_full');
-    expect(ocrQuotaDecision(OCR_MONTHLY_CAP, OCR_DAILY_PER_USER)).toBe('month_full');
-    expect(ocrQuotaDecision(10, OCR_DAILY_PER_USER)).toBe('day_full');
-  });
-  it('무료 한도(1,000) 안', () => {
-    expect(OCR_MONTHLY_CAP).toBeLessThan(1000);
   });
 });

@@ -1,7 +1,7 @@
 /**
  * 13 문장 발췌 · W18 — 글자 인식 결과(줄)를 다루는 규칙. PLANNING §4.9 OCR 흐름 / SCREENS 13 · W18.
- * iOS(기기 내 Vision) · 웹(Google Cloud Vision, Edge Function `ocr`) 모두 같은 모양(OcrResult)으로 맞춤.
- * Edge Function 이 같이 씀 → 이 파일은 다른 domain 파일을 import 하지 않음 (`npm run sync:edge`).
+ * iOS(기기 안 Vision) · Android(ML Kit) · 웹(브라우저 안 PaddleOCR, domain/paddleOcr.ts) 모두
+ * 같은 모양(OcrResult)으로 맞춤.
  */
 
 /** 0~1 로 정규화한 상자 — 사진 왼쪽 위 기준 */
@@ -126,86 +126,12 @@ export function rangeText(lines: readonly OcrLine[], range: LineRange | null): s
   return joinLines(lines.slice(range.start, range.end + 1).map((l) => l.text));
 }
 
-// ───────────────────────── Google Cloud Vision 응답 ─────────────────────────
+// ───────────────────────── 쓸 수 없을 때 ─────────────────────────
 
-type Vertex = { x?: number; y?: number };
-type VisionSymbol = { text?: string; property?: { detectedBreak?: { type?: string } } };
-type VisionWord = { boundingBox?: { vertices?: Vertex[] }; symbols?: VisionSymbol[] };
-type VisionPage = {
-  width?: number;
-  height?: number;
-  blocks?: { paragraphs?: { words?: VisionWord[] }[] }[];
+/** 글자 인식을 못 할 때의 code — 화면은 "직접 입력"으로 안내 */
+export type OcrUnavailableCode = 'ocr_disabled' | 'ocr_failed';
+
+export const OCR_UNAVAILABLE_MESSAGE: Record<OcrUnavailableCode, string> = {
+  ocr_disabled: '이 브라우저에서는 사진 글자 인식을 쓸 수 없어요. 직접 입력해 주세요.',
+  ocr_failed: '사진에서 글자를 읽지 못했어요. 다른 사진을 올리거나 직접 입력해 주세요.',
 };
-
-/**
- * Cloud Vision `DOCUMENT_TEXT_DETECTION` 응답 → OcrResult (읽는 순서 줄).
- * 낱말 끝의 줄바꿈 표시(EOL_SURE_SPACE · LINE_BREAK · HYPHEN)로 줄을 나누고, 낱말 상자를 합쳐 줄 상자를 만듦.
- * 응답에 오류가 있으면 null. 글자가 없으면 빈 줄 목록.
- */
-export function linesFromVision(response: unknown): OcrResult | null {
-  const r = (response as { responses?: unknown[] } | null)?.responses?.[0] as
-    { error?: unknown; fullTextAnnotation?: { pages?: VisionPage[] } } | undefined;
-  if (!r || r.error) return null;
-  const page = r.fullTextAnnotation?.pages?.[0];
-  if (!page) return { width: 0, height: 0, lines: [] };
-  const width = page.width ?? 0;
-  const height = page.height ?? 0;
-  if (width <= 0 || height <= 0) return { width: 0, height: 0, lines: [] };
-
-  const lines: OcrLine[] = [];
-  let text = '';
-  let box: { x0: number; y0: number; x1: number; y1: number } | null = null;
-  const flush = () => {
-    if (text.trim() && box) {
-      lines.push({
-        text: text.trim(),
-        box: {
-          x: box.x0 / width,
-          y: box.y0 / height,
-          w: (box.x1 - box.x0) / width,
-          h: (box.y1 - box.y0) / height,
-        },
-      });
-    }
-    text = '';
-    box = null;
-  };
-
-  for (const block of page.blocks ?? []) {
-    for (const paragraph of block.paragraphs ?? []) {
-      for (const word of paragraph.words ?? []) {
-        const vs = word.boundingBox?.vertices ?? [];
-        if (vs.length) {
-          const xs = vs.map((v) => v.x ?? 0);
-          const ys = vs.map((v) => v.y ?? 0);
-          const b = {
-            x0: Math.min(...xs),
-            y0: Math.min(...ys),
-            x1: Math.max(...xs),
-            y1: Math.max(...ys),
-          };
-          box = box
-            ? {
-                x0: Math.min(box.x0, b.x0),
-                y0: Math.min(box.y0, b.y0),
-                x1: Math.max(box.x1, b.x1),
-                y1: Math.max(box.y1, b.y1),
-              }
-            : b;
-        }
-        for (const s of word.symbols ?? []) {
-          text += s.text ?? '';
-          const br = s.property?.detectedBreak?.type;
-          if (br === 'SPACE' || br === 'SURE_SPACE') text += ' ';
-          else if (br === 'EOL_SURE_SPACE' || br === 'LINE_BREAK') flush();
-          else if (br === 'HYPHEN') {
-            text += '-';
-            flush();
-          }
-        }
-      }
-      flush();
-    }
-  }
-  return { width, height, lines: orderLines(lines) };
-}

@@ -40,8 +40,8 @@ const PHOTO_HEIGHT = 560;
 
 /**
  * W18 문장 남기기 (사진) — 사진 올리기 → 문장 고르기 → 다듬고 저장.
- * 글자 인식은 Edge Function `ocr`(Google Cloud Vision, 무료 한도 안 — 월 900건 · 하루 20건).
- * 키가 없거나 한도를 넘으면 안내와 함께 "직접 입력"으로.
+ * 글자 인식은 브라우저 안(PaddleOCR, repositories/ocr.web.ts) — 사진은 밖으로 나가지 않음.
+ * 브라우저가 지원하지 않으면 안내와 함께 "직접 입력"으로.
  */
 export function QuoteScanWeb() {
   const { workId, recordId } = useLocalSearchParams<Params>();
@@ -130,8 +130,8 @@ function Page({ detail, initialRecordId }: { detail: WorkDetail; initialRecordId
             <SymbolView name="photo.on.rectangle" tintColor={colors.textSecondary} size={36} />
             <Text variant="heading">책 페이지 사진 올리기</Text>
             <Text variant="caption" color="textSecondary" style={styles.centerText}>
-              글줄이 가로로 반듯하고 그림자가 없을수록 잘 읽어요.{'\n'}사진은 글자를 읽는 데만 쓰고
-              저장하지 않아요.
+              글줄이 가로로 반듯하고 그림자가 없을수록 잘 읽어요.{'\n'}사진은 이 브라우저 안에서만
+              읽고 어디에도 보내지 않아요.
             </Text>
           </Pressable>
         )}
@@ -140,6 +140,9 @@ function Page({ detail, initialRecordId }: { detail: WorkDetail; initialRecordId
             <ActivityIndicator color="#FFFFFF" />
             <Text variant="caption" style={styles.white}>
               글자를 읽는 중…
+            </Text>
+            <Text variant="small" style={styles.white}>
+              처음 한 번은 인식 모델을 받느라 조금 더 걸려요
             </Text>
           </View>
         ) : null}

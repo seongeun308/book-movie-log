@@ -10,11 +10,9 @@ export type ApiErrorCode =
   | 'bad_request'
   | 'network' // 기기 오프라인 등
   | 'internal'
-  // 글자 인식 (13 · W18, domain/ocrQuota OcrUnavailableCode)
-  | 'ocr_disabled' // 기기 · 웹 키 없음
+  // 글자 인식 (13 · W18, domain/ocr OcrUnavailableCode)
+  | 'ocr_disabled' // 기기 · 브라우저가 지원하지 않음
   | 'ocr_failed'
-  | 'month_full' // 웹 월 상한
-  | 'day_full' // 웹 사용자 하루 상한
   | 'apple_mismatch'; // 계정 삭제: 재인증한 Apple ID 가 이 계정과 다름
 
 export class ApiError extends Error {

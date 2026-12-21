@@ -9,6 +9,8 @@ const light = {
   background: '#FFFFFF', // 순백 — 카드와 같은 색이라 카드 · 패널은 border 선으로 나눔
   card: '#FFFFFF',
   surface: '#EFEFEC', // 보조 면 — 카드 안 회색 버튼 · 입력 칸
+  tint: '#F6F6F3', // 테두리 없이 구역을 나누는 아주 옅은 면 — 위 글자 대비는 background 와 거의 같음
+  tintDeep: '#FAF9F4', // 미색 — 홈 달 기록 면. 그림자 없이 1px 실선으로만 구획 (textSecondary 5.9)
   elevated: '#FFFFFF', // 보조 면 위에 올라오는 면 (Segmented 선택 칸 등)
   border: '#E6E6E2', // 장식용 구분선 (hairline) — 면으로 나누고 선은 아낌
   borderStrong: '#808582', // 정보를 전달하는 선: 빈 날짜 원·오늘 링·입력창 (background 3.5)
@@ -35,6 +37,8 @@ const light = {
   onPrimary: '#FFFFFF',
   accent: '#3E6B4A', // 숲 초록 하나 — 갈래 이름 · 진행 · 지금 (card 6.16, background 5.88)
   onAccent: '#FFFFFF',
+  pick: '#2C6E74', // 푸른 청록 — 웹 홈 달력 고른 날 · 오늘 링 (onPick 5.9)
+  onPick: '#FFFFFF',
   danger: '#C23B4A', // 체리 (card 5.23)
   onDanger: '#FFFFFF',
   star: '#B9850F', // card 3.27 — 채운 별도 그래픽 3:1
@@ -56,6 +60,8 @@ const dark: Palette = {
   background: '#111212', // 순검정 대신 아주 옅게 밝힌 중성 먹
   card: '#1C1D1D',
   surface: '#272929', // card 대비 1.15
+  tint: '#1A1B1B', // background 보다 한 단 밝은 면
+  tintDeep: '#1A1B1A',
   elevated: '#313333', // surface 대비 1.15 — 선택 칸이 트랙보다 밝아야 떠 보임
   border: '#353737',
   borderStrong: '#686C6B', // background 3.53
@@ -80,6 +86,8 @@ const dark: Palette = {
   onPrimary: '#111212',
   accent: '#86C29A', // card 8.03, onAccent 8.88
   onAccent: '#111212',
+  pick: '#6FBDBF', // onPick 9.6
+  onPick: '#111212',
   danger: '#EE7480', // card 5.87
   onDanger: '#111212', // 흰 글자는 대비 미달
   star: '#E8B455',
@@ -146,8 +154,43 @@ export const radius = {
 /** 색이 제각각인 면(문장 카드 테마 등) 위에서도 같은 세기로 보이는 hover 바탕 */
 export const tint = { hover: 'rgba(127,127,127,0.18)' } as const;
 
+/**
+ * 유리 느낌 — 테두리 상자 없이 빛 · 그림자만으로 면을 세움.
+ * veil: 흐린 표지 위 글자 대비를 지키는 반투명 막 · bevel: 판 가장자리 음각(위는 빛, 아래는 그늘) ·
+ * inset: 접힌 줄의 눌린 홈 · fade: 아래로 갈수록 투명 · lift: 평평한 면 위 작은 조작 요소만 얕게 띄움
+ */
+export const glass = {
+  light: {
+    veil: 'rgba(255,255,255,0.66)',
+    veilWhite: 'rgba(255,255,255,0.94)', // 흰 바탕에 거의 가깝게 — 어두운 포스터도 옅은 기운만
+    bevel:
+      'inset 0 1px 0 rgba(255,255,255,0.95), inset 0 -1px 0 rgba(0,0,0,0.05), inset 0 0 0 1px rgba(0,0,0,0.04), inset 0 2px 10px rgba(0,0,0,0.05), 0 10px 28px rgba(0,0,0,0.06)',
+    // 접힌 줄 — 살짝 눌린 홈처럼 안쪽 위에 그늘, 아래에 빛
+    inset:
+      'inset 0 1px 3px rgba(0,0,0,0.09), inset 0 0 0 1px rgba(0,0,0,0.035), inset 0 -1px 0 rgba(255,255,255,0.9)',
+    // 평평한 면 위 작은 조작 요소(고른 날 · 캘린더 보기)만 아주 얕게 띄움
+    lift: '0 1px 2px rgba(0,0,0,0.10), 0 2px 6px rgba(0,0,0,0.06)',
+    // 펼친 판을 아래로 갈수록 투명하게 — 홈 바탕에 스며듦
+    fade: 'linear-gradient(to bottom, #000 0%, #000 45%, transparent 100%)',
+  },
+  dark: {
+    veil: 'rgba(28,29,29,0.62)',
+    veilWhite: 'rgba(20,21,21,0.84)',
+    bevel:
+      'inset 0 1px 0 rgba(255,255,255,0.10), inset 0 -1px 0 rgba(0,0,0,0.4), inset 0 0 0 1px rgba(255,255,255,0.05), inset 0 2px 10px rgba(0,0,0,0.3), 0 10px 28px rgba(0,0,0,0.3)',
+    inset:
+      'inset 0 1px 3px rgba(0,0,0,0.45), inset 0 0 0 1px rgba(255,255,255,0.04), inset 0 -1px 0 rgba(255,255,255,0.06)',
+    lift: '0 1px 2px rgba(0,0,0,0.5), 0 2px 6px rgba(0,0,0,0.35)',
+    fade: 'linear-gradient(to bottom, #000 0%, #000 45%, transparent 100%)',
+  },
+} as const;
+
 /** 본문 위로 뜨는 면(검색 미리보기 패널 등)의 그림자 — 라이트 전용, 다크는 면 · 선으로 높이를 표현 */
-export const shadow = { popover: '0 12px 32px rgba(0,0,0,0.14)' } as const;
+export const shadow = {
+  popover: '0 12px 32px rgba(0,0,0,0.14)',
+  /** 상자 없이 놓는 표지 — 바닥에 살짝 뜬 느낌 */
+  cover: '0 6px 14px rgba(0,0,0,0.14)',
+} as const;
 
 /** 최소 터치 영역 */
 export const hitSize = 44;

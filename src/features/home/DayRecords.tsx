@@ -10,7 +10,7 @@ import { neighborDays, weekdayName } from '@/domain/home';
 import type { IsoDate } from '@/domain/types';
 import type { WebPressState } from '@/lib/responsive';
 import { useTheme } from '@/theme/ThemeProvider';
-import { hitSize, numeric, radius, spacing } from '@/theme/tokens';
+import { fonts, hitSize, numeric, radius, spacing } from '@/theme/tokens';
 
 const STATUS_WORD = {
   book: { done: '다 읽음', in_progress: '읽는 중' },
@@ -30,7 +30,10 @@ export function DayRecords({
   recordedDays,
   today,
   onDay,
+  serif = false,
 }: {
+  /** 날짜를 명조로 — 홈 달 기록 C 시안(종이 달력) */
+  serif?: boolean;
   day: IsoDate;
   records: CalendarItem[];
   recordedDays: Iterable<IsoDate>;
@@ -44,7 +47,10 @@ export function DayRecords({
     <View style={styles.root} accessibilityLiveRegion="polite" aria-live="polite">
       <View style={styles.head}>
         <View style={styles.date}>
-          <Text variant="figure" style={numeric} accessibilityRole="header">
+          <Text
+            variant="figure"
+            style={[numeric, serif && styles.serifDate]}
+            accessibilityRole="header">
             {`${d}일`}
           </Text>
           <Text variant="body" color="textSecondary">
@@ -104,10 +110,15 @@ function Arrow({
       onPress={() => target && onDay(target)}
       style={({ hovered }: WebPressState) => [
         styles.arrow,
-        { borderColor: colors.border, opacity: target ? 1 : 0.35 },
+        // 누를 수 있을 땐 정보선(borderStrong) · 본문 회색 화살표로 또렷하게, 못 누를 땐 옅게
+        { borderColor: target ? colors.borderStrong : colors.border },
         hovered && target ? { backgroundColor: colors.surface } : null,
       ]}>
-      <SymbolView name={`chevron.${dir}`} tintColor={colors.text} size={16} />
+      <SymbolView
+        name={`chevron.${dir}`}
+        tintColor={target ? colors.textSecondary : colors.textDisabled}
+        size={16}
+      />
     </Pressable>
   );
 }
@@ -164,7 +175,6 @@ function Line({ item }: { item: CalendarItem }) {
 function TableRow({ item }: { item: CalendarItem }) {
   const { colors } = useTheme();
   const word = item.status === 'planned' ? '' : STATUS_WORD[item.type][item.status];
-  const ink = item.type === 'book' ? colors.bookText : colors.movie;
   const by = item.creators.slice(0, 2).join(', ');
   return (
     <Pressable
@@ -184,9 +194,14 @@ function TableRow({ item }: { item: CalendarItem }) {
           </Text>
         ) : null}
       </Text>
-      <Text variant="caption" style={[styles.tableStatus, { color: ink }]}>
-        {word}
-      </Text>
+      {/* 상태는 고정 폭 열 가운데에 — 명조 글씨만 (상자 · 점 없이) */}
+      <View style={styles.tableStatus}>
+        {word ? (
+          <Text color="textSecondary" style={styles.statusWord}>
+            {word}
+          </Text>
+        ) : null}
+      </View>
       <View style={styles.tableRating}>
         {item.rating != null ? <RatingStars value={item.rating} size={11} /> : null}
       </View>
@@ -195,6 +210,8 @@ function TableRow({ item }: { item: CalendarItem }) {
 }
 
 const styles = StyleSheet.create({
+  // 날짜를 명조로 — 머리의 달 이름(34)과 크기 차이를 줄여 28
+  serifDate: { fontFamily: fonts.serifBold, fontSize: 28, lineHeight: 36 },
   tableRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -205,17 +222,18 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
   tableTitle: { flex: 1, minWidth: 0 },
-  tableStatus: { width: 48 },
-  tableRating: { width: 64, alignItems: 'flex-end' },
+  tableStatus: { width: 68, alignItems: 'center' },
+  statusWord: { fontFamily: fonts.serif, fontSize: 13, lineHeight: 18 },
+  tableRating: { width: 72, alignItems: 'flex-end' },
   root: { gap: spacing.lg },
-  head: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' },
+  head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   date: { flexDirection: 'row', alignItems: 'baseline', gap: spacing.sm },
   arrows: { flexDirection: 'row', gap: spacing.xs },
   arrow: {
     width: hitSize - spacing.xs,
     height: hitSize - spacing.xs,
     borderRadius: radius.pill,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },

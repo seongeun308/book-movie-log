@@ -43,7 +43,7 @@ export function SearchScreen() {
 /** 03 검색 — 디바운스(한글 조합 중엔 대기), 범위 탭(화면에서 거름), 판본 묶음, 내 기록 표시, 결과 없음(25)·실패(27) */
 function MobileSearch() {
   const { colors } = useTheme();
-  // 웹 상단 메뉴 검색창에서 넘어온 검색어 (W10)
+  // 웹 홈 검색바에서 Enter 로 넘어온 검색어 (?q=)
   // 바코드 스캔(scan-barcode)에서 돌아오면 isbn — 책 범위로 그 판본을 찾고 하나면 바로 고름
   const { q, isbn } = useLocalSearchParams<{ q?: string; isbn?: string }>();
   const [text, setText] = useState(isbn ?? q ?? '');

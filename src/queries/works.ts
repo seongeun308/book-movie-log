@@ -47,7 +47,7 @@ export function useWarmUpSearch() {
 }
 
 /**
- * 03 검색 · W10 · 웹 상단 미리보기 — 검색어는 화면에서 디바운스한 값(useSearchQuery).
+ * 03 검색 · W10 · 홈 검색 미리보기 — 검색어는 화면에서 디바운스한 값(useSearchQuery).
  * 서버에는 늘 '전체'로 한 번만 묻고 범위는 화면에서 거름(scopeSearchResponse) → 범위를 바꿔도 새 요청 없음.
  */
 export function useWorkSearch(query: string, scope: SearchScope) {

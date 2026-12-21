@@ -1,5 +1,5 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { NativeScrollEvent, NativeSyntheticEvent } from 'react-native';
 import {
   ActivityIndicator,
@@ -25,6 +25,7 @@ import {
   type SearchScope,
 } from '@/domain/search';
 import type { WebPressState } from '@/lib/responsive';
+import { useSearchQuery } from '@/lib/useSearchQuery';
 import {
   useRecordedSummaries,
   useSearchExtents,
@@ -47,7 +48,8 @@ const SCOPES: { value: SearchScope; label: string }[] = [
 ];
 
 /**
- * W10 검색 결과 · 기록 추가 (웹 ≥768px) — 상단 메뉴 검색창의 검색어(?q=)로 결과 페이지.
+ * W10 검색 결과 · 기록 추가 (웹 ≥768px) — 홈 검색바에서 Enter 로 넘어온 검색어(?q=)로 결과 페이지.
+ * 맨 위 검색 칸에서 검색어를 고치면 입력을 따라(디바운스) 결과가 바뀜.
  * 전체/책/영화 칩 → 책 · 영화 묶음별 2열 카드 → 맨 아래 직접 등록. 결과 없음(25) · 실패(27).
  */
 export function SearchResultsPage() {
@@ -115,6 +117,9 @@ export function SearchResultsPage() {
         <PageContainer style={styles.page}>
           {query ? (
             <View style={styles.head}>
+              <View style={styles.query}>
+                <QueryInput live />
+              </View>
               <Text variant="title">
                 &ldquo;{query}&rdquo; 검색 결과
                 {search.data ? (
@@ -211,40 +216,63 @@ function Section({
   );
 }
 
-/** 검색어 없이 "+ 기록 추가"로 들어왔을 때 — 큰 검색창 */
+/** 검색어 없이 들어왔을 때(상단 검색 아이콘 · "+ 기록 추가") — 큰 검색창 */
 function StartBox() {
-  const { colors } = useTheme();
-  const [text, setText] = useState('');
-  const submit = () => {
-    const q = text.trim();
-    if (q) router.setParams({ q });
-  };
   return (
     <View style={styles.start}>
       <Text variant="title">무엇을 기록할까요?</Text>
-      <View
-        style={[
-          styles.startInput,
-          { backgroundColor: colors.card, borderColor: colors.borderStrong },
-        ]}>
-        <SymbolView name="magnifyingglass" tintColor={colors.textSecondary} size={18} />
-        <TextInput
-          autoComplete="off"
-          value={text}
-          onChangeText={setText}
-          onSubmitEditing={submit}
-          autoFocus
-          placeholder="영화·책 제목, 감독, 배우, 저자"
-          placeholderTextColor={colors.textDisabled}
-          accessibilityLabel="검색어"
-          enterKeyHint="search"
-          style={[styles.input, { color: colors.text }]}
-        />
-      </View>
+      <QueryInput autoFocus />
       <Text variant="caption" color="textSecondary">
         영화는 제목이나 원제로, 책은 제목·저자로 찾아보세요.
       </Text>
       <ManualBlock />
+    </View>
+  );
+}
+
+/**
+ * 검색어 칸 — Enter 로 ?q= 를 바꿈. live: 결과를 보고 있는 동안은 입력을 따라(디바운스, 한글 조합 중엔 대기) 바꿈.
+ * 뒤로 가기로 ?q= 가 바뀌면 칸도 따라감.
+ */
+function QueryInput({ live, autoFocus }: { live?: boolean; autoFocus?: boolean }) {
+  const { colors } = useTheme();
+  const { q } = useLocalSearchParams<{ q?: string }>();
+  const current = q ?? '';
+  const [text, setText] = useState(current);
+  const [shown, setShown] = useState(current);
+  if (current !== shown) {
+    setShown(current);
+    setText(current);
+  }
+  const query = useSearchQuery(text);
+  useEffect(() => {
+    if (live && query && query !== current.trim()) router.setParams({ q: query });
+    // current 는 일부러 뺌 — 뒤로 가기로 q 가 바뀌면 위의 shown 처리로 칸이 따라감
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [live, query]);
+  const submit = () => {
+    const next = text.trim();
+    if (next) router.setParams({ q: next });
+  };
+  return (
+    <View
+      style={[
+        styles.startInput,
+        { backgroundColor: colors.card, borderColor: colors.borderStrong },
+      ]}>
+      <SymbolView name="magnifyingglass" tintColor={colors.textSecondary} size={18} />
+      <TextInput
+        autoComplete="off"
+        value={text}
+        onChangeText={setText}
+        onSubmitEditing={submit}
+        autoFocus={autoFocus}
+        placeholder="영화·책 제목, 감독, 배우, 저자"
+        placeholderTextColor={colors.textDisabled}
+        accessibilityLabel="검색어"
+        enterKeyHint="search"
+        style={[styles.input, { color: colors.text }]}
+      />
     </View>
   );
 }
@@ -277,6 +305,7 @@ const styles = StyleSheet.create({
   scroll: { paddingBottom: spacing.xxxl * 2 },
   page: { paddingTop: spacing.xxl, gap: spacing.xxl },
   head: { gap: spacing.lg },
+  query: { maxWidth: 640, width: '100%' },
   chips: { flexDirection: 'row', gap: spacing.sm },
   loading: { marginTop: spacing.xxl },
   results: { gap: spacing.xxxl },

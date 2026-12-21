@@ -22,16 +22,16 @@
 
 ## 기술 스택
 
-| 영역                | 사용 기술                                                                                                                                                          |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 앱                  | Expo SDK 58, Expo Router, React Native 0.88, React 19, TypeScript (strict), React Compiler                                                                         |
-| 서버 상태 · 로컬 DB | TanStack Query v5, expo-sqlite (오프라인 쓰기 큐 · 동기화)                                                                                                         |
-| 백엔드              | Supabase — Postgres, Auth, Edge Functions(Deno), Row Level Security, pg_cron                                                                                       |
-| 기기 기능           | expo-camera (바코드), iOS Vision · ML Kit 글자 인식(로컬 네이티브 모듈), react-native-view-shot                                                                    |
-| 검증·날짜           | zod, dayjs                                                                                                                                                         |
-| 테스트              | Vitest (도메인 규칙), pgTAP (DB 규칙·RLS), Maestro (핵심 흐름 E2E)                                                                                                 |
-| 품질                | ESLint (expo 설정 + 계층 규칙), Prettier                                                                                                                           |
-| 외부 데이터         | TMDB · KOBIS (영화), 카카오 책 검색 · 국립중앙도서관 (도서 · 저자 전거), 위키데이터 · 위키백과 (인물 보강), Google Cloud Vision (웹 OCR) — 모두 Edge Function 경유 |
+| 영역                | 사용 기술                                                                                                                                             |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 앱                  | Expo SDK 58, Expo Router, React Native 0.88, React 19, TypeScript (strict), React Compiler                                                            |
+| 서버 상태 · 로컬 DB | TanStack Query v5, expo-sqlite (오프라인 쓰기 큐 · 동기화)                                                                                            |
+| 백엔드              | Supabase — Postgres, Auth, Edge Functions(Deno), Row Level Security, pg_cron                                                                          |
+| 기기 기능           | expo-camera (바코드), iOS Vision · ML Kit 글자 인식(로컬 네이티브 모듈), 웹 PaddleOCR PP-OCRv5 (onnxruntime-web, 브라우저 안), react-native-view-shot |
+| 검증·날짜           | zod, dayjs                                                                                                                                            |
+| 테스트              | Vitest (도메인 규칙), pgTAP (DB 규칙·RLS), Maestro (핵심 흐름 E2E)                                                                                    |
+| 품질                | ESLint (expo 설정 + 계층 규칙), Prettier                                                                                                              |
+| 외부 데이터         | TMDB · KOBIS (영화), 카카오 책 검색 · 국립중앙도서관 (도서 · 저자 전거), 위키데이터 · 위키백과 (인물 보강) — 모두 Edge Function 경유                  |
 
 ## 아키텍처
 
@@ -130,13 +130,14 @@ src/
 ├─ theme/          디자인 토큰 · 테마
 └─ lib/            Supabase 클라이언트, UUID, 날짜 유틸
 modules/           로컬 네이티브 모듈 (글자 인식)
+public/ocr/        웹 글자 인식 모델 (실행기는 npm install 때 복사)
 supabase/
 ├─ migrations/     스키마 · RLS · 트리거 · 뷰 · RPC · cron
-├─ functions/      Edge Functions (search, import-work, person, author, ocr, refresh-works, delete-account …)
+├─ functions/      Edge Functions (search, import-work, person, author, refresh-works, delete-account …)
 ├─ seed.sql        공통 장르 · 장르 매핑
 ├─ tests/          pgTAP 테스트
 └─ ENVIRONMENTS.md local · dev · prod 환경 안내
-scripts/           실행 대상 고르기(env-run), 원격 Supabase 명령(sb), Edge용 domain 복사
+scripts/           실행 대상 고르기(env-run), 원격 Supabase 명령(sb), Edge용 domain 복사, OCR 실행기 복사
 .maestro/          E2E 흐름
 ```
 

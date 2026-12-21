@@ -1,4 +1,3 @@
-import { NotoSerifKR_400Regular, NotoSerifKR_700Bold } from '@expo-google-fonts/noto-serif-kr';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { useFonts } from 'expo-font';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
@@ -51,12 +50,13 @@ function sheet(native: ScreenOptions): ScreenOptions {
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
-    NotoSerifKR_400Regular,
-    NotoSerifKR_700Bold,
     // 기본 고딕 — 원티드 산스 1.0.3 (SIL OFL)
     WantedSans_400Regular: require('../../assets/fonts/WantedSans-Regular.otf'),
     WantedSans_500Medium: require('../../assets/fonts/WantedSans-Medium.otf'),
     WantedSans_700Bold: require('../../assets/fonts/WantedSans-Bold.otf'),
+    // 명조 — 부크크 명조 (상업적 사용 가능 · 수정 금지, 원본 그대로)
+    BookkMyungjo_Light: require('../../assets/fonts/BookkMyungjo_Light.ttf'),
+    BookkMyungjo_Bold: require('../../assets/fonts/BookkMyungjo_Bold.ttf'),
     // 홈 달 포인트 문구 — 국민대 성곡 세리프 (CC BY-ND, 원본 그대로 · 저작권 표시는 정보 화면)
     KMU80SungkokSerif: require('../../assets/fonts/KMU80TTFSungkokSerif.ttf'),
   });

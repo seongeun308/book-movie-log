@@ -157,8 +157,9 @@ export const fonts = {
   sans: 'WantedSans_400Regular',
   sansMedium: 'WantedSans_500Medium',
   sansBold: 'WantedSans_700Bold',
-  serif: 'NotoSerifKR_400Regular',
-  serifBold: 'NotoSerifKR_700Bold',
+  // 명조 — 부크크 명조(Light · Bold 두 굵기)
+  serif: 'BookkMyungjo_Light',
+  serifBold: 'BookkMyungjo_Bold',
   /** 홈 달 포인트 문구 하나에만 — 국민대 성곡 세리프(굵고 단정한 현대 명조) */
   display: 'KMU80SungkokSerif',
 } as const;

@@ -100,10 +100,12 @@ export function AboutScreen() {
           />
         </View>
         <View style={styles.source}>
-          <Text>Noto Serif KR</Text>
+          <Text>부크크 명조 © (주)부크크</Text>
           <Text variant="caption" color="textSecondary">
-            Google · SIL Open Font License
+            문장 · 리뷰처럼 옮겨 적는 글에 써요. 상업적 사용이 허락된 무료 글꼴로, 파일은 고치지
+            않고 그대로 담았어요.
           </Text>
+          <Link label="bookk.co.kr/font" onPress={() => open('https://bookk.co.kr/font')} />
         </View>
       </View>
 

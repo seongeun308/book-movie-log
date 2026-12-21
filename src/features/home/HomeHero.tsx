@@ -7,7 +7,7 @@ import { openGoals } from '@/features/goals/openGoals';
 import type { WebPressState } from '@/lib/responsive';
 import { useGoalProgress } from '@/queries/goals';
 import { useTheme } from '@/theme/ThemeProvider';
-import { numeric, spacing } from '@/theme/tokens';
+import { fonts, numeric, spacing } from '@/theme/tokens';
 
 import type { useThisMonth } from './useHomeModel';
 
@@ -32,7 +32,9 @@ export function HomeHero({
     <View style={styles.hero}>
       <View style={styles.main}>
         <View>
-          <Text variant="title" color="textSecondary">{`${month.month}월,`}</Text>
+          <Text variant="title" color="textSecondary" style={styles.kicker}>
+            {`${month.month}월,`}
+          </Text>
           <Text
             variant="heroTitle"
             accessibilityRole="header"
@@ -123,6 +125,8 @@ const styles = StyleSheet.create({
   hero: { gap: spacing.xxl },
   main: { gap: spacing.xxxl, justifyContent: 'flex-end' },
   summary: { gap: spacing.md },
+  // 달 문구와 한 묶음 — 같은 서체(성곡 세리프)
+  kicker: { fontFamily: fonts.display },
   narrowTitle: { fontSize: 34, lineHeight: 44, letterSpacing: -1 },
   standfirst: { maxWidth: 520 },
   figures: { flexDirection: 'row', borderTopWidth: 2, paddingTop: spacing.md },

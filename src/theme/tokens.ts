@@ -1,37 +1,48 @@
 /**
  * 디자인 토큰 — SCREENS.md §1 기준.
- * 라이트·다크 모두 2026-12-04 디자인 검토(WCAG 대비 계산) 반영본. 괄호 안 숫자는 대비비.
+ * 2026-12-21 색표: 중성 흰 바탕 + 자연 톤 포인트(숲 초록 · 청회색 영화 · 세이지 책 · 체리). 괄호 안 숫자는 WCAG 대비비.
  */
 
 export type ColorScheme = 'light' | 'dark';
 
 const light = {
-  background: '#FAFAFA',
+  background: '#F7F7F5', // 눈이 편한 중성 흰색 — 푸른 기도 베이지 기도 없게 (채도 0.8%), 흰 카드가 떠 보일 만큼만 낮춤
   card: '#FFFFFF',
-  surface: '#F0F1F3', // 보조 면
+  surface: '#EFEFEC', // 보조 면 — 카드 안 회색 버튼 · 입력 칸
   elevated: '#FFFFFF', // 보조 면 위에 올라오는 면 (Segmented 선택 칸 등)
-  border: '#E6E7EA', // 장식용 구분선
-  borderStrong: '#8E9096', // 정보를 전달하는 선: 빈 날짜 원·오늘 링·입력창 (배경 3.19)
-  text: '#1A1A1A',
-  textSecondary: '#5F5F5F', // 흰 배경 대비 4.5:1 이상
-  textDisabled: '#707278', // card 4.81 / background 4.61 (기존 2.46)
+  border: '#E6E6E2', // 장식용 구분선 (hairline) — 면으로 나누고 선은 아낌
+  borderStrong: '#808582', // 정보를 전달하는 선: 빈 날짜 원·오늘 링·입력창 (background 3.5)
+  text: '#1B1D1C', // background 15.8
+  textSecondary: '#5E6462', // background 5.63
+  textDisabled: '#6A6F6D', // card 5.11 / background 4.77 / surface 4.44
 
-  movie: '#4A5A6E', // 슬레이트
+  movie: '#3B5A6B', // 청회색 (라벤더 들판 그늘) — onMovie 7.34
   onMovie: '#FFFFFF',
-  book: '#B49B7E', // 샌드
-  bookText: '#7A6450', // 책 색을 글자로 쓸 때
-  onBook: '#1A1A1A',
+  book: '#80A784', // 세이지 — 영화와 밝기 차 2.72로 색약에도 구분, 위 글자 먹 5.76
+  bookText: '#4C6E4F', // 책 색을 글자로 쓸 때 (card 5.75)
+  onBook: '#1B1D1C',
+  /** 영화 · 책 개수 카드처럼 그 갈래 색으로 옅게 물들인 면과 그 위 글자 */
+  movieSoft: '#E2E9EE',
+  movieSoftText: '#233B48', // movieSoft 9.5
+  bookSoft: '#E6EFE7',
+  bookSoftText: '#21412C', // bookSoft 9.6
+  /** 오늘의 문장처럼 한 화면에 하나뿐인 깊은 숲색 카드 */
+  feature: '#2B3B33',
+  onFeature: '#F2F6F3', // feature 10.8
+  onFeatureSoft: '#B9CFC1', // feature 7.2
 
-  primary: '#1A1A1A',
+  primary: '#1B1D1C',
   onPrimary: '#FFFFFF',
-  danger: '#C0392B',
+  accent: '#3E6B4A', // 숲 초록 하나 — 갈래 이름 · 진행 · 지금 (card 6.16, background 5.88)
+  onAccent: '#FFFFFF',
+  danger: '#C23B4A', // 체리 (card 5.23)
   onDanger: '#FFFFFF',
-  star: '#BF8412', // card 3.22 — 채운 별도 그래픽 3:1 (기존 #E3A93B 2.10)
-  starEmpty: '#B8BABF', // card 1.94, star 와 1.66 + 색상 차 (기존 1.40)
-  overlay: 'rgba(0,0,0,0.6)', // 흰 표지 최악 경우 흰 글자 5.74, 85% 흰 글자 4.69 (기존 0.45 → 3.36)
+  star: '#B9850F', // card 3.27 — 채운 별도 그래픽 3:1
+  starEmpty: '#BEC2BF', // card 1.8 + star 와 색상 차
+  overlay: 'rgba(0,0,0,0.6)', // 흰 표지 최악 경우 흰 글자 5.74, 85% 흰 글자 4.69
   onOverlay: '#FFFFFF', // overlay · 어두운 장면(랜딩 히어로) 위 글자 · 로딩 표시
   onOverlaySoft: 'rgba(255,255,255,0.78)', // 같은 자리의 보조 글자
-  scrim: 'rgba(250,250,250,0.8)', // 흐린 표지 히어로 위에 덮는 배경색 면 — 글자가 표지에 묻히지 않게
+  scrim: 'rgba(247,247,245,0.8)', // 흐린 표지 히어로 위에 덮는 배경색 면 — 글자가 표지에 묻히지 않게
 } as const;
 
 export type Palette = { [K in keyof typeof light]: string };
@@ -42,32 +53,41 @@ export type Palette = { [K in keyof typeof light]: string };
  * 다크에서는 그림자 대신 elevated 면·선으로 높이를 표현.
  */
 const dark: Palette = {
-  background: '#121214',
-  card: '#1C1C1F',
-  surface: '#2A2B30', // card 대비 1.20
-  elevated: '#333439', // surface 대비 1.20 — 선택 칸이 트랙보다 밝아야 떠 보임
-  border: '#38393F', // card 대비 1.48
-  borderStrong: '#5E6168', // background 대비 3.02
-  text: '#ECECEE',
-  textSecondary: '#A6A8AE',
-  textDisabled: '#7A7D84', // card 4.12 / background 4.54
+  background: '#111212', // 순검정 대신 아주 옅게 밝힌 중성 먹
+  card: '#1C1D1D',
+  surface: '#272929', // card 대비 1.15
+  elevated: '#313333', // surface 대비 1.15 — 선택 칸이 트랙보다 밝아야 떠 보임
+  border: '#353737',
+  borderStrong: '#686C6B', // background 3.53
+  text: '#ECEDEC',
+  textSecondary: '#A5AAA8', // card 7.17
+  textDisabled: '#828785', // card 4.63 / background 5.14
 
-  movie: '#7A8CA3', // onMovie 5.44, card 위 4.94
-  onMovie: '#121214',
-  book: '#D2BB9C', // onBook 10.09
-  bookText: '#D8C2A5',
-  onBook: '#121214',
+  movie: '#86A8BA', // onMovie 7.25
+  onMovie: '#111212',
+  book: '#C3DCC0', // 영화와 밝기 차 1.72 · onBook 12.47
+  bookText: '#C9DFC6',
+  onBook: '#111212',
+  movieSoft: '#1F2B33',
+  movieSoftText: '#B5CCD8', // movieSoft 8.68
+  bookSoft: '#22322A',
+  bookSoftText: '#C3DCC0', // bookSoft 9.2
+  feature: '#24332B',
+  onFeature: '#E8EDEA', // feature 11.2
+  onFeatureSoft: '#A9C2B4', // feature 7.0
 
-  primary: '#ECECEE',
-  onPrimary: '#121214',
-  danger: '#E5675A',
-  onDanger: '#121214', // 흰 글자는 3.27로 미달
+  primary: '#ECEDEC',
+  onPrimary: '#111212',
+  accent: '#86C29A', // card 8.03, onAccent 8.88
+  onAccent: '#111212',
+  danger: '#EE7480', // card 5.87
+  onDanger: '#111212', // 흰 글자는 대비 미달
   star: '#E8B455',
-  starEmpty: '#55575E', // card 2.36, star 와 3.81
+  starEmpty: '#4E5753', // card 2.22 + star 와 색상 차
   overlay: 'rgba(0,0,0,0.55)', // 0.55가 textSecondary 4.5 를 지키는 하한
   onOverlay: '#FFFFFF',
   onOverlaySoft: 'rgba(255,255,255,0.78)',
-  scrim: 'rgba(18,18,20,0.78)',
+  scrim: 'rgba(17,18,18,0.78)',
 };
 
 export const palettes: Record<ColorScheme, Palette> = { light, dark };

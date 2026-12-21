@@ -224,7 +224,7 @@ function TypeCard({
   return (
     <View style={[styles.card, styles.typeCard, panelColors(colors)]}>
       <Text variant="bodyMedium" accessibilityRole="header">
-        {word.name}
+        {`이번 달, ${word.name}`}
       </Text>
       <View style={styles.typeList}>
         {!loaded ? null : total ? (
@@ -290,7 +290,7 @@ function GoalBarRow({
       onPress={openGoals}
       style={({ hovered }: WebPressState) => [styles.barRow, { opacity: hovered ? 0.8 : 1 }]}>
       <Text variant="caption" color="textSecondary">
-        {hasGoal ? '이번 달 목표' : `${word.finished}`}
+        {hasGoal ? '목표' : word.finished}
       </Text>
       <View style={[styles.track, { backgroundColor: colors.surface }]}>
         <View

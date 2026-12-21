@@ -180,7 +180,7 @@ function TableRow({ item }: { item: CalendarItem }) {
         {item.title}
         {by ? (
           <Text variant="caption" color="textSecondary">
-            {`  ${by}`}
+            {`  ·  ${by}`}
           </Text>
         ) : null}
       </Text>

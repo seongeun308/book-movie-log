@@ -94,7 +94,7 @@ function Row({
       {wide ? <View style={styles.kindCol}>{label}</View> : null}
       <View style={styles.main}>
         {wide ? null : label}
-        <Text variant={open ? 'pageTitle' : 'title'} numberOfLines={open ? 2 : 1}>
+        <Text variant={open ? 'title' : 'heading'} numberOfLines={open ? 2 : 1}>
           {work.title}
         </Text>
         {open ? (

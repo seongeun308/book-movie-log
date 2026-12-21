@@ -17,8 +17,11 @@ const STATUS_WORD = {
   movie: { done: '다 봄', in_progress: '보는 중' },
 } as const;
 
+/** 이만큼 넘으면 표지 없이 표처럼 한 줄씩 */
+const TABLE_FROM = 4;
+
 /**
- * W1 이번 달 기록 — 고른 날의 기록. 큰 날짜 + 요일 · 앞뒤로 기록한 날로 넘기는 ‹ ›,
+ * W1 이번 달 기록 — 고른 날의 기록. 4개 이상이면 표지 없는 표 한 줄씩. 큰 날짜 + 요일 · 앞뒤로 기록한 날로 넘기는 ‹ ›,
  * 줄마다 표지 · 제목 · 저자/감독 · 상태(갈래 색으로 옅게) · 별점. 누르면 작품 상세.
  */
 export function DayRecords({
@@ -57,9 +60,15 @@ export function DayRecords({
       {records.length ? (
         <View style={styles.list}>
           <Text variant="caption" color="textSecondary">{`기록 ${records.length}개`}</Text>
-          {records.map((r) => (
-            <Line key={r.recordId} item={r} />
-          ))}
+          {records.length >= TABLE_FROM ? (
+            <View style={[styles.table, { borderTopColor: colors.text }]}>
+              {records.map((r) => (
+                <TableRow key={r.recordId} item={r} />
+              ))}
+            </View>
+          ) : (
+            records.map((r) => <Line key={r.recordId} item={r} />)
+          )}
         </View>
       ) : (
         <View style={[styles.empty, { backgroundColor: colors.surface }]}>
@@ -151,7 +160,54 @@ function Line({ item }: { item: CalendarItem }) {
   );
 }
 
+/** 표 한 줄 — 제목 · 저자/감독 | 상태 | 별점. 표지 없이 가로 선으로만 나눔 */
+function TableRow({ item }: { item: CalendarItem }) {
+  const { colors } = useTheme();
+  const word = item.status === 'planned' ? '' : STATUS_WORD[item.type][item.status];
+  const ink = item.type === 'book' ? colors.bookText : colors.movie;
+  const by = item.creators.slice(0, 2).join(', ');
+  return (
+    <Pressable
+      accessibilityRole="link"
+      accessibilityLabel={`${item.title}${by ? `, ${by}` : ''}, ${word} 상세`}
+      onPress={() => router.push({ pathname: '/work/[id]', params: { id: item.workId } })}
+      style={({ hovered }: WebPressState) => [
+        styles.tableRow,
+        { borderBottomColor: colors.border },
+        hovered && { backgroundColor: colors.surface },
+      ]}>
+      <Text variant="bodyMedium" numberOfLines={1} style={styles.tableTitle}>
+        {item.title}
+        {by ? (
+          <Text variant="caption" color="textSecondary">
+            {`  ${by}`}
+          </Text>
+        ) : null}
+      </Text>
+      <Text variant="caption" style={[styles.tableStatus, { color: ink }]}>
+        {word}
+      </Text>
+      <View style={styles.tableRating}>
+        {item.rating != null ? <RatingStars value={item.rating} size={11} /> : null}
+      </View>
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
+  table: { borderTopWidth: 2 },
+  tableRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.xs,
+    minHeight: hitSize,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  tableTitle: { flex: 1, minWidth: 0 },
+  tableStatus: { width: 48 },
+  tableRating: { width: 64, alignItems: 'flex-end' },
   root: { gap: spacing.lg },
   head: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' },
   date: { flexDirection: 'row', alignItems: 'baseline', gap: spacing.sm },

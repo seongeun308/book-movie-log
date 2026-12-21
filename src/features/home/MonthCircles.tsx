@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { Text } from '@/components/Text';
@@ -5,10 +6,10 @@ import { leadingBlanks, monthDays, type DayKind } from '@/domain/calendar';
 import type { IsoDate } from '@/domain/types';
 import { kindFill } from '@/features/calendar/kindStyle';
 import { useTheme } from '@/theme/ThemeProvider';
-import { spacing } from '@/theme/tokens';
+import { numeric, spacing } from '@/theme/tokens';
 
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
-/** 카드 안쪽 여백까지 뺀 폭 = 화면 - 좌우 여백 - 카드 패딩 */
+/** 처음 그릴 때(실제 폭을 재기 전) 쓰는 어림 폭 = 화면 - 좌우 여백 - 카드 패딩 */
 const INSET = spacing.lg * 2 + spacing.lg * 2;
 const MAX_CIRCLE = 34;
 
@@ -28,13 +29,16 @@ export function MonthCircles({
   month: number;
   kinds: ReadonlyMap<IsoDate, DayKind>;
   today: IsoDate;
-  /** 원 크기를 고정할 때 (웹 W1: 38px). 없으면 화면 폭에 맞춤 */
+  /** 원 크기 상한 (웹 W1: 38px). 놓인 자리가 좁으면 그 폭에 맞춰 줄어듦. 없으면 폭에 맞춤(최대 34) */
   circleSize?: number;
 }) {
   const { colors } = useTheme();
   const { width } = useWindowDimensions();
-  const cell = circleSize ? circleSize + 14 : Math.floor((width - INSET) / 7);
-  const size = circleSize ?? Math.min(MAX_CIRCLE, cell - 8);
+  // 놓인 자리의 실제 폭 — 375px 웹처럼 원 크기를 고정해도 7칸이 넘치지 않게
+  const [avail, setAvail] = useState<number | null>(null);
+  const fit = Math.floor((avail ?? width - INSET) / 7);
+  const cell = circleSize ? Math.min(circleSize + 14, fit) : fit;
+  const size = Math.min(circleSize ?? MAX_CIRCLE, cell - 8);
   const cells: (IsoDate | null)[] = [
     ...Array<null>(leadingBlanks(year, month)).fill(null),
     ...monthDays(year, month),
@@ -42,8 +46,12 @@ export function MonthCircles({
   while (cells.length % 7) cells.push(null);
 
   return (
-    <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-      <View style={styles.row}>
+    <View
+      importantForAccessibility="no-hide-descendants"
+      accessibilityElementsHidden
+      onLayout={(e) => setAvail(e.nativeEvent.layout.width)}
+      style={styles.fill}>
+      <View style={[styles.row, { width: cell * 7 }]}>
         {WEEKDAYS.map((w) => (
           <Text
             key={w}
@@ -54,7 +62,7 @@ export function MonthCircles({
           </Text>
         ))}
       </View>
-      <View style={styles.grid}>
+      <View style={[styles.grid, { width: cell * 7 }]}>
         {cells.map((d, i) => {
           if (!d) return <View key={`e${i}`} style={{ width: cell, height: cell }} />;
           const kind = kinds.get(d) ?? null;
@@ -81,7 +89,7 @@ export function MonthCircles({
                     { width: size, height: size, borderRadius: size / 2 },
                     fill ?? (future ? null : { borderWidth: 1, borderColor: colors.borderStrong }),
                   ]}>
-                  <Text variant="small" color={textColor}>
+                  <Text variant="small" color={textColor} style={numeric}>
                     {Number(d.slice(8))}
                   </Text>
                 </View>
@@ -95,6 +103,7 @@ export function MonthCircles({
 }
 
 const styles = StyleSheet.create({
+  fill: { alignSelf: 'stretch', alignItems: 'center' },
   row: { flexDirection: 'row' },
   weekday: { textAlign: 'center', paddingBottom: spacing.xs },
   grid: { flexDirection: 'row', flexWrap: 'wrap' },

@@ -22,8 +22,9 @@ const keyOf = (scope: GoalScope, type: WorkType): Key => `${scope}-${type}`;
 
 /**
  * 목표 편집 상태 — 올해 · 이번 달 × 책 · 영화 입력 칸 (비우면 목표 지우기).
- * 이번 달 목표를 바꿨을 때 그대로 가면 올해 목표와 어긋나면(domain yearGoalMismatch) 바로 저장하지 않고
- * mismatches 를 채움 → 화면이 (a) 올해 목표를 예상 연간으로 고치기 · (b) 이번 달 목표 다시 정하기를 고르게 함
+ * 올해 목표와 이번 달 목표는 따로 저장하는 독립된 값. 이번 달 목표대로 가면 올해 목표와 어긋날 때
+ * (domain yearGoalMismatch) warnings 로 알려 주기만 함 — 올해 목표를 맞출지(fixYear)는 사용자가 고르고,
+ * 그냥 저장해도 됨
  */
 export function useGoalForm(year: number, month: number) {
   const goals = useGoals(year);
@@ -32,7 +33,6 @@ export function useGoalForm(year: number, month: number) {
     goals.data?.find((g) => g.type === type && g.month === (scope === 'year' ? null : month))
       ?.target ?? null;
   const [text, setText] = useState<Partial<Record<Key, string>>>({});
-  const [mismatches, setMismatches] = useState<YearGoalMismatch[] | null>(null);
   const setGoal = useSetGoal();
 
   const valueOf = (scope: GoalScope, type: WorkType) =>
@@ -44,14 +44,11 @@ export function useGoalForm(year: number, month: number) {
     return p.ok ? p.value : null;
   };
 
-  /** yearOverride: 고른 (a) — 종류별로 올해 목표를 이 값으로 */
-  const commit = (yearOverride: Partial<Record<WorkType, number>> = {}) => {
+  const save = () => {
+    if (!valid) return;
     const changes = GOAL_SCOPES.flatMap((scope) =>
       GOAL_TYPES.flatMap((type) => {
-        const value =
-          scope === 'year' && yearOverride[type] !== undefined
-            ? yearOverride[type]
-            : target(scope, type);
+        const value = target(scope, type);
         if (value === current(scope, type)) return [];
         return [{ year, month: scope === 'year' ? null : month, type, target: value }];
       }),
@@ -66,25 +63,22 @@ export function useGoalForm(year: number, month: number) {
     closeModal();
   };
 
-  const save = () => {
-    if (!valid) return;
-    const found = GOAL_TYPES.flatMap((type) => {
-      // 이번 달 목표를 바꾼 종류만 — 올해 목표만 고쳤을 때 되묻지 않음
-      if (target('month', type) === current('month', type)) return [];
-      const m = yearGoalMismatch({
-        goals: goals.data ?? [],
-        rounds: rounds.data ?? [],
-        type,
-        year,
-        month,
-        yearTarget: target('year', type),
-        thisMonthTarget: target('month', type),
+  // 이번 달 목표를 바꾼 종류만 — 올해 목표만 고쳤거나 손대지 않았으면 알리지 않음
+  const warnings: YearGoalMismatch[] = !valid
+    ? []
+    : GOAL_TYPES.flatMap((type) => {
+        if (target('month', type) === current('month', type)) return [];
+        const m = yearGoalMismatch({
+          goals: goals.data ?? [],
+          rounds: rounds.data ?? [],
+          type,
+          year,
+          month,
+          yearTarget: target('year', type),
+          thisMonthTarget: target('month', type),
+        });
+        return m ? [m] : [];
       });
-      return m ? [m] : [];
-    });
-    if (found.length) setMismatches(found);
-    else commit();
-  };
 
   return {
     loaded: !!goals.data && !!rounds.data,
@@ -98,16 +92,12 @@ export function useGoalForm(year: number, month: number) {
       setText((t) => ({ ...t, [keyOf(scope, type)]: v })),
     valid,
     save,
-    /** 올해 목표와 어긋남 — 고를 때까지 저장하지 않음 */
-    mismatches,
-    /** (a) 올해 목표를 예상 연간으로 — 999 를 넘으면 고를 수 없음 */
-    canFixYear: !!mismatches?.every((m) => m.projected <= GOAL_MAX),
-    fixYear: () => {
-      if (!mismatches) return;
-      commit(Object.fromEntries(mismatches.map((m) => [m.type, m.projected])));
-    },
-    /** (b) 이번 달 목표 다시 정하기 — 입력으로 돌아감 */
-    redoMonth: () => setMismatches(null),
+    /** 이번 달 목표대로면 올해 목표와 어긋남 — 알림만, 저장은 막지 않음 */
+    warnings,
+    /** 올해 목표 칸을 예상 연간으로 채움(저장은 저장 버튼). 999 를 넘으면 못 함 */
+    canFixYear: (m: YearGoalMismatch) => m.projected <= GOAL_MAX,
+    fixYear: (m: YearGoalMismatch) =>
+      setText((t) => ({ ...t, [keyOf('year', m.type)]: String(m.projected) })),
   };
 }
 

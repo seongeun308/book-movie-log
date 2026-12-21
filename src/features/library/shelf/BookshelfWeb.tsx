@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { useCallback, useEffect, useState, type ReactElement } from 'react';
 import { FlatList, Pressable, StyleSheet, Text as RNText, View } from 'react-native';
+import { FadeOut } from 'react-native-reanimated';
 
 import { Button } from '@/components/Button';
 import { Cover } from '@/components/Cover';
@@ -15,8 +16,11 @@ import type { WorkListItem } from '@/domain/workList';
 import { useTheme } from '@/theme/ThemeProvider';
 import { DEFAULT_SHELF_DECOR, type ShelfDecor } from '@/domain/decor';
 import { shelfPalette } from '@/theme/decor';
+import { duration, easing } from '@/theme/motion';
 import { fonts, radius, spacing } from '@/theme/tokens';
 
+import { EnterView } from '../EnterView';
+import { RevealSeen, useFirstReveal } from '../useFirstReveal';
 import { WallBackdrop } from '../WallBackdrop';
 import { openSpineSheet } from './Bookshelf';
 import { ShelfRowView, type Book, type ShelfDims } from './ShelfRowView';
@@ -50,7 +54,9 @@ type Props = {
 
 /**
  * W5 책 서재 · 책장 — 화면 폭 전체 벽(#EFEAE2) 위에 연도 명패 + 나무 선반 여러 단.
- * 책등을 누르면 살짝 위로 빠지면서 옆에 요약 카드(표지 · 제목 · 저자 · 평점 · 읽은 횟수 · 상세 보기).
+ * 책등을 누르면 살짝 위로 빠지면서(spring.object) 옆에 요약 카드(표지 · 제목 · 저자 · 평점 · 읽은 횟수 · 상세 보기).
+ * 다른 책등을 누르면 앞 책은 제자리로 내려앉고 카드도 그 책 옆으로.
+ * 처음 보이는 선반만 책이 한 칸씩 차례로 나타남(useFirstReveal) — 다시 붙는 칸 · 더 불러온 칸은 그대로.
  * 칸 단위 세로 무한 스크롤, 더 있으면 아래 가장자리 흐림, 끝에 "86권 중 N권".
  */
 export function BookshelfWeb({
@@ -72,6 +78,7 @@ export function BookshelfWeb({
     decor.props,
   );
   const [selected, setSelected] = useState<string | null>(null);
+  const reveal = useFirstReveal(resetKey);
 
   // 정렬·필터를 바꾸면 처음 칸부터, 고른 책도 내려놓음
   const [seenKey, setSeenKey] = useState(resetKey);
@@ -96,12 +103,14 @@ export function BookshelfWeb({
     [],
   );
 
-  const renderItem = ({ item: row }: { item: ShelfRow<Book> }) => {
+  const renderItem = ({ item: row, index }: { item: ShelfRow<Book>; index: number }) => {
     const pick = row.kind === 'shelf' ? row.books.find((b) => b.item.workId === selected) : null;
     return (
       <View style={[styles.band, pick && styles.raised]}>
+        <RevealSeen plan={reveal} id={row.key} />
         <PageContainer>
           <ShelfRowView
+            enterOrder={reveal.orderOf(row.key, index)}
             row={row}
             shelf={shelf}
             dims={WEB_DIMS}
@@ -110,6 +119,7 @@ export function BookshelfWeb({
             overlay={
               pick && row.kind === 'shelf' ? (
                 <SummaryCard
+                  key={pick.item.workId}
                   book={pick}
                   left={cardLeft(row.books, pick, width, row.prop === 'lamp')}
                   onClose={() => setSelected(null)}
@@ -181,8 +191,10 @@ function SummaryCard({ book, left, onClose }: { book: Book; left: number; onClos
   const it = book.item;
   const badge = roundBadge(it.roundCount);
   return (
-    <View
+    <EnterView
+      order={0}
       accessibilityRole="summary"
+      exiting={FadeOut.duration(duration.fast).easing(easing.in)}
       style={[
         styles.card,
         { left, bottom: BOARD + 6, backgroundColor: colors.card, borderColor: colors.border },
@@ -227,7 +239,7 @@ function SummaryCard({ book, left, onClose }: { book: Book; left: number; onClos
         />
         <Button label="책등 색" variant="secondary" onPress={() => openSpineSheet(it.workId)} />
       </View>
-    </View>
+    </EnterView>
   );
 }
 

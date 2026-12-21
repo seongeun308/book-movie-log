@@ -1,4 +1,14 @@
-import { ActivityIndicator, Pressable, StyleSheet, type PressableProps } from 'react-native';
+import {
+  ActivityIndicator,
+  Pressable,
+  StyleSheet,
+  type PressableProps,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
+import Animated from 'react-native-reanimated';
+
+import { usePressScale } from '@/components/motion/usePressScale';
 
 import { useTheme } from '@/theme/ThemeProvider';
 import { hitSize, radius, spacing } from '@/theme/tokens';
@@ -7,7 +17,10 @@ import { Text } from './Text';
 
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
 
-type Props = Omit<PressableProps, 'children'> & {
+const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
+
+type Props = Omit<PressableProps, 'children' | 'style'> & {
+  style?: StyleProp<ViewStyle>;
   label: string;
   variant?: Variant;
   loading?: boolean;
@@ -21,9 +34,13 @@ export function Button({
   fullWidth,
   disabled,
   style,
+  onPressIn,
+  onPressOut,
   ...rest
 }: Props) {
   const { colors } = useTheme();
+  const isDisabled = disabled || loading;
+  const press = usePressScale({ onPressIn, onPressOut, opacity: isDisabled ? 0.45 : 1 });
   const bg = {
     primary: colors.primary,
     secondary: colors.surface,
@@ -33,19 +50,15 @@ export function Button({
   const fg = (
     { primary: 'onPrimary', secondary: 'text', ghost: 'text', danger: 'onDanger' } as const
   )[variant];
-  const isDisabled = disabled || loading;
 
   return (
-    <Pressable
+    <AnimatedPressable
       accessibilityRole="button"
       accessibilityState={{ disabled: !!isDisabled, busy: !!loading }}
       disabled={isDisabled}
-      style={(state) => [
-        styles.base,
-        { backgroundColor: bg, opacity: isDisabled ? 0.45 : state.pressed ? 0.75 : 1 },
-        fullWidth && styles.full,
-        typeof style === 'function' ? style(state) : style,
-      ]}
+      onPressIn={press.onPressIn}
+      onPressOut={press.onPressOut}
+      style={[styles.base, { backgroundColor: bg }, fullWidth && styles.full, style, press.style]}
       {...rest}>
       {loading ? (
         <ActivityIndicator color={colors[fg]} />
@@ -54,7 +67,7 @@ export function Button({
           {label}
         </Text>
       )}
-    </Pressable>
+    </AnimatedPressable>
   );
 }
 

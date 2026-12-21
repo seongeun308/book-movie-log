@@ -1,4 +1,9 @@
+import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
+import Animated, { useAnimatedStyle } from 'react-native-reanimated';
+
+import { useDrawValue, useSeenFade } from '@/components/motion/useDrawValue';
+import { useSeenOnce } from '@/components/motion/useSeenOnce';
 
 import { Text } from '@/components/Text';
 import type { WebPressState } from '@/lib/responsive';
@@ -28,15 +33,18 @@ type Props = {
 /**
  * 세로 막대 — 평점 분포 히스토그램, 연도별 쌓은 막대 (영화 아래 · 책 위).
  * 막대 끝 4px 둥글게, 쌓은 조각 사이 2px 카드 색 간격. 값이 0인 칸은 바닥 선만.
+ * 처음 보일 때 바닥에서 한 번 자라 오르고, 기간·필터가 바뀌면 높이만 옮겨 감.
  */
 export function Bars({ data, height = 140, onPress, accessibilityHint }: Props) {
   const { colors } = useTheme();
+  const { ref, seen } = useSeenOnce();
+  const fade = useSeenFade(seen);
   const max = Math.max(1, ...data.map((d) => d.segments.reduce((s, x) => s + x.value, 0)));
   const anyHighlight = data.some((d) => d.highlight);
   const many = data.length > 12;
 
   return (
-    <View style={styles.row}>
+    <Animated.View ref={ref} style={[styles.row, fade]}>
       {data.map((d) => {
         const sum = d.segments.reduce((s, x) => s + x.value, 0);
         const barH = (sum / max) * height;
@@ -49,14 +57,10 @@ export function Bars({ data, height = 140, onPress, accessibilityHint }: Props) 
                   {d.topLabel}
                 </Text>
               ) : null}
-              <View
-                style={[
-                  styles.bar,
-                  {
-                    height: Math.max(barH, sum > 0 ? 3 : 0),
-                    opacity: anyHighlight && !d.highlight ? 0.72 : 1,
-                  },
-                ]}>
+              <GrowBar
+                play={seen}
+                height={Math.max(barH, sum > 0 ? 3 : 0)}
+                opacity={anyHighlight && !d.highlight ? 0.72 : 1}>
                 {visible.map((s, i) => (
                   <View
                     key={s.key}
@@ -69,7 +73,7 @@ export function Bars({ data, height = 140, onPress, accessibilityHint }: Props) 
                     }}
                   />
                 ))}
-              </View>
+              </GrowBar>
             </View>
             <View style={[styles.base, { backgroundColor: colors.border }]} />
             <Text
@@ -77,7 +81,8 @@ export function Bars({ data, height = 140, onPress, accessibilityHint }: Props) 
               color={d.highlight ? 'text' : 'textSecondary'}
               numberOfLines={1}
               style={[styles.label, d.highlight && styles.bold]}>
-              {d.label}
+              {/* 라벨이 없는 칸(반 별 등)도 줄 높이를 지켜 막대 바닥이 한 줄에 맞게 */}
+              {d.label || ' '}
             </Text>
           </>
         );
@@ -105,8 +110,25 @@ export function Bars({ data, height = 140, onPress, accessibilityHint }: Props) 
           </View>
         );
       })}
-    </View>
+    </Animated.View>
   );
+}
+
+/** 막대 하나 — 처음 보일 때 바닥에서 자라고, 값이 바뀌면 새 높이로 옮김 */
+function GrowBar({
+  height,
+  opacity,
+  play,
+  children,
+}: {
+  height: number;
+  opacity: number;
+  play: boolean;
+  children: ReactNode;
+}) {
+  const h = useDrawValue(height, play, 0);
+  const grow = useAnimatedStyle(() => ({ height: h.get() }));
+  return <Animated.View style={[styles.bar, { opacity }, grow]}>{children}</Animated.View>;
 }
 
 /**
@@ -128,22 +150,27 @@ export function RatioBar({
   onPress?: () => void;
 }) {
   const { colors } = useTheme();
+  const { ref, seen } = useSeenOnce();
+  const fade = useSeenFade(seen);
   const total = movie + book;
   const fill = scaleMax ? total / scaleMax : 1;
+  const f = useDrawValue(fill, seen, 0);
+  const fillStyle = useAnimatedStyle(() => ({ flex: f.get() }));
+  const restStyle = useAnimatedStyle(() => ({ flex: 1 - f.get() }));
   const a11y = `${label} · 영화 ${movie}편 · 책 ${book}권`;
   const content = (
     <>
       <Text variant="caption" numberOfLines={1} style={styles.ratioName}>
         {label}
       </Text>
-      <View style={styles.ratioTrack}>
-        <View style={[styles.ratioFill, { flex: fill }]}>
+      <Animated.View ref={ref} style={[styles.ratioTrack, fade]}>
+        <Animated.View style={[styles.ratioFill, fillStyle]}>
           {movie > 0 ? <View style={{ flex: movie, backgroundColor: colors.movie }} /> : null}
           {movie > 0 && book > 0 ? <View style={{ width: 2 }} /> : null}
           {book > 0 ? <View style={{ flex: book, backgroundColor: colors.book }} /> : null}
-        </View>
-        {fill < 1 ? <View style={{ flex: 1 - fill }} /> : null}
-      </View>
+        </Animated.View>
+        <Animated.View style={restStyle} />
+      </Animated.View>
       <Text variant="small" color="textSecondary" style={styles.ratioNum}>
         {movie} · {book}
       </Text>

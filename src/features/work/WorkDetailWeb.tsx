@@ -1,10 +1,26 @@
 import { Image } from 'expo-image';
 import { router, Stack } from 'expo-router';
-import type { ReactNode } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useState, type ReactNode } from 'react';
+import {
+  ActivityIndicator,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  View,
+  type LayoutChangeEvent,
+} from 'react-native';
+import Animated, {
+  interpolate,
+  useAnimatedScrollHandler,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  type SharedValue,
+} from 'react-native-reanimated';
 
 import { Button } from '@/components/Button';
 import { CardGrid } from '@/components/CardGrid';
+import { Reveal } from '@/components/motion/Reveal';
 import { Cover } from '@/components/Cover';
 import { FullBleed, PageContainer } from '@/components/PageContainer';
 import { QuoteCard } from '@/components/QuoteCard';
@@ -40,6 +56,7 @@ import { radius, spacing } from '@/theme/tokens';
 
 import { RoundMeta } from './RoundMeta';
 import { useDetailModel } from './useDetailModel';
+import { WorkHeadBar } from './WorkHeadBar';
 import { WorkInfoSections } from './WorkInfoSections';
 import { openNewQuote } from '@/features/quote/openNewQuote';
 
@@ -48,7 +65,7 @@ const REVIEW_MAX_WIDTH = 720;
 
 /**
  * W3 작품 상세 (웹 ≥768px) — 기능은 04 와 같고 배치만 다름.
- * 표지를 흐리게 깐 히어로 → 내 기록(회차 카드 가로 나열 · 진행 단계 막대 · 평점) → 선택 회차 리뷰(펼침) → 문장 카드 3열
+ * 표지를 흐리게 깐 히어로(스크롤하면 가라앉으며 흐려지고, 작은 머리 띠가 위에 붙음) → 내 기록(회차 카드 가로 나열 · 진행 단계 막대 · 평점) → 선택 회차 리뷰(펼침) → 문장 카드 3열
  * → 작품 정보(기본 정보 · 감독/저자 · 출연 · 카테고리 · 소개).
  */
 export function WorkDetailWeb({
@@ -62,6 +79,12 @@ export function WorkDetailWeb({
   const { work, records } = data;
   const model = useDetailModel(data, initialRecordId);
   const { selected } = model;
+  // 히어로 접힘 — 스크롤 위치와 히어로 높이를 UI 스레드에서 읽음
+  const scrollY = useSharedValue(0);
+  const heroHeight = useSharedValue(0);
+  const onScroll = useAnimatedScrollHandler((e) => {
+    scrollY.set(e.contentOffset.y);
+  });
 
   const openStatus = () =>
     selected &&
@@ -118,15 +141,36 @@ export function WorkDetailWeb({
       { waitForDismiss: false },
     );
 
+  const fallbackColor = model.edition?.palette?.[0] ?? work.palette?.[0];
+  // 머리 띠의 주 버튼 하나 — 기록이 있으면 상태 변경, 없으면 첫 시작 동작
+  const barAction = selected
+    ? { label: '상태 변경', onPress: openStatus }
+    : {
+        label: START_ACTIONS[work.type][0].label,
+        onPress: () => startRecord(START_ACTIONS[work.type][0].status),
+      };
+
   return (
-    <>
+    <View style={[styles.flex, { backgroundColor: colors.background }]}>
       <Stack.Screen options={{ headerShown: false, title: work.title }} />
-      <ScrollView
-        style={{ backgroundColor: colors.background }}
+      <WorkHeadBar
+        work={work}
+        cover={model.cover}
+        fallbackColor={fallbackColor}
+        action={barAction}
+        scrollY={scrollY}
+        heroHeight={heroHeight}
+      />
+      <Animated.ScrollView
+        onScroll={onScroll}
+        scrollEventThrottle={16}
+        style={styles.flex}
         contentContainerStyle={styles.scroll}>
         <Hero
           work={work}
           model={model}
+          scrollY={scrollY}
+          onHeight={(h) => heroHeight.set(h)}
           actions={
             !selected ? (
               START_ACTIONS[work.type].map((a, i) => (
@@ -214,8 +258,8 @@ export function WorkDetailWeb({
             layout="web"
           />
         </PageContainer>
-      </ScrollView>
-    </>
+      </Animated.ScrollView>
+    </View>
   );
 }
 
@@ -227,85 +271,128 @@ function Hero({
   model,
   actions,
   hint,
+  scrollY,
+  onHeight,
 }: {
   work: WorkInfo;
   model: Model;
   actions: ReactNode;
   hint: string | null;
+  scrollY: SharedValue<number>;
+  onHeight: (h: number) => void;
 }) {
   const { colors, scheme } = useTheme();
+  const reduced = useReducedMotion();
+  const [height, setHeight] = useState(0);
   const { cover, edition } = model;
   const tint = edition?.palette?.[0] ?? work.palette?.[0] ?? colors[work.type];
+  const onLayout = (e: LayoutChangeEvent) => {
+    const h = e.nativeEvent.layout.height;
+    setHeight(h);
+    onHeight(h);
+  };
+
+  // 흐린 표지는 절반 속도로 따라 내려가 깊이감, 앞의 표지·글은 가라앉으며 흐려짐 → 머리 띠가 이어받음
+  const backStyle = useAnimatedStyle(() => {
+    const y = Math.max(scrollY.get(), 0);
+    return { transform: [{ translateY: reduced ? 0 : y * 0.5 }] };
+  });
+  const frontStyle = useAnimatedStyle(() => {
+    const y = Math.max(scrollY.get(), 0);
+    const h = Math.max(height, 1);
+    return {
+      opacity: interpolate(y, [0, h * 0.7], [1, 0], 'clamp'),
+      transform: reduced
+        ? []
+        : [
+            { translateY: interpolate(y, [0, h], [0, h * 0.3], 'clamp') },
+            { scale: interpolate(y, [0, h], [1, 0.94], 'clamp') },
+          ],
+    };
+  });
+
   return (
     <FullBleed style={[styles.hero, { backgroundColor: tint }]}>
-      {cover.uri ? (
-        <Image
-          source={{ uri: cover.uri, cacheKey: cover.cacheKey }}
-          blurRadius={40}
-          contentFit="cover"
-          style={[StyleSheet.absoluteFill, styles.heroImage]}
-          accessible={false}
-        />
-      ) : null}
-      <View
-        style={[
-          StyleSheet.absoluteFill,
-          { backgroundColor: scheme === 'dark' ? 'rgba(18,18,20,0.78)' : 'rgba(250,250,250,0.8)' },
-        ]}
-      />
-      <PageContainer style={styles.heroInner}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`${work.type === 'movie' ? '포스터' : '표지'} 바꾸기`}
-          onPress={model.openCoverMenu}
-          style={({ hovered }: WebPressState) => [styles.coverWrap, hovered && styles.coverHover]}>
-          <Cover
-            key={cover.uri ?? 'none'}
-            uri={cover.uri}
-            cacheKey={cover.cacheKey}
-            title={work.title}
-            type={work.type}
-            width={200}
-            fallbackColor={edition?.palette?.[0] ?? work.palette?.[0]}
+      <View onLayout={onLayout} style={StyleSheet.absoluteFill} pointerEvents="none" />
+      <Animated.View style={[StyleSheet.absoluteFill, backStyle]} pointerEvents="none">
+        {cover.uri ? (
+          <Image
+            source={{ uri: cover.uri, cacheKey: cover.cacheKey }}
+            blurRadius={40}
+            contentFit="cover"
+            style={[StyleSheet.absoluteFill, styles.heroImage]}
+            accessible={false}
           />
-          {model.coverBusy ? (
-            <View style={styles.coverBusy}>
-              <ActivityIndicator color="#fff" />
-            </View>
-          ) : null}
-        </Pressable>
-        <View style={styles.heroMeta}>
-          <Text
-            variant="caption"
-            style={{ color: work.type === 'movie' ? colors.movie : colors.bookText }}>
-            {work.type === 'movie' ? '영화' : '책'}
-          </Text>
-          <Text variant="title" style={styles.heroTitle}>
-            {work.title}
-          </Text>
-          {work.originalTitle && work.originalTitle !== work.title ? (
-            <Text color="textSecondary">{work.originalTitle}</Text>
-          ) : null}
-          {model.people ? <Text>{model.people}</Text> : null}
-          {model.facts.length ? <Text color="textSecondary">{model.facts.join(' · ')}</Text> : null}
-          {work.commonGenres.length ? (
-            <Text variant="caption" color="textSecondary">
-              {work.commonGenres.map(genreName).join(' · ')}
+        ) : null}
+        <View
+          style={[
+            StyleSheet.absoluteFill,
+            {
+              backgroundColor: scheme === 'dark' ? 'rgba(18,18,20,0.78)' : 'rgba(250,250,250,0.8)',
+            },
+          ]}
+        />
+      </Animated.View>
+      <Animated.View style={frontStyle}>
+        <PageContainer style={styles.heroInner}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`${work.type === 'movie' ? '포스터' : '표지'} 바꾸기`}
+            onPress={model.openCoverMenu}
+            style={({ hovered }: WebPressState) => [
+              styles.coverWrap,
+              hovered && styles.coverHover,
+            ]}>
+            <Cover
+              key={cover.uri ?? 'none'}
+              uri={cover.uri}
+              cacheKey={cover.cacheKey}
+              title={work.title}
+              type={work.type}
+              width={200}
+              fallbackColor={edition?.palette?.[0] ?? work.palette?.[0]}
+            />
+            {model.coverBusy ? (
+              <View style={styles.coverBusy}>
+                <ActivityIndicator color="#fff" />
+              </View>
+            ) : null}
+          </Pressable>
+          <View style={styles.heroMeta}>
+            <Text
+              variant="caption"
+              style={{ color: work.type === 'movie' ? colors.movie : colors.bookText }}>
+              {work.type === 'movie' ? '영화' : '책'}
             </Text>
-          ) : null}
-          {model.editionsText ? (
-            <Text variant="caption" color="textSecondary">
-              판본: {model.editionsText}
+            <Text variant="title" style={styles.heroTitle}>
+              {work.title}
             </Text>
-          ) : null}
-          <View style={styles.heroActions}>{actions}</View>
-          {hint ? (
-            <Text variant="caption" color="textSecondary">
-              {hint}
-            </Text>
-          ) : null}
-        </View>
-      </PageContainer>
+            {work.originalTitle && work.originalTitle !== work.title ? (
+              <Text color="textSecondary">{work.originalTitle}</Text>
+            ) : null}
+            {model.people ? <Text>{model.people}</Text> : null}
+            {model.facts.length ? (
+              <Text color="textSecondary">{model.facts.join(' · ')}</Text>
+            ) : null}
+            {work.commonGenres.length ? (
+              <Text variant="caption" color="textSecondary">
+                {work.commonGenres.map(genreName).join(' · ')}
+              </Text>
+            ) : null}
+            {model.editionsText ? (
+              <Text variant="caption" color="textSecondary">
+                판본: {model.editionsText}
+              </Text>
+            ) : null}
+            <View style={styles.heroActions}>{actions}</View>
+            {hint ? (
+              <Text variant="caption" color="textSecondary">
+                {hint}
+              </Text>
+            ) : null}
+          </View>
+        </PageContainer>
+      </Animated.View>
     </FullBleed>
   );
 }
@@ -381,56 +468,59 @@ function MyRecords({
         }
       />
       <ScrollView horizontal showsHorizontalScrollIndicator contentContainerStyle={styles.rounds}>
-        {sorted.map((r) => {
+        {sorted.map((r, i) => {
           const isSelected = r.id === selected.id;
           return (
-            <Pressable
-              key={r.id}
-              accessibilityRole="button"
-              accessibilityState={{ selected: isSelected }}
-              accessibilityLabel={`${r.round}회차 ${statusLabel(type, r.status)}`}
-              onPress={() => onSelect(r.id)}
-              style={({ hovered }: WebPressState) => [
-                styles.roundCard,
-                {
-                  backgroundColor: colors.card,
-                  borderColor: isSelected
-                    ? colors.text
-                    : hovered
-                      ? colors.borderStrong
-                      : colors.border,
-                  borderWidth: isSelected ? 2 : 1,
-                },
-              ]}>
-              <View style={styles.row}>
-                <Text variant="heading" style={styles.flex}>
-                  {r.round}회차
+            <Reveal key={r.id} index={i}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityState={{ selected: isSelected }}
+                accessibilityLabel={`${r.round}회차 ${statusLabel(type, r.status)}`}
+                onPress={() => onSelect(r.id)}
+                style={({ hovered }: WebPressState) => [
+                  styles.roundCard,
+                  {
+                    backgroundColor: colors.card,
+                    borderColor: isSelected
+                      ? colors.text
+                      : hovered
+                        ? colors.borderStrong
+                        : colors.border,
+                    borderWidth: isSelected ? 2 : 1,
+                  },
+                ]}>
+                <View style={styles.row}>
+                  <Text variant="heading" style={styles.flex}>
+                    {r.round}회차
+                  </Text>
+                  <StatusBadge type={type} status={r.status} />
+                </View>
+                <Text variant="caption" color="textSecondary">
+                  {roundPeriod(r) ?? '날짜 없음'}
                 </Text>
-                <StatusBadge type={type} status={r.status} />
-              </View>
-              <Text variant="caption" color="textSecondary">
-                {roundPeriod(r) ?? '날짜 없음'}
-              </Text>
-              <Text variant="caption" color={r.rating !== null ? 'text' : 'textSecondary'}>
-                {r.rating !== null ? `★ ${formatRating(r.rating)}` : '평점 없음'}
-              </Text>
-            </Pressable>
+                <Text variant="caption" color={r.rating !== null ? 'text' : 'textSecondary'}>
+                  {r.rating !== null ? `★ ${formatRating(r.rating)}` : '평점 없음'}
+                </Text>
+              </Pressable>
+            </Reveal>
           );
         })}
-        <Pressable
-          accessibilityRole="button"
-          onPress={onAddRound}
-          style={({ hovered }: WebPressState) => [
-            styles.roundCard,
-            styles.addCard,
-            { borderColor: hovered ? colors.text : colors.borderStrong },
-          ]}>
-          <SymbolView name="plus" tintColor={colors.text} size={20} />
-          <Text variant="bodyMedium">{REWATCH_LABEL[type]}</Text>
-          <Text variant="small" color="textSecondary">
-            새 회차
-          </Text>
-        </Pressable>
+        <Reveal index={sorted.length}>
+          <Pressable
+            accessibilityRole="button"
+            onPress={onAddRound}
+            style={({ hovered }: WebPressState) => [
+              styles.roundCard,
+              styles.addCard,
+              { borderColor: hovered ? colors.text : colors.borderStrong },
+            ]}>
+            <SymbolView name="plus" tintColor={colors.text} size={20} />
+            <Text variant="bodyMedium">{REWATCH_LABEL[type]}</Text>
+            <Text variant="small" color="textSecondary">
+              새 회차
+            </Text>
+          </Pressable>
+        </Reveal>
       </ScrollView>
 
       <View style={[styles.panel, { backgroundColor: colors.card, borderColor: colors.border }]}>
@@ -596,18 +686,22 @@ function Quotes({
         <ActivityIndicator />
       ) : list.length ? (
         <CardGrid minItemWidth={300} maxColumns={3}>
-          {list.map((q) => (
-            <QuoteCard
-              key={q.id}
-              text={q.text}
-              theme={q.theme}
-              memo={q.memo}
-              footer={quoteFooter(work.type, q, false)}
-              onPress={() =>
-                router.push({ pathname: '/quote/new', params: { workId: work.id, quoteId: q.id } })
-              }
-              accessibilityHint="카드를 고쳐요"
-            />
+          {list.map((q, i) => (
+            <Reveal key={q.id} index={i}>
+              <QuoteCard
+                text={q.text}
+                theme={q.theme}
+                memo={q.memo}
+                footer={quoteFooter(work.type, q, false)}
+                onPress={() =>
+                  router.push({
+                    pathname: '/quote/new',
+                    params: { workId: work.id, quoteId: q.id },
+                  })
+                }
+                accessibilityHint="카드를 고쳐요"
+              />
+            </Reveal>
           ))}
         </CardGrid>
       ) : (
@@ -684,7 +778,9 @@ const styles = StyleSheet.create({
   sectionTitle: { flexShrink: 0 },
   links: { flexDirection: 'row', gap: spacing.lg },
   rounds: { gap: spacing.md, paddingBottom: spacing.xs },
+  // Reveal 로 감싸도 줄 높이를 채워 카드 높이가 맞게
   roundCard: {
+    flexGrow: 1,
     width: 200,
     padding: spacing.lg,
     borderRadius: radius.card,

@@ -10,6 +10,8 @@ import { DEFAULT_SHELF_DECOR, type ShelfDecor } from '@/domain/decor';
 import { shelfPalette } from '@/theme/decor';
 import { fonts, spacing } from '@/theme/tokens';
 
+import { EnterView } from '../EnterView';
+import { RevealSeen, useFirstReveal } from '../useFirstReveal';
 import { WallBackdrop } from '../WallBackdrop';
 
 import { LAYER_GAP, openPile, PileCaption, PileView, RIBBON_OUT, type BookPile } from './PileView';
@@ -41,6 +43,7 @@ type PileRow = { key: string; piles: { pile: BookPile; index: number }[]; area: 
  * W5 책 서재 · 쌓아보기 — 벽(#EFEAE2) 위에 더미를 왼쪽부터 늘어놓고 폭이 차면 다음 줄로(줄바꿈).
  * 줄마다 바닥 선이 화면 폭 전체로 이어지고, 더미 아래 "2026 · 12권".
  * 더미를 누르면 가운데 모달로 그 더미의 책 목록(시트 라우트 /sheets/stack — 웹은 ModalFrame).
+ * 처음 보이는 줄의 더미만 왼쪽 위부터 차례로 나타남(useFirstReveal) — 다시 붙는 줄은 그대로. 바닥 선은 늘 그대로.
  */
 export function BookStackWeb({
   items,
@@ -52,6 +55,7 @@ export function BookStackWeb({
 }: Props) {
   const { scheme, colors } = useTheme();
   const shelf = shelfPalette(decor.wallpaper, decor.material, scheme);
+  const reveal = useFirstReveal(`${sort}:${byYear}`);
 
   const piles = useMemo(
     () =>
@@ -75,70 +79,77 @@ export function BookStackWeb({
     }));
   }, [piles, width]);
 
-  const renderItem = ({ item: row }: { item: PileRow }) => (
-    <View style={styles.band}>
-      <View
-        pointerEvents="none"
-        style={[
-          styles.floor,
-          {
-            top: BAND_TOP + row.area,
-            backgroundColor: shelf.boardFront,
-            backgroundImage: shelf.boardImage ?? undefined,
-          },
-        ]}
-      />
-      <View
-        pointerEvents="none"
-        style={[
-          styles.floorShadow,
-          {
-            top: BAND_TOP + row.area + FLOOR,
-            backgroundImage: `linear-gradient(to bottom, ${shelf.shadow} 0%, ${shelf.wall}00 100%)`,
-          },
-        ]}
-      />
-      <PageContainer>
-        <View style={styles.row}>
-          {row.piles.map(({ pile, index }) => (
-            <View key={pile.key} style={styles.slot}>
-              <PileView
-                pile={pile}
-                index={index}
-                shelf={shelf}
-                areaHeight={row.area}
-                onPress={openPile}
-              />
-              <View style={styles.captionRow}>
-                <PileCaption pile={pile} shelf={shelf} width={pile.width + RIBBON_OUT * 2} />
-              </View>
-            </View>
-          ))}
-        </View>
-      </PageContainer>
-    </View>
-  );
+  const renderItem = ({ item: row, index }: { item: PileRow; index: number }) => {
+    const order = reveal.orderOf(row.key, index);
+    return (
+      <View style={styles.band}>
+        <RevealSeen plan={reveal} id={row.key} />
+        <View
+          pointerEvents="none"
+          style={[
+            styles.floor,
+            {
+              top: BAND_TOP + row.area,
+              backgroundColor: shelf.boardFront,
+              backgroundImage: shelf.boardImage ?? undefined,
+            },
+          ]}
+        />
+        <View
+          pointerEvents="none"
+          style={[
+            styles.floorShadow,
+            {
+              top: BAND_TOP + row.area + FLOOR,
+              backgroundImage: `linear-gradient(to bottom, ${shelf.shadow} 0%, ${shelf.wall}00 100%)`,
+            },
+          ]}
+        />
+        <PageContainer>
+          <View style={styles.row}>
+            {row.piles.map(({ pile, index: pileIndex }, i) => (
+              <EnterView
+                key={pile.key}
+                order={order === undefined ? undefined : order + i}
+                style={styles.slot}>
+                <PileView
+                  pile={pile}
+                  index={pileIndex}
+                  shelf={shelf}
+                  areaHeight={row.area}
+                  onPress={openPile}
+                />
+                <View style={styles.captionRow}>
+                  <PileCaption pile={pile} shelf={shelf} width={pile.width + RIBBON_OUT * 2} />
+                </View>
+              </EnterView>
+            ))}
+          </View>
+        </PageContainer>
+      </View>
+    );
+  };
 
   return (
     <View style={[styles.root, { backgroundColor: shelf.wall }]}>
-    <WallBackdrop backdrop={shelf.backdrop} />
-    <FlatList
-      data={rows}
-      keyExtractor={(r) => r.key}
-      renderItem={renderItem}
-      ListHeaderComponent={
-        <View>
-          {/* 머리는 화면 바탕 위, 벽지는 그 아래부터 */}
-          <View style={[styles.head, { backgroundColor: colors.background }]}>{header}</View>
-          <PageContainer style={styles.summaryWrap}>
-            <Text style={[styles.summary, { color: shelf.muted }]}>{stackSummary(piles)}</Text>
-          </PageContainer>
-        </View>
-      }
-      ListFooterComponent={<View style={styles.footer} />}
-      initialNumToRender={4}
-      windowSize={7}
-    />
+      <WallBackdrop backdrop={shelf.backdrop} />
+      <FlatList
+        data={rows}
+        keyExtractor={(r) => r.key}
+        renderItem={renderItem}
+        ListHeaderComponent={
+          <View>
+            {/* 머리는 화면 바탕 위, 벽지는 그 아래부터 */}
+            <View style={[styles.head, { backgroundColor: colors.background }]}>{header}</View>
+            <PageContainer style={styles.summaryWrap}>
+              <Text style={[styles.summary, { color: shelf.muted }]}>{stackSummary(piles)}</Text>
+            </PageContainer>
+          </View>
+        }
+        ListFooterComponent={<View style={styles.footer} />}
+        initialNumToRender={4}
+        windowSize={7}
+      />
     </View>
   );
 }

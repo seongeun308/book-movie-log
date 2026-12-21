@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState, type ReactElement } from 'react';
 import { FlatList, Pressable, StyleSheet, Text as RNText, View } from 'react-native';
+import { FadeOut } from 'react-native-reanimated';
 
 import { Button } from '@/components/Button';
 import { Cover } from '@/components/Cover';
@@ -24,8 +25,11 @@ import { useTheme } from '@/theme/ThemeProvider';
 import { DEFAULT_WALL_DECOR, FRAME_BORDER, type WallDecor } from '@/domain/decor';
 import type { BandMetrics } from '@/domain/wallLayout';
 import { wallPalette } from '@/theme/decor';
+import { duration, easing } from '@/theme/motion';
 import { fonts, radius, spacing } from '@/theme/tokens';
 
+import { EnterView } from '../EnterView';
+import { RevealSeen, useFirstReveal } from '../useFirstReveal';
 import { WallBackdrop } from '../WallBackdrop';
 import { useWall } from './useWall';
 import { WallRowView } from './WallRowView';
@@ -49,9 +53,11 @@ type Props = {
 
 /**
  * W4 영화 서재 · 포스터 벽 — 화면 폭 전체 벽(#D6D3CE) 위에 연도 명패로 구분된 흰 액자 포스터(약 6열).
- * 줄마다 위쪽 조명, 포스터에 마우스를 올리면 살짝 떠오름. 누르면 옆에 요약 카드
+ * 줄마다 위쪽 조명, 포스터에 마우스를 올리면 살짝 떠오름(그림자는 그대로). 누르면 옆에 요약 카드
  * (포스터 · 제목 · 감독 · 평점 · 회차 · 상세 보기 · 상태 바꾸기), Esc 로 닫기.
  * 18편씩 세로 무한 스크롤, 더 있으면 아래 가장자리 흐림, 끝에 "48편 중 N편".
+ * 연도 명패는 스크롤 중 위에 붙어 지금 어느 해를 걷는지 알려 줌.
+ * 처음 보이는 줄의 액자만 위에서 아래로 차례로 걸림(useFirstReveal) — 다시 붙는 줄 · 더 불러온 줄은 그대로.
  */
 export function PosterWallWeb({
   items,
@@ -80,6 +86,10 @@ export function PosterWallWeb({
     bigFrames,
   );
   const [selected, setSelected] = useState<string | null>(null);
+  const listKey = `${resetKey}:${columns}:${layout}:${bigFrames}`;
+  const reveal = useFirstReveal(listKey);
+  // 연도 명패 줄 — 목록 머리(0) 다음부터라 +1
+  const sticky = useMemo(() => rows.flatMap((r, i) => (r.kind === 'head' ? [i + 1] : [])), [rows]);
 
   // 정렬·필터를 바꾸면 처음 18편부터, 연 카드도 닫음
   const [seenKey, setSeenKey] = useState(resetKey);
@@ -104,12 +114,14 @@ export function PosterWallWeb({
     [],
   );
 
-  const renderItem = ({ item: row }: { item: WallRow<WorkListItem> }) => {
+  const renderItem = ({ item: row, index }: { item: WallRow<WorkListItem>; index: number }) => {
     const pick = row.kind === 'cells' && row.items.some((it) => it.workId === selected);
     return (
       <View style={[styles.band, pick && styles.raised]}>
+        <RevealSeen plan={reveal} id={row.key} />
         <PageContainer>
           <WallRowView
+            enterOrder={reveal.orderOf(row.key, index)}
             row={row}
             metrics={metrics}
             wall={wall}
@@ -117,6 +129,7 @@ export function PosterWallWeb({
             selectedId={selected}
             overlay={(f) => (
               <SummaryCard
+                key={f.item.workId}
                 item={f.item}
                 left={popoverLeftAt(f.x, f.size.width, WALL_WEB.gap, CARD_WIDTH, width)}
                 top={f.y + spacing.xl}
@@ -134,8 +147,9 @@ export function PosterWallWeb({
     <View style={[styles.root, { backgroundColor: wall.wall }]}>
       <WallBackdrop backdrop={wall.backdrop} />
       <FlatList
-        key={`${resetKey}:${columns}:${layout}:${bigFrames}`}
+        key={listKey}
         data={rows}
+        stickyHeaderIndices={sticky}
         keyExtractor={(r) => r.key}
         renderItem={renderItem}
         extraData={`${selected}:${metrics.cell}:${layout}`}
@@ -189,9 +203,14 @@ function SummaryCard({
   const { badge, planned } = posterLook(item);
   const year = item.releaseDate?.slice(0, 4);
   return (
-    <View
+    <EnterView
+      order={0}
       accessibilityRole="summary"
-      style={[styles.card, { left, top, backgroundColor: colors.card, borderColor: colors.border }]}>
+      exiting={FadeOut.duration(duration.fast).easing(easing.in)}
+      style={[
+        styles.card,
+        { left, top, backgroundColor: colors.card, borderColor: colors.border },
+      ]}>
       <View style={styles.cardTop}>
         <Cover
           uri={item.coverUrl}
@@ -233,7 +252,7 @@ function SummaryCard({
         />
         <Button label="상태 바꾸기" variant="secondary" onPress={() => onChangeStatus(item)} />
       </View>
-    </View>
+    </EnterView>
   );
 }
 

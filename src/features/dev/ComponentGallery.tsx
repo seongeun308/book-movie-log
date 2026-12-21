@@ -3,7 +3,9 @@ import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { Chip } from '@/components/Chip';
+import { MenuButton } from '@/components/MenuButton';
 import { Cover } from '@/components/Cover';
+import { Reveal } from '@/components/motion/Reveal';
 import { RatingStars } from '@/components/RatingStars';
 import { Screen } from '@/components/Screen';
 import { Segmented } from '@/components/Segmented';
@@ -13,12 +15,17 @@ import { COMMON_GENRES, genreColor } from '@/domain/genre';
 import { useTheme } from '@/theme/ThemeProvider';
 import { radius, spacing, type Palette } from '@/theme/tokens';
 
+import { ModalDemo } from './ModalDemo';
+
 /** 개발용: 라이트/다크 토큰과 공용 컴포넌트를 한 화면에서 확인 (M0 다크 토큰 초안 검토) */
 export function ComponentGallery() {
   const { colors, scheme } = useTheme();
   const [rating, setRating] = useState<number | null>(3.5);
   const [scope, setScope] = useState<'all' | 'movie' | 'book'>('all');
   const [genres, setGenres] = useState<string[]>(['drama']);
+  const [revealKey, setRevealKey] = useState(0);
+  const [period, setPeriod] = useState<'week' | 'month' | 'year'>('month');
+  const [sort, setSort] = useState<'recent' | 'title'>('recent');
 
   return (
     <Screen scroll edges={[]}>
@@ -106,9 +113,59 @@ export function ComponentGallery() {
           <Cover uri={null} title="볼 예정" type="movie" width={88} dimmed />
         </View>
       </Section>
+
+      <Section title="모션 · 차례로 등장">
+        <View key={revealKey} style={styles.wrap}>
+          {REVEAL_SAMPLES.map((s, i) => (
+            <Reveal key={s.title} index={i}>
+              <Cover uri={null} title={s.title} type={s.type} width={72} />
+            </Reveal>
+          ))}
+        </View>
+        <Button label="다시 재생" variant="secondary" onPress={() => setRevealKey((k) => k + 1)} />
+      </Section>
+
+      <Section title="모션 · 선택 표시 · 누름 · 모달">
+        <Text variant="caption" color="textSecondary">
+          선택 배경은 새 칸으로 미끄러지고, 칩·메뉴 버튼은 누르면 살짝 줄어듦. 상단 메뉴는 이 페이지 위
+          메뉴로 확인.
+        </Text>
+        <Segmented
+          options={[
+            { value: 'week', label: '주' },
+            { value: 'month', label: '월' },
+            { value: 'year', label: '년' },
+          ]}
+          value={period}
+          onChange={setPeriod}
+        />
+        <View style={styles.wrap}>
+          <Chip label="오늘" onPress={() => {}} />
+          <MenuButton
+            label={sort === 'recent' ? '최신 등록순' : '제목순'}
+            title="정렬"
+            options={[
+              { value: 'recent', label: '최신 등록순' },
+              { value: 'title', label: '제목순' },
+            ]}
+            value={sort}
+            onChange={setSort}
+          />
+        </View>
+        <ModalDemo />
+      </Section>
     </Screen>
   );
 }
+
+const REVEAL_SAMPLES = [
+  { title: '헤어질 결심', type: 'movie' },
+  { title: '데미안', type: 'book' },
+  { title: '애프터썬', type: 'movie' },
+  { title: '작별하지 않는다', type: 'book' },
+  { title: '퍼펙트 데이즈', type: 'movie' },
+  { title: '이처럼 사소한 것들', type: 'book' },
+] as const;
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   const { colors } = useTheme();

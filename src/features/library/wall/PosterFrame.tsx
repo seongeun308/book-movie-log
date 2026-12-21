@@ -1,13 +1,21 @@
 import { memo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 
 import { Cover } from '@/components/Cover';
+import { usePressScale } from '@/components/motion/usePressScale';
 import { POSTER_ASPECT, posterLook, type FrameSize } from '@/domain/posterWall';
 import { statusLabel } from '@/domain/status';
 import type { WorkListItem } from '@/domain/workList';
-import { isWeb, type WebPressState } from '@/lib/responsive';
+import { isWeb } from '@/lib/responsive';
 import type { WallPalette } from '@/theme/decor';
+import { hoverLift } from '@/theme/motion';
 import { fonts } from '@/theme/tokens';
+
+import { useLift } from '../useLift';
+import { EnterView } from '../EnterView';
+
+const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
 type Props = {
   item: WorkListItem;
@@ -17,11 +25,14 @@ type Props = {
   onLongPress?: (item: WorkListItem) => void;
   /** W4 — 요약 카드를 연 액자 (살짝 떠오름) */
   selected?: boolean;
+  /** 처음 묶음 등장 차례 — 없으면 등장 연출 없이 바로 (useFirstReveal) */
+  enterOrder?: number;
 };
 
 /**
  * 액자에 넣은 포스터 한 장(액자 색 · 질감 · 두께는 꾸미기 21) — 위쪽 조명이 액자 위로 번지고, 아래로 그림자.
  * 두 번 이상 본 작품은 "N회차" 배지, '볼 예정'은 반투명 + "볼 예정" 스티커 (§4.5).
+ * 웹: 마우스를 올리거나 포커스 · 요약을 열면 그림자는 그대로 두고 hoverLift 만큼 떠오름.
  */
 export const PosterFrame = memo(function PosterFrame({
   item,
@@ -30,12 +41,15 @@ export const PosterFrame = memo(function PosterFrame({
   onPress,
   onLongPress,
   selected = false,
+  enterOrder,
 }: Props) {
   const { planned, badge } = posterLook(item);
   const status = statusLabel('movie', item.status);
   const small = size.width < 96;
+  const lift = useLift({ lifted: selected, liftBy: hoverLift });
+  const press = usePressScale();
   return (
-    <View style={{ width: size.width }}>
+    <EnterView order={enterOrder} style={{ width: size.width }}>
       {/* 조명 — 액자 위쪽으로 둥글게 번지는 빛 */}
       <View
         pointerEvents="none"
@@ -50,16 +64,20 @@ export const PosterFrame = memo(function PosterFrame({
           },
         ]}
       />
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`${item.title}, ${status}${badge ? `, ${badge}` : ''}`}
-        accessibilityHint={isWeb ? '요약을 열어요' : '작품 상세로 가요. 길게 누르면 상태를 바꿔요'}
-        accessibilityState={isWeb ? { expanded: selected } : undefined}
-        onPress={() => onPress(item)}
-        onLongPress={onLongPress ? () => onLongPress(item) : undefined}
-        style={(s: WebPressState) => {
-          const lifted = selected || (isWeb && (s.hovered || s.focused));
-          return [
+      <Animated.View style={lift.style}>
+        <AnimatedPressable
+          accessibilityRole="button"
+          accessibilityLabel={`${item.title}, ${status}${badge ? `, ${badge}` : ''}`}
+          accessibilityHint={
+            isWeb ? '요약을 열어요' : '작품 상세로 가요. 길게 누르면 상태를 바꿔요'
+          }
+          accessibilityState={isWeb ? { expanded: selected } : undefined}
+          onPress={() => onPress(item)}
+          onLongPress={onLongPress ? () => onLongPress(item) : undefined}
+          onPressIn={press.onPressIn}
+          onPressOut={press.onPressOut}
+          {...lift.handlers}
+          style={[
             styles.frame,
             {
               width: size.width,
@@ -68,43 +86,43 @@ export const PosterFrame = memo(function PosterFrame({
               backgroundColor: wall.frame,
               backgroundImage: wall.frameImage ?? undefined,
               borderColor: wall.frameEdge,
-              boxShadow: lifted ? `0 14px 26px ${wall.shadow}` : `0 6px 12px ${wall.shadow}`,
-              transform: [{ translateY: lifted ? -4 : 0 }, { scale: s.pressed ? 0.98 : 1 }],
+              boxShadow: `0 6px 12px ${wall.shadow}`,
             },
-          ];
-        }}>
-        <Cover
-          uri={item.coverUrl}
-          cacheKey={item.coverCacheKey}
-          title={item.title}
-          type="movie"
-          width={size.posterWidth}
-          aspect={POSTER_ASPECT}
-          fallbackColor={item.palette?.[0]}
-          dimmed={planned}
-        />
-        {badge ? (
-          <View style={[styles.badge, { top: size.border + 4, right: size.border + 4 }]}>
-            <Text allowFontScaling={false} style={[styles.badgeText, small && styles.smallText]}>
-              {badge}
-            </Text>
-          </View>
-        ) : null}
-        {planned ? (
-          <View
-            style={[
-              styles.sticker,
-              { backgroundColor: wall.sticker, left: size.border - 3, top: size.border + 6 },
-            ]}>
-            <Text
-              allowFontScaling={false}
-              style={[styles.stickerText, { color: wall.onSticker }, small && styles.smallText]}>
-              {status}
-            </Text>
-          </View>
-        ) : null}
-      </Pressable>
-    </View>
+            press.style,
+          ]}>
+          <Cover
+            uri={item.coverUrl}
+            cacheKey={item.coverCacheKey}
+            title={item.title}
+            type="movie"
+            width={size.posterWidth}
+            aspect={POSTER_ASPECT}
+            fallbackColor={item.palette?.[0]}
+            dimmed={planned}
+          />
+          {badge ? (
+            <View style={[styles.badge, { top: size.border + 4, right: size.border + 4 }]}>
+              <Text allowFontScaling={false} style={[styles.badgeText, small && styles.smallText]}>
+                {badge}
+              </Text>
+            </View>
+          ) : null}
+          {planned ? (
+            <View
+              style={[
+                styles.sticker,
+                { backgroundColor: wall.sticker, left: size.border - 3, top: size.border + 6 },
+              ]}>
+              <Text
+                allowFontScaling={false}
+                style={[styles.stickerText, { color: wall.onSticker }, small && styles.smallText]}>
+                {status}
+              </Text>
+            </View>
+          ) : null}
+        </AnimatedPressable>
+      </Animated.View>
+    </EnterView>
   );
 });
 

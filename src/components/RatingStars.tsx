@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   Platform,
   Text as RNText,
@@ -7,9 +7,18 @@ import {
   type GestureResponderEvent,
   type LayoutChangeEvent,
 } from 'react-native';
+import Animated, {
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withSequence,
+  withSpring,
+  withTiming,
+} from 'react-native-reanimated';
 
 import { SymbolView } from '@/components/Symbol';
 import { ratingFromPosition, starFills } from '@/domain/rating';
+import { duration, easing, pickScale, spring } from '@/theme/motion';
 import { useTheme } from '@/theme/ThemeProvider';
 
 type Props = {
@@ -22,6 +31,7 @@ type Props = {
 /**
  * 0.5 단위 별점 (06). 왼쪽 절반 탭 = 0.5점, 좌우로 끌어서도 조절.
  * 드래그 중에는 화면에만 반영하고, 손을 뗄 때 onChange 한 번.
+ * 고른 점수가 걸친 별 하나만 살짝 커졌다 돌아옴 (사용자가 고를 때만 — 불러온 값엔 없음).
  */
 export function RatingStars({ value, onChange, size = 28 }: Props) {
   const { colors } = useTheme();
@@ -29,6 +39,9 @@ export function RatingStars({ value, onChange, size = 28 }: Props) {
   const [dragValue, setDragValue] = useState<number | null>(null);
   const shown = dragValue ?? value;
   const editable = !!onChange;
+  // 반응할 별과 횟수 — n 이 바뀔 때마다 그 별이 한 번 반응
+  const [pulse, setPulse] = useState({ star: -1, n: 0 });
+  const bump = (v: number) => setPulse((p) => ({ star: Math.ceil(v) - 1, n: p.n + 1 }));
 
   const pick = (e: GestureResponderEvent) =>
     ratingFromPosition(e.nativeEvent.locationX, width.current);
@@ -41,23 +54,40 @@ export function RatingStars({ value, onChange, size = 28 }: Props) {
       accessibilityActions={editable ? [{ name: 'increment' }, { name: 'decrement' }] : undefined}
       onAccessibilityAction={(e) => {
         const cur = value ?? 0;
-        if (e.nativeEvent.actionName === 'increment') onChange?.(Math.min(5, cur + 0.5));
-        if (e.nativeEvent.actionName === 'decrement') onChange?.(Math.max(0.5, cur - 0.5));
+        const next =
+          e.nativeEvent.actionName === 'increment'
+            ? Math.min(5, cur + 0.5)
+            : e.nativeEvent.actionName === 'decrement'
+              ? Math.max(0.5, cur - 0.5)
+              : cur;
+        if (next === cur) return;
+        bump(next);
+        onChange?.(next);
       }}
       onLayout={(e: LayoutChangeEvent) => (width.current = e.nativeEvent.layout.width)}
       onStartShouldSetResponder={() => editable}
       onMoveShouldSetResponder={() => editable}
-      onResponderGrant={(e) => setDragValue(pick(e))}
-      onResponderMove={(e) => setDragValue(pick(e))}
+      onResponderGrant={(e) => {
+        const v = pick(e);
+        bump(v);
+        setDragValue(v);
+      }}
+      onResponderMove={(e) => {
+        const v = pick(e);
+        if (v === dragValue) return;
+        bump(v);
+        setDragValue(v);
+      }}
       onResponderRelease={(e) => {
         const v = pick(e);
+        if (dragValue !== null && v !== dragValue) bump(v);
         setDragValue(null);
         onChange?.(v);
       }}
       onResponderTerminate={() => setDragValue(null)}
       style={styles.row}>
       {starFills(shown).map((fill, i) => (
-        <View key={i} pointerEvents="none" style={{ width: size, height: size }}>
+        <PulseStar key={i} pulse={pulse.star === i ? pulse.n : 0} size={size}>
           {Platform.OS === 'ios' ? (
             <SymbolView
               name={IOS_STAR[fill]}
@@ -68,9 +98,30 @@ export function RatingStars({ value, onChange, size = 28 }: Props) {
             // Material 'star' 는 웹에서 외곽선으로 그려져서, 글자 별을 반만 잘라 겹침
             <GlyphStar fill={fill} size={size} on={colors.star} off={colors.starEmpty} />
           )}
-        </View>
+        </PulseStar>
       ))}
     </View>
+  );
+}
+
+/** pulse 가 0 이 아닌 새 값이 될 때마다 한 번: 빠르게 커지고 spring.settle 로 제자리. 동작 줄이기면 없음 */
+function PulseStar({ pulse, size, children }: { pulse: number; size: number; children: ReactNode }) {
+  const reduced = useReducedMotion();
+  const scale = useSharedValue(1);
+  useEffect(() => {
+    if (pulse === 0 || reduced) return;
+    scale.set(
+      withSequence(
+        withTiming(pickScale, { duration: duration.fast, easing: easing.out }),
+        withSpring(1, spring.settle),
+      ),
+    );
+  }, [pulse, reduced, scale]);
+  const style = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));
+  return (
+    <Animated.View pointerEvents="none" style={[{ width: size, height: size }, style]}>
+      {children}
+    </Animated.View>
   );
 }
 

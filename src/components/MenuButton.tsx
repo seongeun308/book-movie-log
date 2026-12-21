@@ -1,4 +1,7 @@
 import { Pressable, StyleSheet } from 'react-native';
+import Animated from 'react-native-reanimated';
+
+import { usePressScale } from '@/components/motion/usePressScale';
 
 import { SymbolView } from '@/components/Symbol';
 import { showActions } from '@/lib/actionSheet';
@@ -6,6 +9,8 @@ import { useTheme } from '@/theme/ThemeProvider';
 import { radius, spacing } from '@/theme/tokens';
 
 import { Text } from './Text';
+
+const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
 export type MenuOption<T> = { value: T; label: string };
 
@@ -22,6 +27,7 @@ type Props<T> = {
 /** 04-1 · 04-2 · 19 · 20 의 회차·정렬 버튼 — 누르면 메뉴(iOS 액션 시트), 고른 항목에 ✓ */
 export function MenuButton<T>({ label, title, options, value, onChange }: Props<T>) {
   const { colors } = useTheme();
+  const press = usePressScale();
   const open = () =>
     showActions(
       title,
@@ -32,18 +38,17 @@ export function MenuButton<T>({ label, title, options, value, onChange }: Props<
       { waitForDismiss: false },
     );
   return (
-    <Pressable
+    <AnimatedPressable
       accessibilityRole="button"
       accessibilityLabel={`${title}: ${label}. 바꾸기`}
       onPress={open}
+      onPressIn={press.onPressIn}
+      onPressOut={press.onPressOut}
       hitSlop={6}
-      style={({ pressed }) => [
-        styles.button,
-        { backgroundColor: colors.surface, opacity: pressed ? 0.75 : 1 },
-      ]}>
+      style={[styles.button, { backgroundColor: colors.surface }, press.style]}>
       <Text variant="caption">{label}</Text>
       <SymbolView name="chevron.down" tintColor={colors.textSecondary} size={10} />
-    </Pressable>
+    </AnimatedPressable>
   );
 }
 

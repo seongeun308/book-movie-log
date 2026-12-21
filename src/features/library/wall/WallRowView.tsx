@@ -20,6 +20,8 @@ type Props = {
   selectedId?: string | null;
   /** W4 — 고른 액자 옆 요약 카드 (띠 위에 겹쳐 그림). 고른 액자 위치를 받아 자리를 정함 */
   overlay?: (frame: PlacedFrame<WorkListItem>) => ReactNode;
+  /** 처음 묶음 등장 시작 차례 — 액자마다 하나씩 늘려 차례로 (없으면 연출 없음) */
+  enterOrder?: number;
 };
 
 /**
@@ -35,6 +37,7 @@ export const WallRowView = memo(function WallRowView({
   onLongPress,
   selectedId,
   overlay,
+  enterOrder,
 }: Props) {
   const placed = useMemo(
     () => (row.kind === 'cells' ? placeWallBand(row, metrics) : null),
@@ -49,7 +52,8 @@ export const WallRowView = memo(function WallRowView({
             {row.label}
           </Text>
         </View>
-        <Text style={[styles.plaqueCount, { color: wall.muted }]}>
+        {/* 웹은 명패 줄이 위에 붙어 액자 위로 지나가므로 개수에도 벽색 바탕 — 붙지 않을 땐 벽과 같아 안 보임 */}
+        <Text style={[styles.plaqueCount, { color: wall.muted, backgroundColor: wall.wall }]}>
           {row.count.toLocaleString()}편
         </Text>
       </View>
@@ -61,7 +65,7 @@ export const WallRowView = memo(function WallRowView({
   return (
     <View style={[styles.frames, { paddingBottom: Math.max(spacing.xl, metrics.gap) }]}>
       <View style={{ height: placed.height }}>
-        {placed.frames.map((f) => (
+        {placed.frames.map((f, i) => (
           <View key={f.item.workId} style={[styles.slot, { left: f.x, top: f.y }]}>
             <PosterFrame
               item={f.item}
@@ -70,6 +74,7 @@ export const WallRowView = memo(function WallRowView({
               onPress={onPress}
               onLongPress={onLongPress}
               selected={selectedId === f.item.workId}
+              enterOrder={enterOrder === undefined ? undefined : enterOrder + i}
             />
           </View>
         ))}
@@ -83,13 +88,21 @@ const styles = StyleSheet.create({
   plaqueRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.sm,
+    // 개수 바탕 안쪽 여백(xs)과 합쳐 명패와 글자 사이가 sm
+    gap: spacing.xs,
     paddingTop: spacing.lg,
     paddingBottom: spacing.xl,
   },
   plaque: { paddingHorizontal: spacing.md, paddingVertical: 3, borderRadius: 2 },
   plaqueText: { fontFamily: fonts.sansBold, fontSize: 13, lineHeight: 18, letterSpacing: 1 },
-  plaqueCount: { fontFamily: fonts.sans, fontSize: 13, lineHeight: 18 },
+  plaqueCount: {
+    fontFamily: fonts.sans,
+    fontSize: 13,
+    lineHeight: 18,
+    paddingHorizontal: spacing.xs,
+    paddingVertical: 3,
+    borderRadius: 2,
+  },
   // 조명이 액자 위로 번질 자리
   frames: { paddingTop: spacing.lg },
   slot: { position: 'absolute' },

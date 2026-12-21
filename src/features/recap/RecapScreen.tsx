@@ -85,7 +85,7 @@ export function RecapScreen() {
             <Text color="textSecondary">뒤로</Text>
           </Pressable>
           <View style={styles.webHead}>
-            <Text variant="title" accessibilityRole="header" style={styles.webTitle}>
+            <Text variant="pageTitle" accessibilityRole="header">
               올해의 기록 리캡
             </Text>
             {yearMenu}
@@ -472,7 +472,6 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: spacing.md,
   },
-  webTitle: { fontSize: 28, lineHeight: 38 },
   webPager: { gap: spacing.lg },
   webNav: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   nav: {

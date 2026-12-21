@@ -1,7 +1,7 @@
 import { StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
 
 import { useTheme } from '@/theme/ThemeProvider';
-import { fonts, radius, spacing } from '@/theme/tokens';
+import { field, radius, spacing } from '@/theme/tokens';
 
 import { Text } from './Text';
 
@@ -44,7 +44,6 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth * 2,
     borderRadius: radius.button,
     paddingHorizontal: spacing.md,
-    fontFamily: fonts.sans,
-    fontSize: 16,
+    ...field.text,
   },
 });

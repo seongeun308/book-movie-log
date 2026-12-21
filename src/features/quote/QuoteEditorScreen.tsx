@@ -23,7 +23,7 @@ import { useWorkDetail, type WorkDetail } from '@/queries/records';
 import { useWorkQuotes } from '@/queries/reviews';
 import { quoteThemeColors } from '@/theme/quoteThemes';
 import { useTheme } from '@/theme/ThemeProvider';
-import { fonts, hitSize, radius, spacing } from '@/theme/tokens';
+import { field, fonts, hitSize, radius, spacing } from '@/theme/tokens';
 
 import { useQuoteEditor } from './useQuoteEditor';
 
@@ -312,8 +312,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     paddingTop: 11,
     paddingBottom: 11,
-    fontFamily: fonts.sans,
-    fontSize: 16,
+    ...field.text,
     lineHeight: 22,
   },
   textInput: { minHeight: 140, fontFamily: fonts.serif, fontSize: 17, lineHeight: 28 },

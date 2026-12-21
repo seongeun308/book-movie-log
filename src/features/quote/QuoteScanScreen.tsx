@@ -21,7 +21,7 @@ import { useAndroidBack } from '@/lib/useAndroidBack';
 import { ocrAvailability } from '@/queries/ocr';
 import { useWorkDetail, type WorkDetail } from '@/queries/records';
 import { useTheme } from '@/theme/ThemeProvider';
-import { fonts, hitSize, radius, spacing } from '@/theme/tokens';
+import { field, fonts, hitSize, radius, spacing } from '@/theme/tokens';
 
 import { OcrLineSelector } from './OcrLineSelector';
 import { useQuoteEditor } from './useQuoteEditor';
@@ -446,8 +446,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     paddingTop: 10,
     paddingBottom: 10,
-    fontFamily: fonts.sans,
-    fontSize: 16,
+    ...field.text,
   },
   textInput: {
     maxHeight: 140,

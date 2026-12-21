@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, Switch, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
+import { Toggle as Switch } from '@/components/Toggle';
 import { Button } from '@/components/Button';
 import { Segmented } from '@/components/Segmented';
 import { SymbolView } from '@/components/Symbol';

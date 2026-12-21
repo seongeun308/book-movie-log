@@ -5,12 +5,12 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Switch,
   useWindowDimensions,
   View,
   type ViewStyle,
 } from 'react-native';
 
+import { Toggle } from '@/components/Toggle';
 import { PageContainer } from '@/components/PageContainer';
 import { Segmented } from '@/components/Segmented';
 import { SymbolView } from '@/components/Symbol';
@@ -73,7 +73,7 @@ export function SettingsWeb() {
             <SymbolView name="chevron.left" tintColor={colors.textSecondary} size={16} />
             <Text color="textSecondary">MY</Text>
           </Pressable>
-          <Text variant="title" accessibilityRole="header" style={styles.title}>
+          <Text variant="pageTitle" accessibilityRole="header">
             설정
           </Text>
         </View>
@@ -109,7 +109,7 @@ export function SettingsWeb() {
               <Item
                 label="캘린더 '읽는 중' 기간 막대"
                 description="읽는 중·보는 중인 기간을 월간·주간 캘린더에 막대로 이어서 보여 줘요.">
-                <Switch
+                <Toggle
                   accessibilityLabel="캘린더 읽는 중 기간 막대"
                   value={settings.progressBar}
                   onValueChange={(v) => change({ progressBar: v })}
@@ -148,7 +148,7 @@ export function SettingsWeb() {
               <Item
                 label="내보내기 워터마크"
                 description="이미지로 내보낼 때 아래쪽에 앱 이름을 작게 넣어요. 내보낼 때마다 바꿀 수도 있어요.">
-                <Switch
+                <Toggle
                   accessibilityLabel="내보내기 워터마크"
                   value={settings.exportWatermark}
                   onValueChange={(v) => change({ exportWatermark: v })}
@@ -336,7 +336,6 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
     minHeight: 32,
   },
-  title: { fontSize: 28, lineHeight: 38 },
   body: { flexDirection: 'row', gap: spacing.xxl, alignItems: 'flex-start' },
   toc: { width: 160, gap: spacing.xxs },
   // 웹 CSS sticky — 스크롤 영역 안에서 위에 붙어 따라옴 (ReviewEditorWeb 과 같은 방법)

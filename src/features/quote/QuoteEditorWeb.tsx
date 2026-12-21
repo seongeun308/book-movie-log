@@ -30,7 +30,7 @@ import { useWorkQuotes } from '@/queries/reviews';
 import { useWorkList } from '@/queries/workList';
 import { quoteThemeColors } from '@/theme/quoteThemes';
 import { useTheme } from '@/theme/ThemeProvider';
-import { fonts, hitSize, radius, spacing } from '@/theme/tokens';
+import { field, hitSize, radius, spacing } from '@/theme/tokens';
 
 import type { QuoteEditorParams } from './QuoteEditorScreen';
 import { useQuoteEditor } from './useQuoteEditor';
@@ -507,11 +507,10 @@ const styles = StyleSheet.create({
     borderRadius: radius.button,
     paddingHorizontal: spacing.md,
     paddingVertical: 10,
-    fontFamily: fonts.sans,
-    fontSize: 16,
+    ...field.text,
     lineHeight: 22,
   },
-  textInput: { minHeight: 160, fontFamily: fonts.serif, fontSize: 18, lineHeight: 30 },
+  textInput: { minHeight: 160, ...field.editor },
   memo: { minHeight: 64 },
   short: { width: 160 },
   themes: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.lg },

@@ -1,15 +1,8 @@
 import { router, Stack } from 'expo-router';
 import { useEffect, useRef, type ReactNode } from 'react';
-import {
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Switch,
-  TextInput,
-  View,
-  type ViewStyle,
-} from 'react-native';
+import { Pressable, ScrollView, StyleSheet, TextInput, View, type ViewStyle } from 'react-native';
 
+import { Toggle } from '@/components/Toggle';
 import { BodyText } from '@/components/BodyText';
 import { Button } from '@/components/Button';
 import { Cover } from '@/components/Cover';
@@ -359,7 +352,7 @@ export function ReviewEditorWeb({
                   모아보기에서 가려 두고, 누르면 펼쳐져요.
                 </Text>
               </View>
-              <Switch
+              <Toggle
                 accessibilityLabel="스포일러 포함"
                 value={draft.hasSpoiler}
                 onValueChange={(hasSpoiler) => update({ hasSpoiler })}

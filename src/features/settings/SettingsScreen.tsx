@@ -1,7 +1,8 @@
 import Constants from 'expo-constants';
 import { router, Stack } from 'expo-router';
-import { ActivityIndicator, ScrollView, StyleSheet, Switch } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet } from 'react-native';
 
+import { Toggle } from '@/components/Toggle';
 import { Segmented } from '@/components/Segmented';
 import { Text } from '@/components/Text';
 import { MenuButton } from '@/components/MenuButton';
@@ -36,7 +37,7 @@ export function SettingsScreen() {
           label="캘린더 '읽는 중' 기간 막대"
           description="읽는 중·보는 중인 기간을 월간·주간 캘린더에 막대로 이어서 보여 줘요."
           trailing={
-            <Switch
+            <Toggle
               accessibilityLabel="캘린더 읽는 중 기간 막대"
               value={settings.progressBar}
               onValueChange={(v) => change({ progressBar: v })}
@@ -80,7 +81,7 @@ export function SettingsScreen() {
           label="내보내기 워터마크"
           description="이미지로 내보낼 때 아래쪽에 앱 이름을 작게 넣어요. 내보낼 때마다 바꿀 수도 있어요."
           trailing={
-            <Switch
+            <Toggle
               accessibilityLabel="내보내기 워터마크"
               value={settings.exportWatermark}
               onValueChange={(v) => change({ exportWatermark: v })}
@@ -94,7 +95,7 @@ export function SettingsScreen() {
           label="읽는 중인 책 리마인드"
           description="읽는 중인 책에 3일 동안 기록이 없으면 고른 시각에 알려 드려요. 석 달 넘게 멈춘 책은 빼요."
           trailing={
-            <Switch
+            <Toggle
               accessibilityLabel="읽는 중인 책 리마인드"
               value={reminder.prefs.reading}
               onValueChange={(v) => void reminder.toggle('reading', v)}
@@ -119,7 +120,7 @@ export function SettingsScreen() {
           label="연말 리캡"
           description="12월 31일 저녁에 올해의 기록 리캡이 준비됐다고 알려 드려요."
           trailing={
-            <Switch
+            <Toggle
               accessibilityLabel="연말 리캡 알림"
               value={reminder.prefs.recap}
               onValueChange={(v) => void reminder.toggle('recap', v)}

@@ -4,11 +4,11 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Switch,
   TextInput,
   View,
 } from 'react-native';
 
+import { Toggle } from '@/components/Toggle';
 import { BodyText } from '@/components/BodyText';
 import { Button } from '@/components/Button';
 import { KeyboardAvoidAndroid } from '@/components/KeyboardAvoidAndroid';
@@ -304,7 +304,7 @@ function Editor({
                 모아보기와 내보내기에서 가려 둬요.
               </Text>
             </View>
-            <Switch
+            <Toggle
               accessibilityLabel="스포일러 포함"
               value={draft.hasSpoiler}
               onValueChange={(hasSpoiler) => update({ hasSpoiler })}

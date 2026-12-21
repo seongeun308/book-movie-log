@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { Button } from '@/components/Button';
 import { Chip } from '@/components/Chip';
 import { Cover } from '@/components/Cover';
+import { Reveal } from '@/components/motion/Reveal';
 import { RatingStars } from '@/components/RatingStars';
 import { Screen } from '@/components/Screen';
 import { Segmented } from '@/components/Segmented';
@@ -19,6 +20,7 @@ export function ComponentGallery() {
   const [rating, setRating] = useState<number | null>(3.5);
   const [scope, setScope] = useState<'all' | 'movie' | 'book'>('all');
   const [genres, setGenres] = useState<string[]>(['drama']);
+  const [revealKey, setRevealKey] = useState(0);
 
   return (
     <Screen scroll edges={[]}>
@@ -106,9 +108,29 @@ export function ComponentGallery() {
           <Cover uri={null} title="볼 예정" type="movie" width={88} dimmed />
         </View>
       </Section>
+
+      <Section title="모션 · 차례로 등장">
+        <View key={revealKey} style={styles.wrap}>
+          {REVEAL_SAMPLES.map((s, i) => (
+            <Reveal key={s.title} index={i}>
+              <Cover uri={null} title={s.title} type={s.type} width={72} />
+            </Reveal>
+          ))}
+        </View>
+        <Button label="다시 재생" variant="secondary" onPress={() => setRevealKey((k) => k + 1)} />
+      </Section>
     </Screen>
   );
 }
+
+const REVEAL_SAMPLES = [
+  { title: '헤어질 결심', type: 'movie' },
+  { title: '데미안', type: 'book' },
+  { title: '애프터썬', type: 'movie' },
+  { title: '작별하지 않는다', type: 'book' },
+  { title: '퍼펙트 데이즈', type: 'movie' },
+  { title: '이처럼 사소한 것들', type: 'book' },
+] as const;
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   const { colors } = useTheme();

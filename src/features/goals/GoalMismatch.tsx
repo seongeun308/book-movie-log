@@ -28,8 +28,9 @@ export function GoalMismatch({
   return (
     <View style={styles.root}>
       <Text variant="body">
-        지난달까지 완료한 수에 {month}월부터 12월까지 달마다 목표만큼 더하면 올해 목표와 맞지
-        않아요. 목표를 정하지 않은 달은 {month}월 목표와 같다고 봤어요.
+        {month === 12
+          ? '지난달까지 완료한 수에 12월 목표를 더하면 올해 목표와 맞지 않아요.'
+          : `지난달까지 완료한 수에 ${month}월부터 12월까지 달마다 목표만큼 더하면 올해 목표와 맞지 않아요. 목표를 정하지 않은 달은 ${month}월 목표와 같다고 봤어요.`}
       </Text>
       {items.map((m) => (
         <View

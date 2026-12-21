@@ -25,7 +25,7 @@ export function GoalFields({ form, year }: { form: GoalForm; year: number }) {
               form={form}
               scope={scope}
               type={type}
-              label={`${scopeTitle(scope, year, form.month)} ${GOAL_LABEL[type]}`}
+              label={`${scope === 'year' ? `${year}년` : `${form.month}월`} ${GOAL_LABEL[type]}`}
             />
           ))}
           {scope === 'year' ? (

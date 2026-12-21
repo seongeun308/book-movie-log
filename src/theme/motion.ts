@@ -13,6 +13,7 @@ export const duration = {
   base: 200, // 목록 항목 등장, 모달 안 전환
   slow: 250, // 시트·모달 등장
   stage: 480, // 히어로·랜딩 같은 장면 연출 전용
+  drift: 140000, // 랜딩 장면의 표지 줄이 한 바퀴 흐르는 시간 — 눈치채기 어려울 만큼 느리게
 } as const;
 
 /** 들어올 때 out, 나갈 때 in, 자리 이동은 inOut */
@@ -20,6 +21,8 @@ export const easing = {
   out: Easing.bezier(0.22, 1, 0.36, 1),
   in: Easing.bezier(0.55, 0, 1, 0.45),
   inOut: Easing.bezier(0.65, 0, 0.35, 1),
+  /** 끝없이 같은 속도로 흐르는 것(drift)에만 */
+  linear: Easing.linear,
 } as const;
 
 /** withSpring 설정. 튕김은 거의 없게 — 손맛만 */
@@ -37,6 +40,9 @@ export const stagger = { step: 40, max: 8 } as const;
 
 /** 등장할 때 아래에서 올라오는 거리(px) */
 export const enterOffset = 12;
+
+/** 장면 연출(stage)에서 물건이 올라오는 거리(px) — 화면 단위라 enterOffset 보다 큼 */
+export const stageOffset = 32;
 
 /** 누를 때 줄어드는 비율 */
 export const pressScale = 0.97;

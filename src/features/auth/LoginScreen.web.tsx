@@ -1,5 +1,6 @@
-import { ScrollView, StyleSheet, View, type ViewStyle } from 'react-native';
+import { ScrollView, StyleSheet, View, type TextStyle, type ViewStyle } from 'react-native';
 
+import { Reveal } from '@/components/motion/Reveal';
 import { Text } from '@/components/Text';
 import { Alert } from '@/lib/alert';
 import { useIsWideWeb } from '@/lib/responsive';
@@ -11,13 +12,15 @@ import {
   type AuthProvider,
 } from '@/queries/auth';
 import { useTheme } from '@/theme/ThemeProvider';
-import { palettes, radius, spacing } from '@/theme/tokens';
+import { stagger } from '@/theme/motion';
+import { fonts, palettes, radius, spacing } from '@/theme/tokens';
 
 import { DevSampleSignIn } from './DevSampleSignIn';
+import { LandingScene } from './LandingScene';
 import { LegalConsentNote } from './LegalConsentNote';
 import { SocialButton } from './SocialButton';
 
-/** 소개 그림은 테마와 상관없이 라이트 브랜드 색 (그라데이션 위라서) */
+/** 장면은 테마와 상관없이 라이트 브랜드 색 (어두운 그라데이션 위라서) */
 const brand = palettes.light;
 
 const FEATURES = [
@@ -30,7 +33,7 @@ const PROVIDERS: AuthProvider[] = ['kakao', 'google', 'apple'];
 
 /**
  * W9 웹 랜딩 · 로그인 — 로그인 필수라 웹 첫 화면.
- * 넓은 화면: 왼쪽 절반 영화·책 그라데이션 + 소개, 오른쪽 절반 소셜 로그인. 좁으면 위아래로.
+ * 넓은 화면: 왼쪽 절반은 장면(흐르는 추상 표지 줄 + 큰 명조 문구), 오른쪽 절반 소셜 로그인. 좁으면 위아래로.
  * 네이버는 넣지 않음(SCREENS W9). 로그인은 Supabase OAuth 리다이렉트(repositories/authProviders.web).
  */
 export function LoginScreen() {
@@ -55,29 +58,43 @@ export function LoginScreen() {
       style={{ backgroundColor: colors.background }}
       contentContainerStyle={[styles.root, wide && styles.rootWide]}>
       <View style={[styles.hero, wide && styles.heroWide, heroBackground]}>
-        <Text variant="heading" style={styles.onHero}>
+        <Text variant="heading" style={[styles.onHero, styles.heroPad]}>
           Book Movie Log
         </Text>
-        <HeroArt />
-        <View style={styles.heroTexts}>
-          <Text role="heading" aria-level={1} style={[styles.headline, styles.onHero]}>
-            {'보고 읽은 것을\n한곳에 기록해요'}
-          </Text>
-          <View style={styles.features}>
-            {FEATURES.map((f) => (
-              <View key={f.title} style={styles.feature}>
-                <Text variant="bodyMedium" style={styles.onHero}>
-                  {f.title}
-                </Text>
-                <Text style={styles.onHeroSoft}>{f.body}</Text>
+        <LandingScene compact={!wide} />
+        <Reveal index={stagger.max / 2} stage>
+          <View style={[styles.heroTexts, styles.heroPad]}>
+            <Text
+              role="heading"
+              aria-level={1}
+              style={[styles.headline, wide && styles.headlineWide, styles.onHero]}>
+              {'보고 읽은 것을\n한곳에 기록해요'}
+            </Text>
+            {wide ? (
+              <View style={styles.features}>
+                {FEATURES.map((f) => (
+                  <View key={f.title} style={styles.feature}>
+                    <Text variant="bodyMedium" style={styles.onHero}>
+                      {f.title}
+                    </Text>
+                    <Text variant="caption" style={styles.onHeroSoft}>
+                      {f.body}
+                    </Text>
+                  </View>
+                ))}
               </View>
-            ))}
+            ) : (
+              // 좁은 화면은 로그인 버튼이 빨리 보이게 제목만 한 줄로
+              <Text variant="caption" style={styles.onHeroSoft}>
+                {FEATURES.map((f) => f.title).join(' · ')}
+              </Text>
+            )}
           </View>
-        </View>
+        </Reveal>
       </View>
 
       <View style={[styles.panel, wide && styles.panelWide, { backgroundColor: colors.card }]}>
-        <View style={styles.form}>
+        <Reveal index={stagger.max} style={styles.form}>
           <View style={styles.formHead}>
             <Text variant="title">시작하기</Text>
             <Text color="textSecondary">
@@ -114,74 +131,37 @@ export function LoginScreen() {
               </Text>
             </View>
           </View>
-        </View>
+        </Reveal>
       </View>
     </ScrollView>
   );
 }
 
-/** 포스터 세 장 + 책등 — 실제 이미지 대신 토큰 색 도형 */
-function HeroArt() {
-  return (
-    <View style={styles.art} aria-hidden>
-      <View style={styles.posters}>
-        <View style={[styles.poster, styles.posterLeft]} />
-        <View style={[styles.poster, styles.posterMid]} />
-        <View style={[styles.poster, styles.posterRight]} />
-      </View>
-      <View>
-        <View style={styles.spines}>
-          {SPINES.map((s, i) => (
-            <View
-              key={i}
-              style={{ height: s.h, width: s.w, borderRadius: 3, backgroundColor: s.color }}
-            />
-          ))}
-        </View>
-        <View style={styles.shelf} />
-      </View>
-    </View>
-  );
-}
-
-const SPINES = [
-  { h: 112, w: 20, color: brand.card },
-  { h: 96, w: 28, color: brand.bookText },
-  { h: 124, w: 16, color: brand.surface },
-  { h: 104, w: 24, color: brand.movie },
-  { h: 118, w: 18, color: brand.card },
-];
-
-// 왼쪽 위(영화 슬레이트) → 오른쪽 아래(책 샌드) 135°, 글자가 놓이는 왼쪽을 살짝 어둡게 (흰 글자 대비)
+// 영화(슬레이트) → 책(샌드) 흐름은 남기되 장면이 서는 위쪽과 글자가 놓이는 아래쪽을 어둡게 눌러 표지 색이 앞에 나오게
 const heroBackground = {
-  backgroundImage: `linear-gradient(90deg, rgba(18,18,20,0.38) 0%, rgba(18,18,20,0.12) 70%, rgba(18,18,20,0) 100%), linear-gradient(135deg, ${brand.movie} 0%, ${brand.movie} 35%, ${brand.book} 100%)`,
+  backgroundImage: `linear-gradient(180deg, rgba(18,18,20,0.62) 0%, rgba(18,18,20,0.38) 55%, rgba(18,18,20,0.66) 100%), linear-gradient(150deg, ${brand.movie} 0%, ${brand.movie} 45%, ${brand.book} 100%)`,
 } as ViewStyle;
 
 const styles = StyleSheet.create({
   root: { flexGrow: 1 },
   rootWide: { flexDirection: 'row', minHeight: '100%' },
-  hero: { padding: spacing.xxl, gap: spacing.xxl },
-  heroWide: { flex: 1, padding: 64, justifyContent: 'space-between' },
-  heroTexts: { gap: spacing.xl, maxWidth: 480 },
-  headline: { fontFamily: 'NotoSansKR_700Bold', fontSize: 40, lineHeight: 54 },
-  onHero: { color: '#FFFFFF' },
-  onHeroSoft: { color: 'rgba(255,255,255,0.88)' },
-  features: { gap: spacing.lg },
-  feature: { gap: spacing.xxs },
-  art: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.xxl },
-  posters: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.sm },
-  poster: {
-    width: 84,
-    height: 124,
-    borderRadius: radius.cover,
-    borderWidth: 4,
-    borderColor: '#FFFFFF',
-  },
-  posterLeft: { backgroundColor: brand.movie, transform: [{ rotate: '-6deg' }] },
-  posterMid: { backgroundColor: brand.book, marginBottom: spacing.xl },
-  posterRight: { backgroundColor: brand.textSecondary, transform: [{ rotate: '6deg' }] },
-  spines: { flexDirection: 'row', alignItems: 'flex-end', gap: 3 },
-  shelf: { height: 4, borderRadius: 2, marginTop: 2, backgroundColor: 'rgba(255,255,255,0.7)' },
+  hero: { paddingVertical: spacing.xxl, gap: spacing.lg, overflow: 'hidden' },
+  heroWide: { flex: 1, paddingVertical: spacing.xxxl, justifyContent: 'space-between' },
+  heroPad: { paddingHorizontal: spacing.xxl },
+  heroTexts: { gap: spacing.xl },
+  // 큰 명조 — 화면에서 가장 먼저 읽히는 한 줄
+  headline: {
+    fontFamily: fonts.serifBold,
+    fontSize: 34,
+    lineHeight: 46,
+    letterSpacing: -0.6,
+    wordBreak: 'keep-all',
+  } as TextStyle,
+  headlineWide: { fontSize: 52, lineHeight: 66, letterSpacing: -1 },
+  onHero: { color: brand.onMovie },
+  onHeroSoft: { color: 'rgba(255,255,255,0.78)' },
+  features: { flexDirection: 'row', gap: spacing.xl, maxWidth: 640 },
+  feature: { flex: 1, gap: spacing.xxs },
   panel: { padding: spacing.xxl, alignItems: 'center' },
   panelWide: { flex: 1, justifyContent: 'center' },
   form: { width: '100%', maxWidth: 380, gap: spacing.xl },

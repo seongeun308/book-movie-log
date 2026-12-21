@@ -90,13 +90,13 @@ export function AboutScreen() {
           />
         </View>
         <View style={styles.source}>
-          <Text>Pretendard © Kil Hyung-jin</Text>
+          <Text>Wanted Sans © The Wanted Sans Project Authors</Text>
           <Text variant="caption" color="textSecondary">
             앱의 기본 글씨에 써요. SIL Open Font License
           </Text>
           <Link
-            label="github.com/orioncactus/pretendard"
-            onPress={() => open('https://github.com/orioncactus/pretendard')}
+            label="github.com/wanteddev/wanted-sans"
+            onPress={() => open('https://github.com/wanteddev/wanted-sans')}
           />
         </View>
         <View style={styles.source}>

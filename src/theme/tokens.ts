@@ -153,10 +153,10 @@ export const shadow = { popover: '0 12px 32px rgba(0,0,0,0.14)' } as const;
 export const hitSize = 44;
 
 export const fonts = {
-  // 기본 고딕 — 프리텐다드 (SIL OFL)
-  sans: 'Pretendard_400Regular',
-  sansMedium: 'Pretendard_500Medium',
-  sansBold: 'Pretendard_700Bold',
+  // 기본 고딕 — 원티드 산스 (SIL OFL)
+  sans: 'WantedSans_400Regular',
+  sansMedium: 'WantedSans_500Medium',
+  sansBold: 'WantedSans_700Bold',
   serif: 'NotoSerifKR_400Regular',
   serifBold: 'NotoSerifKR_700Bold',
   /** 홈 달 포인트 문구 하나에만 — 국민대 성곡 세리프(굵고 단정한 현대 명조) */

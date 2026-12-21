@@ -53,10 +53,10 @@ export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
     NotoSerifKR_400Regular,
     NotoSerifKR_700Bold,
-    // 기본 고딕 — 프리텐다드 1.3.9 (SIL OFL)
-    Pretendard_400Regular: require('../../assets/fonts/Pretendard-Regular.otf'),
-    Pretendard_500Medium: require('../../assets/fonts/Pretendard-Medium.otf'),
-    Pretendard_700Bold: require('../../assets/fonts/Pretendard-Bold.otf'),
+    // 기본 고딕 — 원티드 산스 1.0.3 (SIL OFL)
+    WantedSans_400Regular: require('../../assets/fonts/WantedSans-Regular.otf'),
+    WantedSans_500Medium: require('../../assets/fonts/WantedSans-Medium.otf'),
+    WantedSans_700Bold: require('../../assets/fonts/WantedSans-Bold.otf'),
     // 홈 달 포인트 문구 — 국민대 성곡 세리프 (CC BY-ND, 원본 그대로 · 저작권 표시는 정보 화면)
     KMU80SungkokSerif: require('../../assets/fonts/KMU80TTFSungkokSerif.ttf'),
   });

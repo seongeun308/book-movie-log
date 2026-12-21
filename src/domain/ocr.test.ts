@@ -6,7 +6,6 @@ import {
   joinLines,
   lineAtPoint,
   lineRange,
-  linesFromVision,
   orderLines,
   rangeText,
   selectableLines,
@@ -95,65 +94,5 @@ describe('joinLines', () => {
     expect(joinLines(['an exam-', 'ple'])).toBe('an example');
     expect(joinLines(['Jean-', 'Paul'])).toBe('Jean- Paul');
     expect(joinLines(['가-', '나'])).toBe('가- 나');
-  });
-});
-
-describe('linesFromVision', () => {
-  const sym = (text: string, br?: string) => ({
-    text,
-    ...(br ? { property: { detectedBreak: { type: br } } } : {}),
-  });
-  const word = (x0: number, y0: number, x1: number, y1: number, symbols: object[]) => ({
-    boundingBox: {
-      vertices: [
-        { x: x0, y: y0 },
-        { x: x1, y: y0 },
-        { x: x1, y: y1 },
-        { x: x0, y: y1 },
-      ],
-    },
-    symbols,
-  });
-
-  it('낱말을 줄로 묶고 상자를 0~1 로', () => {
-    const res = {
-      responses: [
-        {
-          fullTextAnnotation: {
-            pages: [
-              {
-                width: 1000,
-                height: 2000,
-                blocks: [
-                  {
-                    paragraphs: [
-                      {
-                        words: [
-                          word(100, 200, 200, 240, [sym('별'), sym('을', 'SPACE')]),
-                          word(220, 200, 400, 240, [sym('보', ''), sym('다', 'EOL_SURE_SPACE')]),
-                          word(100, 300, 300, 340, [sym('exam', ''), sym('', 'HYPHEN')]),
-                          word(100, 400, 200, 440, [sym('ple', 'LINE_BREAK')]),
-                        ],
-                      },
-                    ],
-                  },
-                ],
-              },
-            ],
-          },
-        },
-      ],
-    };
-    const out = linesFromVision(res)!;
-    expect(out.width).toBe(1000);
-    expect(out.lines.map((l) => l.text)).toEqual(['별을 보다', 'exam-', 'ple']);
-    expect(out.lines[0]!.box).toEqual({ x: 0.1, y: 0.1, w: 0.3, h: 0.02 });
-    expect(joinLines(out.lines.slice(1).map((l) => l.text))).toBe('example');
-  });
-
-  it('글자가 없으면 빈 목록, 오류면 null', () => {
-    expect(linesFromVision({ responses: [{}] })).toEqual({ width: 0, height: 0, lines: [] });
-    expect(linesFromVision({ responses: [{ error: { code: 3 } }] })).toBeNull();
-    expect(linesFromVision(null)).toBeNull();
   });
 });

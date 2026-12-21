@@ -94,7 +94,7 @@ describe('개인정보 처리방침 보유 기간 · 파기 (domain/retention ·
     expect(text).toContain(`${SOFT_DELETE_RETENTION_DAYS}일 남았다가`);
     expect(text).toContain(`${PURGE_LOG_RETENTION_DAYS}일 보관`);
     expect(text).toContain(`${AUTH_AUDIT_LOG_RETENTION_DAYS}일 뒤 매일 자동 삭제`);
-    expect(text).toMatch(/오늘 · 어제 것만/);
+    expect(text).toContain('서버로 보내지 않고 저장하지 않음');
   });
 
   it('파기 절에 로그인 연동 해지(Apple · 카카오)와 자동 삭제', () => {

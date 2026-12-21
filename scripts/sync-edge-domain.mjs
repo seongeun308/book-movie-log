@@ -10,8 +10,6 @@ export const EDGE_DOMAIN_FILES = [
   'palette.ts',
   'bookSize.ts',
   'search.ts',
-  'ocr.ts',
-  'ocrQuota.ts',
   'workInfo.ts',
   'person.ts',
   'author.ts',

@@ -67,7 +67,7 @@ export type PushOutcome =
   | 'retry'
   /** 같은 작품 같은 회차 번호가 이미 있음 — 다음 번호로 다시 매김 */
   | 'round_conflict'
-  /** 같은 해·종류 목표가 이미 있음 — 서버 행에 합침 */
+  /** 같은 해·종류·달 목표가 이미 있음 — 서버 행에 합침 */
   | 'goal_conflict'
   /** 같은 id 가 이미 있음 — 앞서 올린 요청이 응답만 못 받은 것 */
   | 'already_exists'
@@ -84,7 +84,8 @@ export function classifyPushError(e: PushError): PushOutcome {
   if (code === '23505') {
     if (/_pkey/.test(text)) return 'already_exists';
     if (/records_user_id_work_id_round_key/.test(text)) return 'round_conflict';
-    if (/goals_user_id_year_type_key/.test(text)) return 'goal_conflict';
+    // 같은 해·종류·달(올해 목표는 달 없음) — 20261225 이전 이름도 받음
+    if (/goals_user_id_year_type(_month)?_key/.test(text)) return 'goal_conflict';
     return 'rejected';
   }
   const status = e.status ?? 0;

@@ -77,7 +77,8 @@ export type BackupQuote = {
   updatedAt: string;
 };
 
-export type BackupGoal = { year: number; type: string; target: number };
+/** month null = 올해 목표, 1~12 = 그달 목표 */
+export type BackupGoal = { year: number; month: number | null; type: string; target: number };
 
 export type BackupData = {
   works: BackupWork[];
@@ -117,7 +118,9 @@ export function buildBackupJson(data: BackupData, exportedAt: string): BackupJso
     records,
     reviews: [...data.reviews].sort(byId),
     quoteCards: [...data.quotes].sort(byId),
-    goals: [...data.goals].sort((a, b) => a.year - b.year || a.type.localeCompare(b.type)),
+    goals: [...data.goals].sort(
+      (a, b) => a.year - b.year || (a.month ?? 0) - (b.month ?? 0) || a.type.localeCompare(b.type),
+    ),
   };
 }
 

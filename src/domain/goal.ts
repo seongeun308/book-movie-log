@@ -11,7 +11,14 @@ import type { IsoDate, WorkType } from './types';
 /** DB goals.type — 'all'(영화+책 합계)도 받지만 화면은 책·영화 각각만 씀 */
 export type GoalType = WorkType | 'all';
 
-export type Goal = { id: string; year: number; type: GoalType; target: number };
+/** month null = 올해 목표, 1~12 = 그해 그달 목표 (사용자가 직접 정함) */
+export type Goal = {
+  id: string;
+  year: number;
+  month: number | null;
+  type: GoalType;
+  target: number;
+};
 
 /** 목표 수 한도 — DB 는 target > 0 만 확인 */
 export const GOAL_MIN = 1;
@@ -43,7 +50,7 @@ export function goalProgress(
 ): GoalProgress[] {
   const counts = doneCounts(rounds, periodOf('year', `${year}-01-01`));
   return GOAL_TYPES.map((type) => {
-    const goal = goals.find((g) => g.year === year && g.type === type);
+    const goal = goals.find((g) => g.year === year && g.month === null && g.type === type);
     const target = goal?.target ?? null;
     const done = counts[type];
     return {
@@ -55,6 +62,100 @@ export function goalProgress(
       achieved: target !== null && done >= target,
     };
   });
+}
+
+/**
+ * 그달 책·영화 목표 진행 — 그달 1일~말일에 완료일이 있는 회차 / 그달 목표. GOAL_TYPES 순서.
+ * (올해 목표는 goalProgress — 머리 숫자 줄, 이번 달 목표는 웹 홈 책·영화 상자)
+ */
+export function monthGoalProgress(
+  goals: readonly Goal[],
+  rounds: readonly DoneRound[],
+  year: number,
+  month: number,
+): GoalProgress[] {
+  const counts = doneCounts(rounds, periodOf('month', monthStart(year, month)));
+  return GOAL_TYPES.map((type) => {
+    const target = monthTarget(goals, year, month, type);
+    const done = counts[type];
+    return {
+      type,
+      target,
+      done,
+      ratio: target ? Math.min(1, done / target) : 0,
+      remaining: target ? Math.max(0, target - done) : 0,
+      achieved: target !== null && done >= target,
+    };
+  });
+}
+
+const monthStart = (year: number, month: number): IsoDate =>
+  `${year}-${String(month).padStart(2, '0')}-01`;
+
+function monthTarget(goals: readonly Goal[], year: number, month: number, type: WorkType) {
+  return goals.find((g) => g.year === year && g.month === month && g.type === type)?.target ?? null;
+}
+
+/**
+ * 이번 달 목표로 본 예상 연간 — 지난달까지 실제 완료 수 + 이번 달부터 12월까지 달별 목표의 합.
+ * 이번 달은 thisMonthTarget(입력값), 목표를 정하지 않은 다음 달들은 이번 달 목표와 같다고 봄.
+ * 예: 11월까지 40권 + 12월 목표 5권 → 45권
+ */
+export function projectedYearTotal(input: {
+  goals: readonly Goal[];
+  rounds: readonly DoneRound[];
+  type: WorkType;
+  year: number;
+  month: number;
+  thisMonthTarget: number;
+}): number {
+  const { goals, rounds, type, year, month, thisMonthTarget } = input;
+  const before = rounds.filter(
+    (r) =>
+      r.type === type &&
+      !!r.finishedDate &&
+      r.finishedDate >= `${year}-01-01` &&
+      r.finishedDate < monthStart(year, month),
+  ).length;
+  let planned = thisMonthTarget;
+  for (let m = month + 1; m <= 12; m++) {
+    planned += monthTarget(goals, year, m, type) ?? thisMonthTarget;
+  }
+  return before + planned;
+}
+
+export type YearGoalMismatch = {
+  type: WorkType;
+  /** 올해 목표 */
+  yearTarget: number;
+  /** 이번 달 목표로 본 예상 연간 */
+  projected: number;
+  /** projected - yearTarget (모자라면 음수) */
+  diff: number;
+};
+
+/** 예상 연간이 올해 목표와 다르면 그 차이, 같거나 올해 목표·이번 달 목표가 없으면 null */
+export function yearGoalMismatch(input: {
+  goals: readonly Goal[];
+  rounds: readonly DoneRound[];
+  type: WorkType;
+  year: number;
+  month: number;
+  yearTarget: number | null;
+  thisMonthTarget: number | null;
+}): YearGoalMismatch | null {
+  const { yearTarget, thisMonthTarget } = input;
+  if (yearTarget === null || thisMonthTarget === null) return null;
+  const projected = projectedYearTotal({ ...input, thisMonthTarget });
+  if (projected === yearTarget) return null;
+  return { type: input.type, yearTarget, projected, diff: projected - yearTarget };
+}
+
+/** "45권 — 올해 목표 50권보다 5권 적어요" */
+export function mismatchLabel(m: YearGoalMismatch): string {
+  const unit = GOAL_UNIT[m.type];
+  const more = m.diff > 0;
+  return `${m.projected}${unit} — 올해 목표 ${m.yearTarget}${unit}보다 ${Math.abs(m.diff)}${unit} ${more ? '많아요' : '적어요'}`;
 }
 
 /** "21 / 30권" · 목표가 없으면 "21권 · 목표 없음" */

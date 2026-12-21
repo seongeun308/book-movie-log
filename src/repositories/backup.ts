@@ -61,7 +61,7 @@ export async function fetchBackupData(): Promise<BackupData> {
       (a, b) =>
         supabase
           .from('goals')
-          .select('id, year, type, target')
+          .select('id, year, month, type, target')
           .is('deleted_at', null)
           .order('id')
           .range(a, b),
@@ -147,7 +147,12 @@ export async function fetchBackupData(): Promise<BackupData> {
       createdAt: q.created_at,
       updatedAt: q.updated_at,
     })),
-    goals: goals.map((g) => ({ year: g.year, type: g.type, target: g.target })),
+    goals: goals.map((g) => ({
+      year: g.year,
+      month: g.month ?? null,
+      type: g.type,
+      target: g.target,
+    })),
   };
 }
 

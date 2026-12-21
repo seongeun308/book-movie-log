@@ -9,7 +9,7 @@ import { quoteLocation } from '@/domain/quote';
 import type { WebPressState } from '@/lib/responsive';
 import type { QuoteFeedItem } from '@/queries/reviews';
 import { useTheme } from '@/theme/ThemeProvider';
-import { fonts, spacing } from '@/theme/tokens';
+import { spacing, typography } from '@/theme/tokens';
 
 /**
  * W1 오늘의 문장 띠 — 화면 폭 전체. 표지를 흐리게(블러 + 투명도 45%) 깔고 어두운 오버레이(토큰 overlay)로
@@ -74,7 +74,7 @@ const styles = StyleSheet.create({
   bg: { opacity: 0.45 },
   row: { flexDirection: 'row', gap: spacing.xxl, alignItems: 'center' },
   body: { flex: 1, gap: spacing.md, maxWidth: 820 },
-  text: { fontFamily: fonts.serif, fontSize: 26, lineHeight: 44, color: '#FFFFFF' },
-  footer: { fontFamily: fonts.sans, fontSize: 14, lineHeight: 20, color: 'rgba(255,255,255,0.85)' },
-  hint: { fontFamily: fonts.sans, fontSize: 12, lineHeight: 16, color: 'rgba(255,255,255,0.85)' },
+  text: { ...typography.quoteLarge, color: '#FFFFFF' },
+  footer: { ...typography.body, color: 'rgba(255,255,255,0.85)' },
+  hint: { ...typography.small, color: 'rgba(255,255,255,0.85)' },
 });

@@ -5,7 +5,7 @@ import { Cover } from '@/components/Cover';
 import { quoteLocation } from '@/domain/quote';
 import type { QuoteFeedItem } from '@/queries/reviews';
 import { useTheme } from '@/theme/ThemeProvider';
-import { fonts, radius, spacing } from '@/theme/tokens';
+import { radius, spacing, typography } from '@/theme/tokens';
 
 /**
  * 02 오늘의 문장 — 그 문장이 나온 표지/포스터를 흐리게(블러 + 투명도 45%) 깔고
@@ -61,6 +61,6 @@ const styles = StyleSheet.create({
   bg: { opacity: 0.45 },
   row: { flexDirection: 'row', gap: spacing.md, alignItems: 'flex-start' },
   body: { flex: 1, gap: spacing.sm },
-  text: { fontFamily: fonts.serif, fontSize: 16, lineHeight: 27, color: '#FFFFFF' },
-  footer: { fontFamily: fonts.sans, fontSize: 12, lineHeight: 16, color: 'rgba(255,255,255,0.85)' },
+  text: { ...typography.quote, color: '#FFFFFF' },
+  footer: { ...typography.caption, color: 'rgba(255,255,255,0.85)' },
 });

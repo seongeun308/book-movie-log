@@ -105,7 +105,7 @@ function Dashboard({ items }: { items: WorkListItem[] }) {
         <Text variant="caption" color="textSecondary">
           {nickname ? `${nickname}님, 안녕하세요` : '안녕하세요'}
         </Text>
-        <Text variant="title" style={styles.greetingText} accessibilityRole="header">
+        <Text variant="pageTitle" accessibilityRole="header">
           {month.loaded ? monthGreeting(month.counts) : ' '}
         </Text>
         <YearGoals today={today} />
@@ -364,7 +364,6 @@ const styles = StyleSheet.create({
   center: { textAlign: 'center' },
   sections: { gap: SECTION_GAP },
   greeting: { gap: spacing.xxs },
-  greetingText: { fontSize: 28, lineHeight: 38 },
   goals: { marginTop: spacing.lg },
   goalCard: { padding: spacing.lg },
   goalLink: { alignSelf: 'flex-start', minHeight: 32, justifyContent: 'center' },

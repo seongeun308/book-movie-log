@@ -73,7 +73,7 @@ export function SettingsWeb() {
             <SymbolView name="chevron.left" tintColor={colors.textSecondary} size={16} />
             <Text color="textSecondary">MY</Text>
           </Pressable>
-          <Text variant="title" accessibilityRole="header" style={styles.title}>
+          <Text variant="pageTitle" accessibilityRole="header">
             설정
           </Text>
         </View>
@@ -336,7 +336,6 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
     minHeight: 32,
   },
-  title: { fontSize: 28, lineHeight: 38 },
   body: { flexDirection: 'row', gap: spacing.xxl, alignItems: 'flex-start' },
   toc: { width: 160, gap: spacing.xxs },
   // 웹 CSS sticky — 스크롤 영역 안에서 위에 붙어 따라옴 (ReviewEditorWeb 과 같은 방법)

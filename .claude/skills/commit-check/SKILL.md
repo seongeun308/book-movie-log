@@ -5,6 +5,8 @@ description: 이 저장소에서 커밋하기 전 점검과 커밋 메시지 형
 
 # 커밋 전 점검과 커밋
 
+규칙 전체(커밋 단위 · type · PR 단위 · 본문 템플릿)는 저장소 루트 `CONTRIBUTING.md`. 여기는 실행 순서만.
+
 ## 1. 점검
 ```bash
 npm test && npm run typecheck && npm run lint
@@ -33,7 +35,8 @@ feat(m5): 08 리스트, 16 필터 시트
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 EOF
 ```
-- 접두어: `feat(<범위>)`, `fix(<범위>)`. 범위는 `m5`, `work`, `quote`, `search` 등 기존 로그(`git log --oneline -10`) 참고.
+- type · scope 는 `CONTRIBUTING.md` §2 표. 범위는 기존 로그(`git log --oneline -10`)도 참고.
+- 기능 때문에 바뀐 문서(README · 처리방침 등)는 같은 PR 안의 별도 `docs` 커밋으로.
 - 커밋 후 `git log -1 --format='%h%n%s%n---%n%b' | head -5` 로 제목/본문이 나뉘었는지 확인.
 
 ## 4. 푸시

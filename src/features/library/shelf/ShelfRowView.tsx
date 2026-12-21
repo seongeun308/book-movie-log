@@ -6,6 +6,7 @@ import type { WorkListItem } from '@/domain/workList';
 import type { ShelfPalette } from '@/theme/decor';
 import { fonts, spacing } from '@/theme/tokens';
 
+import { EnterView } from '../EnterView';
 import { ShelfProp } from './ShelfProp';
 import { Spine } from './Spine';
 
@@ -33,6 +34,8 @@ type Props = {
   selectedId?: string | null;
   /** W5 — 고른 책 옆 요약 카드 (선반 위에 겹쳐 그림) */
   overlay?: ReactNode;
+  /** 처음 묶음 등장 차례 — 선반 위 책이 한 칸씩 차례로 (없으면 연출 없음, 선반 판은 늘 그대로) */
+  enterOrder?: number;
 };
 
 /**
@@ -47,6 +50,7 @@ export const ShelfRowView = memo(function ShelfRowView({
   onLongPress,
   selectedId,
   overlay,
+  enterOrder,
 }: Props) {
   if (row.kind === 'plaque') {
     return (
@@ -69,7 +73,8 @@ export const ShelfRowView = memo(function ShelfRowView({
   ) : null;
   return (
     <View style={styles.shelf}>
-      <View
+      <EnterView
+        order={enterOrder}
         style={[
           styles.books,
           { height: dims.rowHeight, gap: dims.gap, paddingHorizontal: dims.inset },
@@ -93,7 +98,7 @@ export const ShelfRowView = memo(function ShelfRowView({
             {prop}
           </>
         ) : null}
-      </View>
+      </EnterView>
       {/* 선반 판: 윗면 · 앞면 · 아래 그림자 */}
       <View
         style={[

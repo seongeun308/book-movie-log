@@ -56,8 +56,8 @@ export const rollStep = 30;
  */
 export const readAlong = { step: 70, span: 1600, from: 0.18 } as const;
 
-/** 카드 hover 때 떠오르는 거리(px) */
-export const hoverLift = 2;
+/** 웹 hover 로 작품(액자 · 책등 · 더미 · 문장 카드)이 떠오르는 거리(px) — 그림자 대신 미세한 이동 */
+export const hoverLift = 3;
 
 /** 마우스를 따라 기우는 미리보기(Parallax ticket) — 최대 각도(도)와 원근 거리(px) */
 export const tilt = { max: 2.5, perspective: 900 } as const;

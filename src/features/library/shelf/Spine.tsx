@@ -1,13 +1,18 @@
 import { Image } from 'expo-image';
 import { memo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 
 import { verticalChars, type ShelfBook } from '@/domain/shelf';
 import { statusLabel } from '@/domain/status';
 import type { WorkListItem } from '@/domain/workList';
-import { isWeb, type WebPressState } from '@/lib/responsive';
+import { isWeb } from '@/lib/responsive';
 import type { ShelfPalette } from '@/theme/decor';
 import { fonts } from '@/theme/tokens';
+
+import { useLift } from '../useLift';
+
+const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
 type Props = {
   book: ShelfBook<WorkListItem>;
@@ -28,11 +33,14 @@ const RIBBON_IN = 12;
  * 책등 한 권 (11 · W5) — 일반 View 로 그림: 색 면 + 위아래 띠 + 세로쓰기 제목(한 글자씩) + 아래 출판사.
  * 책등 사진(domain/spinePhoto)이 있으면 색 · 글자 대신 사진 — 못 불러오면(오프라인 등) 색으로.
  * 지금 읽는 중이면 위에 빨간 책갈피, 읽을 예정이면 반투명.
+ * 고르면 spring.object 로 LIFT 만큼 위로 빠지고, 다른 책을 고르면 같은 spring 으로 제자리에 내려앉음.
+ * 웹 hover · 포커스는 hoverLift 만큼만.
  */
 export const Spine = memo(function Spine({ book, shelf, onPress, onLongPress, lifted }: Props) {
   const { item, width, height, color, textColor, reading, planned, photo } = book;
   // 사진을 못 불러오면 그 URL 동안은 색 책등으로
   const [failed, setFailed] = useState<string | null>(null);
+  const lift = useLift({ lifted: !!lifted, liftBy: LIFT });
   const showPhoto = !!photo && failed !== photo.uri;
 
   // 글자 크기 — 두께에 맞춰 (얇은 책은 작게), 제목은 남는 높이만큼만
@@ -51,7 +59,7 @@ export const Spine = memo(function Spine({ book, shelf, onPress, onLongPress, li
   const label = [item.title, item.creators[0], item.publisher, status].filter(Boolean).join(', ');
 
   return (
-    <Pressable
+    <AnimatedPressable
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityHint={
@@ -61,14 +69,8 @@ export const Spine = memo(function Spine({ book, shelf, onPress, onLongPress, li
       onPress={() => onPress(book)}
       onLongPress={onLongPress ? () => onLongPress(book) : undefined}
       delayLongPress={350}
-      style={(s: WebPressState) => [
-        styles.press,
-        {
-          width,
-          height,
-          transform: [{ translateY: lifted ? -LIFT : s.hovered ? -4 : s.pressed ? -2 : 0 }],
-        },
-      ]}>
+      {...lift.handlers}
+      style={[styles.press, { width, height }, lift.style]}>
       {showPhoto ? (
         <View style={[styles.body, { backgroundColor: color, opacity: planned ? 0.5 : 1 }]}>
           <Image
@@ -129,7 +131,7 @@ export const Spine = memo(function Spine({ book, shelf, onPress, onLongPress, li
           ]}
         />
       ) : null}
-    </Pressable>
+    </AnimatedPressable>
   );
 });
 

@@ -6,7 +6,7 @@ import { Text } from '@/components/Text';
 import { cellPreview, leadingBlanks, monthDays, type CalendarItem } from '@/domain/calendar';
 import type { IsoDate, WorkType } from '@/domain/types';
 import { useTheme } from '@/theme/ThemeProvider';
-import { radius, spacing } from '@/theme/tokens';
+import { fonts, radius, spacing } from '@/theme/tokens';
 
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
 const GUTTER = spacing.lg;
@@ -162,7 +162,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: 3,
   },
-  bold: { fontFamily: 'NotoSansKR_700Bold' },
+  bold: { fontFamily: fonts.sansBold },
   thumbs: { flexDirection: 'row', gap: 2 },
   strip: { height: 3, borderRadius: radius.pill, marginTop: 2 },
   more: { fontSize: 10, lineHeight: 12 },

@@ -14,7 +14,7 @@ import { RECORD_STATUSES, type RecordStatus } from '@/domain/types';
 import { rowDateLabel, rowMeta, type WorkListItem } from '@/domain/workList';
 import type { RecordSearchKind } from '@/queries/workList';
 import { useTheme } from '@/theme/ThemeProvider';
-import { radius, spacing } from '@/theme/tokens';
+import { fonts, radius, spacing } from '@/theme/tokens';
 
 const KIND_LABEL: Record<RecordSearchKind, string> = {
   title: '제목',
@@ -225,6 +225,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     borderLeftWidth: StyleSheet.hairlineWidth,
   },
-  actionText: { fontFamily: 'NotoSansKR_700Bold', textAlign: 'center' },
+  actionText: { fontFamily: fonts.sansBold, textAlign: 'center' },
   cell: { gap: spacing.xs, marginBottom: spacing.md, borderRadius: radius.cover },
 });

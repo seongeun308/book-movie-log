@@ -90,7 +90,17 @@ export function AboutScreen() {
           />
         </View>
         <View style={styles.source}>
-          <Text>Noto Sans KR · Noto Serif KR</Text>
+          <Text>Pretendard © Kil Hyung-jin</Text>
+          <Text variant="caption" color="textSecondary">
+            앱의 기본 글씨에 써요. SIL Open Font License
+          </Text>
+          <Link
+            label="github.com/orioncactus/pretendard"
+            onPress={() => open('https://github.com/orioncactus/pretendard')}
+          />
+        </View>
+        <View style={styles.source}>
+          <Text>Noto Serif KR</Text>
           <Text variant="caption" color="textSecondary">
             Google · SIL Open Font License
           </Text>

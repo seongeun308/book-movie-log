@@ -1,8 +1,3 @@
-import {
-  NotoSansKR_400Regular,
-  NotoSansKR_500Medium,
-  NotoSansKR_700Bold,
-} from '@expo-google-fonts/noto-sans-kr';
 import { NotoSerifKR_400Regular, NotoSerifKR_700Bold } from '@expo-google-fonts/noto-serif-kr';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { useFonts } from 'expo-font';
@@ -56,11 +51,12 @@ function sheet(native: ScreenOptions): ScreenOptions {
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
-    NotoSansKR_400Regular,
-    NotoSansKR_500Medium,
-    NotoSansKR_700Bold,
     NotoSerifKR_400Regular,
     NotoSerifKR_700Bold,
+    // 기본 고딕 — 프리텐다드 1.3.9 (SIL OFL)
+    Pretendard_400Regular: require('../../assets/fonts/Pretendard-Regular.otf'),
+    Pretendard_500Medium: require('../../assets/fonts/Pretendard-Medium.otf'),
+    Pretendard_700Bold: require('../../assets/fonts/Pretendard-Bold.otf'),
     // 홈 달 포인트 문구 — 국민대 성곡 세리프 (CC BY-ND, 원본 그대로 · 저작권 표시는 정보 화면)
     KMU80SungkokSerif: require('../../assets/fonts/KMU80TTFSungkokSerif.ttf'),
   });

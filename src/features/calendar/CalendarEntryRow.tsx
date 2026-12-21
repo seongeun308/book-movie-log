@@ -9,7 +9,7 @@ import type { CalendarItem } from '@/domain/calendar';
 import { formatRating } from '@/domain/rating';
 import type { IsoDate } from '@/domain/types';
 import { useTheme } from '@/theme/ThemeProvider';
-import { spacing } from '@/theme/tokens';
+import { fonts, spacing } from '@/theme/tokens';
 
 type Props = {
   item: CalendarItem;
@@ -68,6 +68,6 @@ export const CalendarEntryRow = memo(function CalendarEntryRow({
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: spacing.xs },
   body: { flex: 1, gap: 2 },
-  title: { fontFamily: 'NotoSansKR_700Bold' },
+  title: { fontFamily: fonts.sansBold },
   meta: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginTop: 2 },
 });

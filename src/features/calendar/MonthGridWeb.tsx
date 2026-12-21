@@ -7,7 +7,7 @@ import { cellPreview, leadingBlanks, monthDays, type CalendarItem } from '@/doma
 import type { IsoDate, WorkType } from '@/domain/types';
 import type { WebPressState } from '@/lib/responsive';
 import { useTheme } from '@/theme/ThemeProvider';
-import { radius, spacing } from '@/theme/tokens';
+import { fonts, radius, spacing } from '@/theme/tokens';
 
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
 /** SCREENS W2 — 칸 높이 128px */
@@ -193,7 +193,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: 4,
   },
-  bold: { fontFamily: 'NotoSansKR_700Bold' },
+  bold: { fontFamily: fonts.sansBold },
   entries: { gap: 3 },
   entry: { flexDirection: 'row', alignItems: 'center', gap: 4, minWidth: 0 },
   strip: { width: 3, alignSelf: 'stretch', borderRadius: radius.pill },

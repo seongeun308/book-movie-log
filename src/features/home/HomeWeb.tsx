@@ -98,6 +98,9 @@ function Dashboard({ items }: { items: WorkListItem[] }) {
   const month = useThisMonth(today);
   const profile = useProfile();
   const nickname = profile.data?.nickname;
+  // 리뷰가 하나도 없으면 오른쪽 열이 안내 한 줄만 남아 텅 빔 → 그 자리에 최근 표지를 올리고 리뷰 안내는 아래로
+  const reviews = useAllReviews();
+  const shelfBeside = twoColumn && !!reviews.data && reviews.data.length === 0;
 
   return (
     <View style={styles.sections}>
@@ -122,12 +125,12 @@ function Dashboard({ items }: { items: WorkListItem[] }) {
           <MonthSection today={today} month={month} />
         </View>
         <View style={twoColumn ? styles.flex : undefined}>
-          <ReviewsSection />
+          {shelfBeside ? <RecentShelf items={items} /> : <ReviewsSection />}
         </View>
       </PageContainer>
 
       <PageContainer>
-        <RecentShelf items={items} />
+        {shelfBeside ? <ReviewsSection /> : <RecentShelf items={items} />}
       </PageContainer>
     </View>
   );

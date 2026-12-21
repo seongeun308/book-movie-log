@@ -32,15 +32,10 @@ const toLocalDate = (iso: string) => toIsoDate(new Date(iso));
 const SECTION_GAP = 52;
 const TWO_COLUMN = 960;
 
-/** 아직 없는 메뉴 — "준비 중" */
-const COMING: { label: string; desc: string; icon: SFSymbol }[] = [
-  { label: '홈 화면 위젯', desc: '앱에서 설정해요', icon: 'square.grid.2x2' },
-];
-
 /**
  * W7 MY (웹) — 프로필 띠(아바타 · 닉네임 · 기록 기간 · 프로필 수정 · 설정 → W8) + 누적 수 4개
  * → 올해 목표 카드 2개(남은 기간에 필요한 양) → 리뷰 모아보기 최근 3개 | 문장 카드 최근 3장
- * → 서재 꾸미기(21 모달) · 올해의 기록 리캡 · 백업 · 내보내기(JSON · CSV 내려받기) · 아직 없는 메뉴는 "준비 중". 숫자는 17 과 같음.
+ * → 서재 꾸미기(21 모달) · 올해의 기록 리캡 · 백업 · 내보내기(JSON · CSV 내려받기). 홈 화면 위젯은 웹에서 쓸 수 없어 두지 않음(앱 17 에만). 숫자는 17 과 같음.
  */
 export function MyWeb() {
   const { colors } = useTheme();
@@ -133,9 +128,6 @@ export function MyWeb() {
               onPress={() => router.push('/recap')}
             />
             <BackupRow />
-            {COMING.map((c) => (
-              <MoreRow key={c.label} icon={c.icon} label={c.label} note={c.desc} />
-            ))}
           </View>
         </View>
       </PageContainer>
@@ -232,44 +224,9 @@ function GoalsSection() {
   );
 }
 
-/** 더 보기 목록의 한 줄. onPress 가 없으면 누를 수 없는 안내 줄(오른쪽에 note) */
-function MoreRow({
-  icon,
-  label,
-  note,
-  onPress,
-}: {
-  icon: SFSymbol;
-  label: string;
-  note?: string;
-  onPress?: () => void;
-}) {
+/** 더 보기 목록의 한 줄 */
+function MoreRow({ icon, label, onPress }: { icon: SFSymbol; label: string; onPress: () => void }) {
   const { colors } = useTheme();
-  const content = (
-    <>
-      <SymbolView name={icon} tintColor={onPress ? colors.text : colors.textSecondary} size={20} />
-      <Text style={styles.flex} color={onPress ? 'text' : 'textSecondary'} numberOfLines={1}>
-        {label}
-      </Text>
-      {note ? (
-        <Text variant="caption" color="textSecondary">
-          {note}
-        </Text>
-      ) : null}
-      {onPress ? (
-        <SymbolView name="chevron.right" tintColor={colors.textSecondary} size={12} />
-      ) : null}
-    </>
-  );
-  if (!onPress)
-    return (
-      <View
-        accessible
-        accessibilityLabel={`${label}, ${note ?? ''}`}
-        style={[styles.moreRow, { borderColor: colors.border }]}>
-        {content}
-      </View>
-    );
   return (
     <Pressable
       accessibilityRole="button"
@@ -279,7 +236,11 @@ function MoreRow({
         styles.moreRow,
         { borderColor: colors.border, backgroundColor: hovered ? colors.surface : 'transparent' },
       ]}>
-      {content}
+      <SymbolView name={icon} tintColor={colors.text} size={20} />
+      <Text style={styles.flex} numberOfLines={1}>
+        {label}
+      </Text>
+      <SymbolView name="chevron.right" tintColor={colors.textSecondary} size={12} />
     </Pressable>
   );
 }

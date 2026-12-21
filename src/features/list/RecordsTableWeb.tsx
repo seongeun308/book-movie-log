@@ -10,6 +10,7 @@ import { SearchField } from '@/components/SearchField';
 import { Segmented } from '@/components/Segmented';
 import { StatusBadge } from '@/components/StatusBadge';
 import { SymbolView } from '@/components/Symbol';
+import { Skeleton } from '@/components/Skeleton';
 import { Text } from '@/components/Text';
 import { genreName } from '@/domain/genre';
 import { formatRating } from '@/domain/rating';
@@ -199,7 +200,7 @@ export function RecordsTableWeb({ filter, onFilter, initialTabs }: Props) {
       </View>
 
       {list.isPending ? (
-        <ActivityIndicator style={styles.loading} color={colors.textSecondary} />
+        <TableSkeleton />
       ) : list.error ? (
         <View style={styles.center}>
           <Text color="textSecondary">{list.error.message}</Text>
@@ -468,6 +469,31 @@ const TableRow = memo(function TableRow({ item }: { item: WorkListItem }) {
   );
 });
 
+/** 처음 불러오는 동안 — 표 테두리 안에 행 6줄을 같은 높이로 비워 둠 */
+function TableSkeleton() {
+  const { colors } = useTheme();
+  return (
+    <View
+      accessible
+      accessibilityLabel="기록을 불러오는 중"
+      aria-busy
+      style={[styles.table, { borderColor: colors.border, backgroundColor: colors.card }]}>
+      <View style={[styles.thead, { borderColor: colors.border }]} />
+      {[0, 1, 2, 3, 4, 5].map((i) => (
+        <View key={i} style={[styles.row, styles.skeletonRow, { borderColor: colors.border }]}>
+          <Skeleton width={40} height={56} radius={radius.cover} />
+          <View style={styles.skeletonText}>
+            <Skeleton width="40%" height={14} />
+            <Skeleton width="24%" height={12} />
+          </View>
+          <Skeleton width={72} height={24} radius={radius.pill} />
+          <Skeleton width={88} height={14} />
+        </View>
+      ))}
+    </View>
+  );
+}
+
 function Cell({ width, children }: { width: number; children: React.ReactNode }) {
   return (
     <View role="cell" style={[styles.td, { width }]}>
@@ -532,6 +558,14 @@ const styles = StyleSheet.create({
   tr: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.lg },
   thead: { borderBottomWidth: 1, minHeight: 40 },
   row: { borderBottomWidth: StyleSheet.hairlineWidth, minHeight: 64 },
+  skeletonRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xl,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.sm,
+  },
+  skeletonText: { flex: 1, gap: spacing.xs },
   th: { flexDirection: 'row', alignItems: 'center', gap: 2, paddingVertical: spacing.sm },
   sortable: { cursor: 'pointer' },
   bold: { fontFamily: 'NotoSansKR_700Bold' },

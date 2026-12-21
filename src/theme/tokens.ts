@@ -145,6 +145,8 @@ export const typography = {
   caption: { fontFamily: fonts.sans, fontSize: 13, lineHeight: 18 },
   small: { fontFamily: fonts.sansMedium, fontSize: 11, lineHeight: 14 },
   quote: { fontFamily: fonts.serif, fontSize: 17, lineHeight: 28 },
+  /** 홈 오늘의 문장 띠처럼 화면 폭을 다 쓰는 큰 문장 */
+  quoteLarge: { fontFamily: fonts.serif, fontSize: 26, lineHeight: 44 },
   /** 웹 페이지 제목 · 작품/작가/인물 상세 제목 */
   pageTitle: { fontFamily: fonts.sansBold, fontSize: 28, lineHeight: 36 },
   /** 통계 요약처럼 숫자 하나가 주인공인 자리 */

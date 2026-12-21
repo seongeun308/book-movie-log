@@ -60,22 +60,44 @@ export function Cover({
           </Text>
         </View>
       ) : (
-        <Image
-          source={{ uri, cacheKey }}
-          recyclingKey={cacheKey ?? uri}
-          style={StyleSheet.absoluteFill}
-          contentFit="cover"
-          transition={150}
-          cachePolicy="disk"
-          onError={() => setFailedUri(uri ?? null)}
-        />
+        <>
+          {/* 불러오는 동안 보이는 자리 — 빈 회색 칸 대신 제목 첫 글자. 이미지가 오면 그 위를 덮음 */}
+          <View style={styles.pending} aria-hidden>
+            <Text variant={width < 64 ? 'caption' : 'title'} color="textDisabled">
+              {initial(title)}
+            </Text>
+          </View>
+          <Image
+            source={{ uri, cacheKey }}
+            recyclingKey={cacheKey ?? uri}
+            style={StyleSheet.absoluteFill}
+            contentFit="cover"
+            transition={150}
+            cachePolicy="disk"
+            onError={() => setFailedUri(uri ?? null)}
+          />
+        </>
       )}
     </View>
   );
 }
 
+/** 제목의 첫 글자(이모지 · 조합 문자도 한 글자로). 비어 있으면 빈 문자열 */
+function initial(title: string): string {
+  return Array.from(title.trim())[0] ?? '';
+}
+
 const styles = StyleSheet.create({
   box: { borderRadius: radius.cover, overflow: 'hidden' },
   fallback: { flex: 1, padding: spacing.sm, justifyContent: 'flex-end' },
+  pending: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   fallbackText: { fontFamily: 'NotoSerifKR_700Bold' },
 });

@@ -1,7 +1,6 @@
 import { router } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import {
-  ActivityIndicator,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -11,6 +10,7 @@ import {
 } from 'react-native';
 
 import { Button } from '@/components/Button';
+import { Skeleton } from '@/components/Skeleton';
 import { EmptyHint } from '@/components/EmptyHint';
 import { CardGrid } from '@/components/CardGrid';
 import { Cover } from '@/components/Cover';
@@ -61,7 +61,7 @@ export function HomeWeb() {
 
   let body: ReactNode;
   if (list.isPending) {
-    body = <ActivityIndicator style={styles.loading} color={colors.textSecondary} />;
+    body = <DashboardSkeleton />;
   } else if (list.error && !list.data) {
     body = (
       <PageContainer style={styles.error}>
@@ -98,6 +98,9 @@ function Dashboard({ items }: { items: WorkListItem[] }) {
   const month = useThisMonth(today);
   const profile = useProfile();
   const nickname = profile.data?.nickname;
+  // 리뷰가 하나도 없으면 오른쪽 열이 안내 한 줄만 남아 텅 빔 → 그 자리에 최근 표지를 올리고 리뷰 안내는 아래로
+  const reviews = useAllReviews();
+  const shelfBeside = twoColumn && !!reviews.data && reviews.data.length === 0;
 
   return (
     <View style={styles.sections}>
@@ -122,12 +125,40 @@ function Dashboard({ items }: { items: WorkListItem[] }) {
           <MonthSection today={today} month={month} />
         </View>
         <View style={twoColumn ? styles.flex : undefined}>
-          <ReviewsSection />
+          {shelfBeside ? <RecentShelf items={items} /> : <ReviewsSection />}
         </View>
       </PageContainer>
 
       <PageContainer>
-        <RecentShelf items={items} />
+        {shelfBeside ? <ReviewsSection /> : <RecentShelf items={items} />}
+      </PageContainer>
+    </View>
+  );
+}
+
+/** 처음 불러오는 동안 — 인사 · 지금 읽는 중 카드 3장 · 달력 자리를 같은 모양으로 비워 둠 */
+function DashboardSkeleton() {
+  const { width } = useWindowDimensions();
+  const twoColumn = width >= TWO_COLUMN;
+  return (
+    <View style={styles.sections} accessible accessibilityLabel="홈을 불러오는 중" aria-busy>
+      <PageContainer style={styles.greeting}>
+        <Skeleton width={96} height={14} />
+        <Skeleton width={320} height={32} style={styles.skeletonTitle} />
+      </PageContainer>
+      <PageContainer style={styles.section}>
+        <Skeleton width={160} height={20} />
+        <CardGrid minItemWidth={300} maxColumns={3}>
+          {[0, 1, 2].map((i) => (
+            <Skeleton key={i} height={132} radius={radius.card} />
+          ))}
+        </CardGrid>
+      </PageContainer>
+      <PageContainer style={[styles.split, !twoColumn && styles.stack]}>
+        <View style={[styles.section, twoColumn && styles.calendarCol]}>
+          <Skeleton width={96} height={20} />
+          <Skeleton height={380} radius={radius.card} />
+        </View>
       </PageContainer>
     </View>
   );
@@ -358,12 +389,12 @@ function RecentShelf({ items }: { items: WorkListItem[] }) {
 
 const styles = StyleSheet.create({
   scroll: { paddingTop: spacing.xxl, paddingBottom: 80 },
-  loading: { marginTop: spacing.xxxl },
   error: { gap: spacing.md },
   empty: { gap: spacing.sm },
   center: { textAlign: 'center' },
   sections: { gap: SECTION_GAP },
   greeting: { gap: spacing.xxs },
+  skeletonTitle: { marginTop: spacing.xxs },
   goals: { marginTop: spacing.lg },
   goalCard: { padding: spacing.lg },
   goalLink: { alignSelf: 'flex-start', minHeight: 32, justifyContent: 'center' },

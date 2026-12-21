@@ -10,7 +10,7 @@ import Animated, {
 import type { QuoteTheme } from '@/domain/quote';
 import { duration, easing, hoverLift } from '@/theme/motion';
 import { quoteThemeColors } from '@/theme/quoteThemes';
-import { fonts, radius, spacing } from '@/theme/tokens';
+import { fonts, radius, spacing, typography } from '@/theme/tokens';
 
 type Props = {
   text: string;
@@ -118,11 +118,9 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   memo: {
-    fontFamily: fonts.sans,
-    fontSize: 13,
-    lineHeight: 19,
+    ...typography.caption,
     borderLeftWidth: 2,
     paddingLeft: spacing.sm,
   },
-  footer: { fontFamily: fonts.sans, fontSize: 12, lineHeight: 16 },
+  footer: typography.caption,
 });

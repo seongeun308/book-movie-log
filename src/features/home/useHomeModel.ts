@@ -19,11 +19,13 @@ export function useThisMonth(today: IsoDate) {
   const period = periodOf('month', today);
   const query = useCalendarItems(period.from, period.to);
   const items = query.data ?? NO_ITEMS;
-  const { kinds, counts } = useMemo(() => {
+  const { entries, kinds, counts } = useMemo(() => {
     const entries = calendarEntries(items, period.from, period.to);
-    return { kinds: dayKinds(entries), counts: countByType(entries.map((e) => e.record)) };
+    return { entries, kinds: dayKinds(entries), counts: countByType(entries.map((e) => e.record)) };
   }, [items, period.from, period.to]);
   return {
+    /** 이번 달 회차들, 날짜순 (웹 W1 책 · 영화 카드와 날짜별 목록) */
+    entries,
     kinds,
     counts,
     loaded: !!query.data,

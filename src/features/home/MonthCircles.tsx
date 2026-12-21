@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { Text } from '@/components/Text';
 import { leadingBlanks, monthDays, type DayKind } from '@/domain/calendar';
@@ -24,6 +24,8 @@ export function MonthCircles({
   kinds,
   today,
   circleSize,
+  selected,
+  onSelect,
 }: {
   year: number;
   month: number;
@@ -31,6 +33,10 @@ export function MonthCircles({
   today: IsoDate;
   /** 원 크기 상한 (웹 W1: 38px). 놓인 자리가 좁으면 그 폭에 맞춰 줄어듦. 없으면 폭에 맞춤(최대 34) */
   circleSize?: number;
+  /** 웹 W1: 눌러서 고른 날 (그날 기록을 옆에 펼침) — 강조 색 링 */
+  selected?: IsoDate;
+  /** 주면 지나간 날을 눌러 고를 수 있음 */
+  onSelect?: (day: IsoDate) => void;
 }) {
   const { colors } = useTheme();
   const { width } = useWindowDimensions();
@@ -47,8 +53,8 @@ export function MonthCircles({
 
   return (
     <View
-      importantForAccessibility="no-hide-descendants"
-      accessibilityElementsHidden
+      importantForAccessibility={onSelect ? 'auto' : 'no-hide-descendants'}
+      accessibilityElementsHidden={!onSelect}
       onLayout={(e) => setAvail(e.nativeEvent.layout.width)}
       style={styles.fill}>
       <View style={[styles.row, { width: cell * 7 }]}>
@@ -71,8 +77,17 @@ export function MonthCircles({
           const isToday = d === today;
           const textColor =
             kind === 'book' ? 'onBook' : kind ? 'onMovie' : future ? 'textDisabled' : 'text';
+          const isSelected = d === selected;
+          const day = Number(d.slice(8));
           return (
-            <View key={d} style={[styles.cell, { width: cell, height: cell }]}>
+            <Pressable
+              key={d}
+              disabled={!onSelect || future}
+              onPress={() => onSelect?.(d)}
+              accessibilityRole={onSelect ? 'button' : undefined}
+              accessibilityLabel={onSelect ? `${month}월 ${day}일${kind ? ', 기록 있음' : ''}` : undefined}
+              accessibilityState={onSelect ? { selected: isSelected, disabled: future } : undefined}
+              style={[styles.cell, { width: cell, height: cell }]}>
               <View
                 style={[
                   styles.ring,
@@ -80,7 +95,8 @@ export function MonthCircles({
                     width: size + 6,
                     height: size + 6,
                     borderRadius: (size + 6) / 2,
-                    borderColor: isToday ? colors.text : 'transparent',
+                    borderColor: isSelected ? colors.accent : isToday ? colors.text : 'transparent',
+                    borderWidth: isSelected ? 2 : 1.5,
                   },
                 ]}>
                 <View
@@ -90,11 +106,11 @@ export function MonthCircles({
                     fill ?? (future ? null : { borderWidth: 1, borderColor: colors.borderStrong }),
                   ]}>
                   <Text variant="small" color={textColor} style={numeric}>
-                    {Number(d.slice(8))}
+                    {day}
                   </Text>
                 </View>
               </View>
-            </View>
+            </Pressable>
           );
         })}
       </View>
@@ -108,6 +124,6 @@ const styles = StyleSheet.create({
   weekday: { textAlign: 'center', paddingBottom: spacing.xs },
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
   cell: { alignItems: 'center', justifyContent: 'center' },
-  ring: { borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
+  ring: { alignItems: 'center', justifyContent: 'center' },
   circle: { alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
 });

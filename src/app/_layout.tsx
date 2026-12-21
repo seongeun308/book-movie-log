@@ -61,6 +61,8 @@ export default function RootLayout() {
     NotoSansKR_700Bold,
     NotoSerifKR_400Regular,
     NotoSerifKR_700Bold,
+    // 홈 달 포인트 문구 — 국민대 성곡 세리프 (CC BY-ND, 원본 그대로 · 저작권 표시는 정보 화면)
+    KMU80SungkokSerif: require('../../assets/fonts/KMU80TTFSungkokSerif.ttf'),
   });
 
   if (!fontsLoaded && !fontError) return null;

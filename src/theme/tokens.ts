@@ -158,6 +158,8 @@ export const fonts = {
   sansBold: 'NotoSansKR_700Bold',
   serif: 'NotoSerifKR_400Regular',
   serifBold: 'NotoSerifKR_700Bold',
+  /** 홈 달 포인트 문구 하나에만 — 국민대 성곡 세리프(굵고 단정한 현대 명조) */
+  display: 'KMU80SungkokSerif',
 } as const;
 
 export const typography = {
@@ -171,7 +173,7 @@ export const typography = {
   /** 홈 오늘의 문장 띠처럼 화면 폭을 다 쓰는 큰 문장 */
   quoteLarge: { fontFamily: fonts.serif, fontSize: 26, lineHeight: 44 },
   /** 웹 홈 머리의 달마다 다른 포인트 문구 — 화면에서 가장 큰 글자 (좁은 화면은 34/44 로 줄임) */
-  heroTitle: { fontFamily: fonts.sansBold, fontSize: 52, lineHeight: 62, letterSpacing: -1.5 },
+  heroTitle: { fontFamily: fonts.display, fontSize: 52, lineHeight: 64, letterSpacing: -1 },
   /** 웹 페이지 제목 · 작품/작가/인물 상세 제목 */
   pageTitle: { fontFamily: fonts.sansBold, fontSize: 28, lineHeight: 36 },
   /** 통계 요약처럼 숫자 하나가 주인공인 자리 */

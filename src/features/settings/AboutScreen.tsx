@@ -8,6 +8,9 @@ import { Text } from '@/components/Text';
 import { useTheme } from '@/theme/ThemeProvider';
 import { radius, spacing } from '@/theme/tokens';
 
+/** 성곡 세리프 저작권 표시 — CC BY-ND 는 저작권 정보 표시를 요구함 */
+export const SUNGKOK_NOTICE = 'KMU80 성곡 세리프 © 국민대학교';
+
 /** TMDB 고지 문구 — TMDB API 이용 약관이 요구하는 영문 그대로 (PLANNING §9 외부 API) */
 export const TMDB_NOTICE =
   'This product uses the TMDB API but is not endorsed or certified by TMDB.';
@@ -72,6 +75,26 @@ export function AboutScreen() {
             <Link label={s.url.replace(/^https:\/\//, '')} onPress={() => open(s.url)} />
           </View>
         ))}
+      </View>
+
+      <View style={[styles.card, { backgroundColor: colors.card }]}>
+        <Text variant="bodyMedium">글꼴</Text>
+        <View style={styles.source}>
+          <Text>{SUNGKOK_NOTICE}</Text>
+          <Text variant="caption" color="textSecondary">
+            홈의 달마다 바뀌는 문구에 써요. CC BY-ND 라이선스로, 파일은 고치지 않고 그대로 담았어요.
+          </Text>
+          <Link
+            label="80.kookmin.ac.kr/vision/font"
+            onPress={() => open('https://80.kookmin.ac.kr/vision/font')}
+          />
+        </View>
+        <View style={styles.source}>
+          <Text>Noto Sans KR · Noto Serif KR</Text>
+          <Text variant="caption" color="textSecondary">
+            Google · SIL Open Font License
+          </Text>
+        </View>
       </View>
 
       <Text variant="caption" color="textSecondary">

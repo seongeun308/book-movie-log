@@ -26,7 +26,7 @@ import { DEFAULT_WALL_DECOR, FRAME_BORDER, type WallDecor } from '@/domain/decor
 import type { BandMetrics } from '@/domain/wallLayout';
 import { wallPalette } from '@/theme/decor';
 import { duration, easing } from '@/theme/motion';
-import { fonts, radius, spacing } from '@/theme/tokens';
+import { radius, spacing, typography } from '@/theme/tokens';
 
 import { Reveal } from '@/components/motion/Reveal';
 import { RevealSeen, useFirstReveal } from '../useFirstReveal';
@@ -159,11 +159,12 @@ export function PosterWallWeb({
         }
         ListFooterComponent={
           total > 0 ? (
-            <View style={[styles.band, styles.footer]}>
+            // 포스터 줄과 같은 왼쪽 선에 — 작품이 적을 때 빈 벽 가운데 떠 보이지 않게
+            <PageContainer style={styles.footer}>
               <RNText style={[styles.count, { color: wall.muted }]}>
                 {wallCountLabel(shown, total)}
               </RNText>
-            </View>
+            </PageContainer>
           ) : undefined
         }
         onEndReached={more}
@@ -262,7 +263,7 @@ const styles = StyleSheet.create({
   // 요약 카드가 아래 줄에 걸치면 그 줄을 위로 (뒤 줄이 카드를 덮지 않게)
   raised: { zIndex: 2 },
   footer: { paddingTop: spacing.lg, paddingBottom: 80 },
-  count: { fontFamily: fonts.sans, fontSize: 14, lineHeight: 20, textAlign: 'center' },
+  count: typography.caption,
   fade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: FADE },
   card: {
     position: 'absolute',

@@ -17,7 +17,7 @@ const NAME = { book: '책', movie: '영화' } as const;
 
 /**
  * W1 홈 머리 — 잡지 표지처럼. 왼쪽: 작은 "12월," + 달마다 다른 큰 포인트 문구 + 한 줄 요약(명조)
- * + 굵은 선 아래 숫자 줄(기록한 날 · 올해 목표). 오른쪽: 오늘의 문장 카드(표지 자리). 좁으면 아래로.
+ * + 굵은 선 아래 숫자 줄(기록한 날 · 올해 목표). 그 아래 오늘의 문장 카드(화면 폭).
  */
 export function HomeHero({
   today,
@@ -31,8 +31,8 @@ export function HomeHero({
   const { colors } = useTheme();
   const { quote, next } = useTodayQuote(today);
   return (
-    <View style={[styles.hero, wide && styles.heroRow]}>
-      <View style={[styles.main, wide && styles.flex]}>
+    <View style={styles.hero}>
+      <View style={styles.main}>
         <View>
           <Text variant="title" color="textSecondary">{`${month.month}월,`}</Text>
           <Text
@@ -51,13 +51,7 @@ export function HomeHero({
           <GoalFigures today={today} />
         </View>
       </View>
-      {quote ? (
-        <TodayQuoteCard
-          quote={quote}
-          onNext={next}
-          style={wide ? styles.quoteWide : styles.quoteNarrow}
-        />
-      ) : null}
+      {quote ? <TodayQuoteCard quote={quote} onNext={next} wide={wide} /> : null}
     </View>
   );
 }
@@ -128,14 +122,10 @@ function Figure({
 
 const styles = StyleSheet.create({
   hero: { gap: spacing.xxl },
-  heroRow: { flexDirection: 'row', alignItems: 'stretch' },
-  flex: { flex: 1 },
   main: { gap: spacing.lg, justifyContent: 'flex-end' },
   narrowTitle: { fontSize: 34, lineHeight: 44, letterSpacing: -1 },
   standfirst: { maxWidth: 520 },
   figures: { flexDirection: 'row', borderTopWidth: 2, paddingTop: spacing.md },
   figure: { flexShrink: 1, paddingRight: spacing.lg, gap: spacing.xxs },
   divided: { borderLeftWidth: StyleSheet.hairlineWidth, paddingLeft: spacing.lg },
-  quoteWide: { width: 400, minHeight: 340 },
-  quoteNarrow: { minHeight: 280 },
 });

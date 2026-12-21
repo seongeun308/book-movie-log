@@ -2,7 +2,7 @@ import { StyleSheet, TextInput, View } from 'react-native';
 
 import { Text } from '@/components/Text';
 import { useTheme } from '@/theme/ThemeProvider';
-import { fonts, hitSize, radius, spacing } from '@/theme/tokens';
+import { field, hitSize, radius, spacing } from '@/theme/tokens';
 
 import { ProgressBar } from './ProgressBar';
 import type { ProgressForm } from './useProgressForm';
@@ -65,7 +65,6 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth * 2,
     borderRadius: radius.button,
     textAlign: 'center',
-    fontFamily: fonts.sansMedium,
-    fontSize: 20,
+    ...field.number,
   },
 });

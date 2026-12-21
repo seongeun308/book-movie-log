@@ -5,7 +5,7 @@ import { GOAL_LABEL, GOAL_MAX, GOAL_TYPES, GOAL_UNIT } from '@/domain/goal';
 import type { WorkType } from '@/domain/types';
 import type { WebPressState } from '@/lib/responsive';
 import { useTheme } from '@/theme/ThemeProvider';
-import { fonts, hitSize, radius, spacing } from '@/theme/tokens';
+import { field, hitSize, radius, spacing } from '@/theme/tokens';
 
 import type { GoalForm } from './useGoalForm';
 
@@ -119,8 +119,7 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth * 2,
     borderRadius: radius.button,
     textAlign: 'center',
-    fontFamily: fonts.sansMedium,
-    fontSize: 18,
+    ...field.number,
   },
   unit: { width: 20 },
   step: {

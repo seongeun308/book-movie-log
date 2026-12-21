@@ -159,3 +159,15 @@ export type TypographyVariant = keyof typeof typography;
 
 /** 날짜 · 개수 · 평점처럼 위아래로 줄을 맞춰 읽는 숫자 — 자릿수 폭을 같게 */
 export const numeric = { fontVariant: ['tabular-nums'] } as const;
+
+/**
+ * 입력 칸 글자. text 16 은 iOS 웹이 입력 칸을 누를 때 화면을 확대하지 않는 최소 크기.
+ * 한 줄 입력은 행간을 두지 않음(네이티브 TextInput 에서 글자가 어긋남) — 여러 줄 입력만 22 를 더함.
+ */
+export const field = {
+  text: { fontFamily: fonts.sans, fontSize: 16 },
+  /** 리뷰 · 문장 편집 본문 — 오래 읽고 쓰는 긴 글 */
+  editor: { fontFamily: fonts.serif, fontSize: 18, lineHeight: 30 },
+  /** 목표 · 진행처럼 숫자 하나를 적는 칸 */
+  number: { fontFamily: fonts.sansMedium, fontSize: 20 },
+} as const;

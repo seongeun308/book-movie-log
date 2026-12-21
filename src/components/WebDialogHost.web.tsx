@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, TextInput, View, type ViewStyle } from 'react-na
 import { closeDialog, subscribeDialog, type DialogButton, type DialogEntry } from '@/lib/webDialog';
 import { type WebPressState } from '@/lib/responsive';
 import { useTheme } from '@/theme/ThemeProvider';
-import { fonts, radius, spacing } from '@/theme/tokens';
+import { field, radius, spacing } from '@/theme/tokens';
 
 import { Text } from './Text';
 
@@ -159,8 +159,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderRadius: radius.button,
     paddingHorizontal: spacing.md,
-    fontFamily: fonts.sans,
-    fontSize: 16,
+    ...field.text,
   },
   buttons: { flexDirection: 'row', justifyContent: 'flex-end', gap: spacing.sm },
   stacked: { flexDirection: 'column', alignItems: 'stretch' },

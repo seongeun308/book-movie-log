@@ -18,7 +18,7 @@ import { canWriteReview, statusLabel } from '@/domain/status';
 import type { WebPressState } from '@/lib/responsive';
 import type { RoundRecord, WorkDetail } from '@/queries/records';
 import { useTheme } from '@/theme/ThemeProvider';
-import { fonts, radius, spacing } from '@/theme/tokens';
+import { field, fonts, radius, spacing } from '@/theme/tokens';
 
 import { useReviewEditor } from './useReviewEditor';
 
@@ -496,9 +496,7 @@ const styles = StyleSheet.create({
     minHeight: 420,
     paddingTop: spacing.lg,
     paddingBottom: spacing.lg,
-    fontFamily: fonts.serif,
-    fontSize: 18,
-    lineHeight: 32,
+    ...field.editor,
   },
   toolButton: {
     width: 40,

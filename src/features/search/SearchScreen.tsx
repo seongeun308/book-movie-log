@@ -17,7 +17,7 @@ import { isWeb, useIsWideWeb } from '@/lib/responsive';
 import { useSearchQuery } from '@/lib/useSearchQuery';
 import { useWarmUpSearch, useWorkSearch } from '@/queries/works';
 import { useTheme } from '@/theme/ThemeProvider';
-import { fonts, radius, spacing } from '@/theme/tokens';
+import { field, radius, spacing } from '@/theme/tokens';
 
 import { SearchedPeople } from '@/features/person/SearchedPeople';
 
@@ -254,7 +254,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.button,
     minHeight: 44,
   },
-  input: { flex: 1, fontFamily: fonts.sans, fontSize: 16, paddingVertical: spacing.sm },
+  input: { flex: 1, ...field.text, paddingVertical: spacing.sm },
   barcode: { minWidth: 32, minHeight: 32, alignItems: 'center', justifyContent: 'center' },
   hintBarcode: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, padding: spacing.sm },
   list: { paddingBottom: spacing.xxxl },

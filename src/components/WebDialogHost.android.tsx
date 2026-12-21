@@ -3,7 +3,7 @@ import { Modal, Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { closeDialog, subscribeDialog, type DialogButton, type DialogEntry } from '@/lib/webDialog';
 import { useTheme } from '@/theme/ThemeProvider';
-import { fonts, radius, spacing } from '@/theme/tokens';
+import { field, radius, spacing } from '@/theme/tokens';
 
 import { Text } from './Text';
 
@@ -122,8 +122,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderRadius: radius.button,
     paddingHorizontal: spacing.md,
-    fontFamily: fonts.sans,
-    fontSize: 16,
+    ...field.text,
   },
   list: { marginHorizontal: -spacing.xl },
   listItem: { minHeight: 48, justifyContent: 'center', paddingHorizontal: spacing.xl },

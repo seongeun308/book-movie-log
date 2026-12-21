@@ -22,7 +22,7 @@ import { useAndroidBack } from '@/lib/useAndroidBack';
 import { useWorkDetail, type RoundRecord, type WorkInfo } from '@/queries/records';
 import { useWorkReviews } from '@/queries/reviews';
 import { useTheme } from '@/theme/ThemeProvider';
-import { fonts, hitSize, radius, spacing } from '@/theme/tokens';
+import { field, fonts, hitSize, radius, spacing } from '@/theme/tokens';
 
 import { ReviewEditorWeb } from './ReviewEditorWeb';
 import { useReviewEditor } from './useReviewEditor';
@@ -343,8 +343,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     paddingTop: 11,
     paddingBottom: 11,
-    fontFamily: fonts.sans,
-    fontSize: 16,
+    ...field.text,
     lineHeight: 22,
   },
   bodyInput: { minHeight: 200 },

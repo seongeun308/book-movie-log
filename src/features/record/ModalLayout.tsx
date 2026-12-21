@@ -6,7 +6,7 @@ import { SymbolView } from '@/components/Symbol';
 import { Text } from '@/components/Text';
 import type { WebPressState } from '@/lib/responsive';
 import { useTheme } from '@/theme/ThemeProvider';
-import { hitSize, spacing } from '@/theme/tokens';
+import { hitSize, radius, spacing } from '@/theme/tokens';
 
 /**
  * 웹 가운데 모달(W11 · W12) 안쪽 틀 — 머리(작품·회차 + 닫기) · 스크롤 본문 · 아래 고정 버튼 줄.
@@ -121,7 +121,7 @@ const styles = StyleSheet.create({
   close: {
     width: hitSize - 8,
     height: hitSize - 8,
-    borderRadius: 999,
+    borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: -spacing.xs,

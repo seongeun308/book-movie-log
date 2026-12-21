@@ -252,7 +252,7 @@ const styles = StyleSheet.create({
   content: { padding: spacing.lg, gap: spacing.lg, paddingBottom: spacing.xxxl },
   top: { flexDirection: 'row', gap: spacing.lg },
   meta: { flex: 1, gap: spacing.xs },
-  card: { padding: spacing.lg, borderRadius: 12, gap: spacing.md },
+  card: { padding: spacing.lg, borderRadius: radius.card, gap: spacing.md },
   coverBusy: {
     position: 'absolute',
     inset: 0,

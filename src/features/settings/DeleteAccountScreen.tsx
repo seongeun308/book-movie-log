@@ -122,7 +122,7 @@ const styles = StyleSheet.create({
   head: { gap: spacing.sm, alignItems: 'flex-start' },
   card: { borderRadius: radius.card, padding: spacing.lg, gap: spacing.md },
   item: { flexDirection: 'row', gap: spacing.md, alignItems: 'flex-start' },
-  dot: { width: 4, height: 4, borderRadius: 2, marginTop: 10 },
+  dot: { width: 4, height: 4, borderRadius: radius.pill, marginTop: 10 },
   check: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: hitSize },
   flex: { flex: 1 },
 });

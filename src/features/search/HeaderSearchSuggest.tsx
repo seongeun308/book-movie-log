@@ -189,7 +189,13 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.sm,
   },
   rowText: { flex: 1, minWidth: 0 },
-  add: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  add: {
+    width: 32,
+    height: 32,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   stale: { opacity: 0.6 },
   note: { padding: spacing.lg, gap: spacing.xxs, alignItems: 'center' },
   footer: {

@@ -188,7 +188,7 @@ const styles = StyleSheet.create({
   dayBadge: {
     minWidth: 24,
     height: 24,
-    borderRadius: 12,
+    borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 4,
@@ -196,7 +196,7 @@ const styles = StyleSheet.create({
   bold: { fontFamily: 'NotoSansKR_700Bold' },
   entries: { gap: 3 },
   entry: { flexDirection: 'row', alignItems: 'center', gap: 4, minWidth: 0 },
-  strip: { width: 3, alignSelf: 'stretch', borderRadius: 1.5 },
+  strip: { width: 3, alignSelf: 'stretch', borderRadius: radius.pill },
   title: { flex: 1, minWidth: 0 },
   bars: { position: 'absolute', left: 0, right: 0, bottom: 0, gap: 1 },
   bar: { height: 3 },

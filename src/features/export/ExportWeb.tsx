@@ -27,7 +27,7 @@ import { useOnceNotice } from '@/queries/notices';
 import { useWorkDetail, type WorkDetail } from '@/queries/records';
 import { useWorkQuotes, useWorkReviews } from '@/queries/reviews';
 import { useTheme } from '@/theme/ThemeProvider';
-import { hitSize, spacing } from '@/theme/tokens';
+import { hitSize, radius, spacing } from '@/theme/tokens';
 
 import { ExportCard } from './ExportCard';
 import { CopyrightNotice, ExportOptions } from './ExportOptions';
@@ -250,7 +250,7 @@ const styles = StyleSheet.create({
   close: {
     width: hitSize - 8,
     height: hitSize - 8,
-    borderRadius: 999,
+    borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -267,7 +267,7 @@ const styles = StyleSheet.create({
   },
   columns: { gap: spacing.xl },
   columnsWide: { flexDirection: 'row', alignItems: 'flex-start' },
-  previewBox: { borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  previewBox: { borderRadius: radius.card, alignItems: 'center', justifyContent: 'center' },
   shadow: { boxShadow: '0 6px 20px rgba(0,0,0,0.18)' },
   options: { flex: 1, minWidth: 0, gap: spacing.lg },
 });

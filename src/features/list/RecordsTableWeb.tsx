@@ -541,11 +541,11 @@ const styles = StyleSheet.create({
   titleText: { flex: 1, minWidth: 0, gap: 2 },
   titleLink: { fontFamily: 'NotoSansKR_700Bold' },
   kind: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
-  dot: { width: 8, height: 8, borderRadius: 4 },
+  dot: { width: 8, height: 8, borderRadius: radius.pill },
   menu: {
     width: 32,
     height: 32,
-    borderRadius: 16,
+    borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
   },

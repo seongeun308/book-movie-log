@@ -206,7 +206,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  swatch: { width: 32, height: 32, borderRadius: 16, borderWidth: StyleSheet.hairlineWidth },
+  swatch: {
+    width: 32,
+    height: 32,
+    borderRadius: radius.pill,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
   toggles: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: spacing.sm },
   toggle: {
     flexDirection: 'row',

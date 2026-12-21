@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { Text } from '@/components/Text';
 import { progressLabel, type ReadingProgress } from '@/domain/progress';
 import { useTheme } from '@/theme/ThemeProvider';
-import { spacing } from '@/theme/tokens';
+import { radius, spacing } from '@/theme/tokens';
 
 /**
  * 책 진행률 막대 — "123 / 320쪽 · 38%". 쪽수를 모르면 막대 없이 "123쪽까지".
@@ -40,7 +40,7 @@ export function ProgressBar({ progress, thick }: { progress: ReadingProgress; th
 
 const styles = StyleSheet.create({
   root: { gap: spacing.xs },
-  track: { height: 4, borderRadius: 2, overflow: 'hidden' },
-  thick: { height: 8, borderRadius: 4 },
-  fill: { height: '100%', borderRadius: 2 },
+  track: { height: 4, borderRadius: radius.pill, overflow: 'hidden' },
+  thick: { height: 8, borderRadius: radius.pill },
+  fill: { height: '100%', borderRadius: radius.pill },
 });

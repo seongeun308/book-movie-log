@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { Text } from '@/components/Text';
 import { GOAL_LABEL, paceHint, progressLabel, type GoalProgress } from '@/domain/goal';
 import { useTheme } from '@/theme/ThemeProvider';
-import { spacing } from '@/theme/tokens';
+import { radius, spacing } from '@/theme/tokens';
 
 /**
  * 올해 목표 진행 막대 한 줄 — 책 · 영화 색, "21 / 30권".
@@ -64,9 +64,9 @@ export function GoalBar({
 const styles = StyleSheet.create({
   row: { gap: spacing.xs },
   head: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
-  dot: { width: 8, height: 8, borderRadius: 4 },
+  dot: { width: 8, height: 8, borderRadius: radius.pill },
   flex: { flex: 1 },
-  track: { height: 6, borderRadius: 3, overflow: 'hidden' },
-  thick: { height: 10, borderRadius: 5 },
-  fill: { height: '100%', borderRadius: 3 },
+  track: { height: 6, borderRadius: radius.pill, overflow: 'hidden' },
+  thick: { height: 10, borderRadius: radius.pill },
+  fill: { height: '100%', borderRadius: radius.pill },
 });

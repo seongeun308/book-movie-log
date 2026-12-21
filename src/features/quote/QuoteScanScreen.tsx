@@ -415,13 +415,13 @@ const styles = StyleSheet.create({
   shutter: {
     width: 72,
     height: 72,
-    borderRadius: 36,
+    borderRadius: radius.pill,
     borderWidth: 4,
     borderColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  shutterInner: { width: 56, height: 56, borderRadius: 28, backgroundColor: '#FFFFFF' },
+  shutterInner: { width: 56, height: 56, borderRadius: radius.pill, backgroundColor: '#FFFFFF' },
   disabled: { opacity: 0.4 },
   photoArea: { flex: 1 },
   reading: {

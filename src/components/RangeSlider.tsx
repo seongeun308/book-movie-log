@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { StyleSheet, View, type GestureResponderEvent, type LayoutChangeEvent } from 'react-native';
 
 import { useTheme } from '@/theme/ThemeProvider';
+import { radius } from '@/theme/tokens';
 
 type Range = { min: number; max: number };
 
@@ -118,9 +119,9 @@ const styles = StyleSheet.create({
     left: THUMB / 2,
     right: THUMB / 2,
     height: 4,
-    borderRadius: 2,
+    borderRadius: radius.pill,
   },
-  fill: { position: 'absolute', height: 4, borderRadius: 2 },
+  fill: { position: 'absolute', height: 4, borderRadius: radius.pill },
   thumb: {
     position: 'absolute',
     width: THUMB,

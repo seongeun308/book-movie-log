@@ -475,7 +475,13 @@ const styles = StyleSheet.create({
   webTitle: { fontSize: 28, lineHeight: 38 },
   webPager: { gap: spacing.lg },
   webNav: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  nav: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  nav: {
+    width: 44,
+    height: 44,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   nativeSlide: { padding: spacing.lg, flexGrow: 1 },
   slide: {
     flexGrow: 1,
@@ -496,11 +502,11 @@ const styles = StyleSheet.create({
     gap: 6,
     minHeight: 24,
   },
-  dot: { height: 6, borderRadius: 3 },
+  dot: { height: 6, borderRadius: radius.pill },
   legend: { flexDirection: 'row', gap: spacing.lg },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   swatch: { width: 10, height: 10, borderRadius: 2 },
   rankRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 44 },
   rank: { width: 20 },
-  genreDot: { width: 12, height: 12, borderRadius: 6 },
+  genreDot: { width: 12, height: 12, borderRadius: radius.pill },
 });

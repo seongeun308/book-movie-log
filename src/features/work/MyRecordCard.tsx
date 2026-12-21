@@ -263,7 +263,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.button,
   },
   timeline: { gap: spacing.xs },
-  dot: { width: 8, height: 8, borderRadius: 4 },
+  dot: { width: 8, height: 8, borderRadius: radius.pill },
   timelineLabel: { width: 56 },
   divider: { height: StyleSheet.hairlineWidth },
   ratingBlock: { gap: spacing.sm },

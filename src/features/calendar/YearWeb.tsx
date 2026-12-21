@@ -216,7 +216,7 @@ const styles = StyleSheet.create({
   monthLabel: { width: 36 },
   dots: { flex: 1, flexDirection: 'row', justifyContent: 'space-between', minWidth: 0 },
   dot: { width: DOT, height: DOT, borderRadius: DOT / 2 },
-  dotSmall: { width: 7, height: 7, borderRadius: 3.5 },
+  dotSmall: { width: 7, height: 7, borderRadius: radius.pill },
   monthCount: { width: 110, textAlign: 'right' },
   section: { gap: spacing.md },
   topCard: {

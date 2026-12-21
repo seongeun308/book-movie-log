@@ -11,7 +11,7 @@ import { parseDecorTab } from '@/domain/decor';
 import { Alert } from '@/lib/alert';
 import type { WebPressState } from '@/lib/responsive';
 import { useTheme } from '@/theme/ThemeProvider';
-import { spacing } from '@/theme/tokens';
+import { radius, spacing } from '@/theme/tokens';
 
 import { DECOR_TABS, DecorOptions, DecorPreview } from './DecorParts';
 import { useDecorDraft } from './useDecorDraft';
@@ -95,7 +95,13 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
   flex: { flex: 1 },
-  close: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  close: {
+    width: 36,
+    height: 36,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   top: {
     gap: spacing.md,
     paddingHorizontal: PAD,

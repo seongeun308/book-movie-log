@@ -192,7 +192,7 @@ export function SummaryTile({ tile, big }: { tile: Tile; big?: boolean }) {
       </View>
       <RollingNumber
         value={tile.value}
-        style={big ? styles.tileBig : undefined}
+        variant={big ? 'figure' : 'title'}
         accessibilityLabel={`${tile.value}${tile.unit ?? ''}`}
         suffix={
           tile.unit ? (
@@ -809,7 +809,6 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
   },
   tileHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
-  tileBig: { fontSize: 32, lineHeight: 40 },
   trendWide: { flexDirection: 'row', gap: spacing.lg, alignItems: 'stretch' },
   trendSide: {
     width: 200,

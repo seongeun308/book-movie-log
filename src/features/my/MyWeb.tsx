@@ -3,6 +3,7 @@ import { useMemo } from 'react';
 import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { CardGrid } from '@/components/CardGrid';
+import { EmptyHint } from '@/components/EmptyHint';
 import { PageContainer } from '@/components/PageContainer';
 import { QuoteCard } from '@/components/QuoteCard';
 import { SymbolView, type SFSymbol } from '@/components/Symbol';
@@ -23,7 +24,7 @@ import { useProfile } from '@/queries/profile';
 import { useAllQuotes, useAllReviews } from '@/queries/reviews';
 import { useWorkList } from '@/queries/workList';
 import { useTheme } from '@/theme/ThemeProvider';
-import { radius, spacing } from '@/theme/tokens';
+import { numeric, radius, spacing } from '@/theme/tokens';
 
 import { EditNicknameButton } from './EditNicknameButton';
 
@@ -122,69 +123,20 @@ export function MyWeb() {
 
         <View style={styles.section}>
           <SectionHeader title="더 보기" />
-          <CardGrid minItemWidth={240}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="서재 꾸미기, 벽지 · 액자 · 책장 재질"
-              onPress={() => openDecor('wall')}
-              style={({ hovered }: WebPressState) => [
-                styles.soon,
-                styles.ready,
-                {
-                  borderColor: colors.border,
-                  backgroundColor: hovered ? colors.surface : 'transparent',
-                },
-              ]}>
-              <SymbolView name="paintbrush" tintColor={colors.text} size={20} />
-              <View style={styles.flex}>
-                <Text>서재 꾸미기</Text>
-                <Text variant="caption" color="textSecondary">
-                  벽지 · 액자 · 책장 재질
-                </Text>
-              </View>
-              <SymbolView name="chevron.right" tintColor={colors.textSecondary} size={12} />
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="올해의 기록 리캡, 한 해를 넘겨 보고 이미지로 저장"
+          {/* 설정 화면처럼 한 줄에 한 항목 — 제목만으로 무엇인지 알 수 있어 설명 줄은 두지 않음 */}
+          <View
+            style={[styles.moreList, { borderColor: colors.border, backgroundColor: colors.card }]}>
+            <MoreRow icon="paintbrush" label="서재 꾸미기" onPress={() => openDecor('wall')} />
+            <MoreRow
+              icon="sparkles"
+              label="올해의 기록 리캡"
               onPress={() => router.push('/recap')}
-              style={({ hovered }: WebPressState) => [
-                styles.soon,
-                styles.ready,
-                {
-                  borderColor: colors.border,
-                  backgroundColor: hovered ? colors.surface : 'transparent',
-                },
-              ]}>
-              <SymbolView name="sparkles" tintColor={colors.text} size={20} />
-              <View style={styles.flex}>
-                <Text>올해의 기록 리캡</Text>
-                <Text variant="caption" color="textSecondary">
-                  한 해를 넘겨 보고 이미지로 저장
-                </Text>
-              </View>
-              <SymbolView name="chevron.right" tintColor={colors.textSecondary} size={12} />
-            </Pressable>
-            <BackupCard />
+            />
+            <BackupRow />
             {COMING.map((c) => (
-              <View
-                key={c.label}
-                accessible
-                accessibilityLabel={`${c.label}, 준비 중`}
-                style={[styles.soon, { borderColor: colors.border }]}>
-                <SymbolView name={c.icon} tintColor={colors.textSecondary} size={20} />
-                <View style={styles.flex}>
-                  <Text color="textSecondary">{c.label}</Text>
-                  <Text variant="caption" color="textSecondary">
-                    {c.desc}
-                  </Text>
-                </View>
-                <Text variant="small" color="textSecondary">
-                  준비 중
-                </Text>
-              </View>
+              <MoreRow key={c.label} icon={c.icon} label={c.label} note={c.desc} />
             ))}
-          </CardGrid>
+          </View>
         </View>
       </PageContainer>
     </ScrollView>
@@ -217,7 +169,7 @@ function Count({
       <Text variant="caption" color="textSecondary">
         {label}
       </Text>
-      <Text variant="title">
+      <Text variant="title" style={numeric}>
         {loading ? '–' : value.toLocaleString()}
         <Text variant="caption" color="textSecondary">
           {loading ? '' : ` ${unit}`}
@@ -260,7 +212,7 @@ function GoalsSection() {
           accessibilityRole="button"
           onPress={openGoals}
           style={({ hovered }: WebPressState) => [
-            styles.soon,
+            styles.goalPrompt,
             {
               borderColor: colors.border,
               backgroundColor: hovered ? colors.surface : 'transparent',
@@ -280,19 +232,73 @@ function GoalsSection() {
   );
 }
 
+/** 더 보기 목록의 한 줄. onPress 가 없으면 누를 수 없는 안내 줄(오른쪽에 note) */
+function MoreRow({
+  icon,
+  label,
+  note,
+  onPress,
+}: {
+  icon: SFSymbol;
+  label: string;
+  note?: string;
+  onPress?: () => void;
+}) {
+  const { colors } = useTheme();
+  const content = (
+    <>
+      <SymbolView name={icon} tintColor={onPress ? colors.text : colors.textSecondary} size={20} />
+      <Text style={styles.flex} color={onPress ? 'text' : 'textSecondary'} numberOfLines={1}>
+        {label}
+      </Text>
+      {note ? (
+        <Text variant="caption" color="textSecondary">
+          {note}
+        </Text>
+      ) : null}
+      {onPress ? (
+        <SymbolView name="chevron.right" tintColor={colors.textSecondary} size={12} />
+      ) : null}
+    </>
+  );
+  if (!onPress)
+    return (
+      <View
+        accessible
+        accessibilityLabel={`${label}, ${note ?? ''}`}
+        style={[styles.moreRow, { borderColor: colors.border }]}>
+        {content}
+      </View>
+    );
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      style={({ hovered }: WebPressState) => [
+        styles.moreRow,
+        { borderColor: colors.border, backgroundColor: hovered ? colors.surface : 'transparent' },
+      ]}>
+      {content}
+    </Pressable>
+  );
+}
+
 /** 데이터 백업 · 내보내기 — JSON · CSV 바로 내려받기 */
-function BackupCard() {
+function BackupRow() {
   const { colors } = useTheme();
   const backup = useBackupExport();
   return (
-    <View style={[styles.soon, styles.ready, { borderColor: colors.border }]}>
+    <View style={[styles.moreRow, { borderColor: colors.border }]}>
       <SymbolView name="square.and.arrow.up" tintColor={colors.text} size={20} />
-      <View style={styles.flex}>
-        <Text>데이터 백업 · 내보내기</Text>
+      <Text style={styles.flex} numberOfLines={1}>
+        데이터 백업 · 내보내기
+      </Text>
+      {backup.pending ? (
         <Text variant="caption" color="textSecondary">
-          {backup.pending ? '파일을 만드는 중…' : '내려받기'}
+          파일을 만드는 중…
         </Text>
-      </View>
+      ) : null}
       {(['json', 'csv'] as const).map((f) => (
         <Pressable
           key={f}
@@ -332,10 +338,12 @@ function RecentReviews() {
             onPress={() => router.push({ pathname: '/work/[id]', params: { id: r.work.id } })}
           />
         ))
-      ) : (
-        <Text variant="caption" color="textSecondary">
-          {reviews.isPending ? ' ' : '아직 남긴 리뷰가 없어요.'}
-        </Text>
+      ) : reviews.isPending ? null : (
+        <EmptyHint
+          text="아직 남긴 리뷰가 없어요."
+          action="리뷰 쓸 작품 고르기"
+          onAction={() => router.push('/library')}
+        />
       )}
     </View>
   );
@@ -363,10 +371,12 @@ function RecentQuotes() {
             accessibilityHint="작품 상세로 가요"
           />
         ))
-      ) : (
-        <Text variant="caption" color="textSecondary">
-          {quotes.isPending ? ' ' : '아직 남긴 문장 카드가 없어요.'}
-        </Text>
+      ) : quotes.isPending ? null : (
+        <EmptyHint
+          text="아직 남긴 문장 카드가 없어요."
+          action="문장 남기기"
+          onAction={() => router.push('/quote/new')}
+        />
       )}
     </View>
   );
@@ -406,7 +416,8 @@ const styles = StyleSheet.create({
   split: { flexDirection: 'row', gap: spacing.xxl, alignItems: 'flex-start' },
   stack: { flexDirection: 'column', alignItems: 'stretch', gap: SECTION_GAP },
   section: { gap: spacing.md },
-  soon: {
+  // 목표가 없을 때 정하기를 권하는 칸 — 아직 비어 있다는 뜻으로 점선
+  goalPrompt: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
@@ -415,8 +426,21 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderStyle: 'dashed',
   },
-  // 열린 메뉴 (서재 꾸미기) — 준비 중 칸과 같은 모양, 실선
-  ready: { borderStyle: 'solid' },
+  moreList: {
+    borderRadius: radius.card,
+    borderWidth: StyleSheet.hairlineWidth,
+    overflow: 'hidden',
+  },
+  // 줄 사이는 위 테두리로 — 첫 줄 위 선은 목록 테두리와 겹쳐 안 보임
+  moreRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    minHeight: 56,
+    paddingHorizontal: spacing.lg,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    marginTop: -StyleSheet.hairlineWidth,
+  },
   goalCard: {
     borderRadius: radius.card,
     borderWidth: StyleSheet.hairlineWidth,

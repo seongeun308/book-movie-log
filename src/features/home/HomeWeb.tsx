@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 
 import { Button } from '@/components/Button';
+import { EmptyHint } from '@/components/EmptyHint';
 import { CardGrid } from '@/components/CardGrid';
 import { Cover } from '@/components/Cover';
 import { Reveal } from '@/components/motion/Reveal';
@@ -193,10 +194,11 @@ function InProgressSection({ items, today }: { items: WorkListItem[]; today: str
           ))}
         </CardGrid>
       ) : (
-        <Text variant="caption" color="textSecondary">
-          지금 읽거나 보는 작품이 없어요. 작품 상세에서 {'‘읽는 중 · 보는 중’'}으로 바꾸면 여기에
-          보여요.
-        </Text>
+        <EmptyHint
+          text="지금 읽거나 보는 작품이 없어요."
+          action="작품 찾기"
+          onAction={() => router.push('/search')}
+        />
       )}
     </View>
   );
@@ -295,10 +297,12 @@ function ReviewsSection() {
             onPress={() => router.push({ pathname: '/work/[id]', params: { id: r.work.id } })}
           />
         ))
-      ) : (
-        <Text variant="caption" color="textSecondary">
-          {reviews.isPending ? ' ' : '아직 남긴 리뷰가 없어요. 완료한 작품의 상세에서 써 보세요.'}
-        </Text>
+      ) : reviews.isPending ? null : (
+        <EmptyHint
+          text="아직 남긴 리뷰가 없어요. 다 보거나 읽은 작품에 쓸 수 있어요."
+          action="리뷰 쓸 작품 고르기"
+          onAction={() => router.push('/library')}
+        />
       )}
     </View>
   );

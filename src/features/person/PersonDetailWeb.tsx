@@ -55,7 +55,7 @@ export function PersonDetailWeb({ model }: { model: PersonModel }) {
               <Text variant="caption" style={{ color: colors.movie }}>
                 {model.department ? `영화 · ${model.department}` : '영화 인물'}
               </Text>
-              <Text variant="title" style={styles.heroTitle} accessibilityRole="header" selectable>
+              <Text variant="pageTitle" accessibilityRole="header" selectable>
                 {person.name}
               </Text>
               {person.originalName ? (
@@ -179,7 +179,6 @@ const styles = StyleSheet.create({
   },
   photoWrap: { borderRadius: radius.cover, boxShadow: '0 8px 28px rgba(0,0,0,0.25)' } as object,
   heroMeta: { flex: 1, gap: spacing.xs, minWidth: 0 },
-  heroTitle: { fontSize: 30, lineHeight: 40 },
   body: { paddingTop: spacing.xxxl, gap: 56 },
   section: { gap: spacing.lg },
   sectionHead: { flexDirection: 'row', alignItems: 'baseline', gap: spacing.md, flexWrap: 'wrap' },

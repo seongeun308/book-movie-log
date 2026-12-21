@@ -55,3 +55,6 @@ export const hoverLift = 2;
 
 /** 마우스를 따라 기우는 미리보기(Parallax ticket) — 최대 각도(도)와 원근 거리(px) */
 export const tilt = { max: 2.5, perspective: 900 } as const;
+
+/** 별점처럼 고른 것 하나가 살짝 커졌다 돌아올 때의 최대 비율 */
+export const pickScale = 1.15;

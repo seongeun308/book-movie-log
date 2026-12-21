@@ -8,7 +8,9 @@ import {
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
+import Animated from 'react-native-reanimated';
 
+import { useSlidingIndicator, type IndicatorFrame } from '@/components/motion/useSlidingIndicator';
 import { HeaderSearchSuggest } from '@/features/search/HeaderSearchSuggest';
 import { useAddFromSearch } from '@/features/search/useAddFromSearch';
 import { useIsWideWeb, type WebPressState } from '@/lib/responsive';
@@ -49,24 +51,7 @@ export function WebTopBar() {
           <Text variant="heading">Book Movie Log</Text>
         </NavLink>
 
-        <View role="navigation" style={[styles.tabs, !wide && styles.tabsNarrow]}>
-          {TABS.map((t) => {
-            const active = isActive(t.href, pathname);
-            return (
-              <NavLink
-                key={t.name}
-                href={t.href}
-                aria-current={active ? 'page' : undefined}
-                style={styles.tab}
-                hoverStyle={{ backgroundColor: colors.surface }}
-                baseStyle={{ backgroundColor: active ? colors.surface : 'transparent' }}>
-                <Text variant="bodyMedium" color={active ? 'text' : 'textSecondary'}>
-                  {t.label}
-                </Text>
-              </NavLink>
-            );
-          })}
-        </View>
+        <TopTabs pathname={pathname} narrow={!wide} />
 
         <View style={[styles.actions, !wide && styles.actionsNarrow]}>
           {/* 좁은 화면은 자리가 없어 검색창 대신 검색 아이콘(검색 화면)으로 */}
@@ -97,6 +82,56 @@ export function WebTopBar() {
           </NavLink>
         </View>
       </PageContainer>
+    </View>
+  );
+}
+
+/**
+ * 홈/기록/서재/통계/MY — 현재 메뉴 표시(배경)가 하나로 탭 사이를 미끄러져 옮겨 감.
+ * 메뉴가 아닌 페이지(검색·작품 상세 등)에서는 표시가 사라짐.
+ */
+function TopTabs({ pathname, narrow }: { pathname: string; narrow: boolean }) {
+  const { colors } = useTheme();
+  const [frames, setFrames] = useState<Record<string, IndicatorFrame>>({});
+  const active = TABS.find((t) => isActive(t.href, pathname));
+  const frame = active ? frames[active.name] : undefined;
+  const indicator = useSlidingIndicator(active?.name ?? null, frame ?? null);
+
+  return (
+    <View role="navigation" style={[styles.tabs, narrow && styles.tabsNarrow]}>
+      <Animated.View
+        pointerEvents="none"
+        style={[styles.tabIndicator, { backgroundColor: colors.surface }, indicator]}
+      />
+      {TABS.map((t) => {
+        const current = active?.name === t.name;
+        return (
+          <View
+            key={t.name}
+            onLayout={(e) => {
+              const { x, width } = e.nativeEvent.layout;
+              setFrames((f) =>
+                f[t.name]?.x === x && f[t.name]?.width === width
+                  ? f
+                  : { ...f, [t.name]: { x, width } },
+              );
+            }}>
+            <NavLink
+              href={t.href}
+              aria-current={current ? 'page' : undefined}
+              style={styles.tab}
+              // 현재 메뉴는 미끄러지는 표시가 배경 — 재기 전 첫 그림에서만 칸 자체에
+              baseStyle={{
+                backgroundColor: current && !frame ? colors.surface : 'transparent',
+              }}
+              hoverStyle={current ? undefined : { backgroundColor: colors.surface }}>
+              <Text variant="bodyMedium" color={current ? 'text' : 'textSecondary'}>
+                {t.label}
+              </Text>
+            </NavLink>
+          </View>
+        );
+      })}
     </View>
   );
 }
@@ -233,6 +268,7 @@ const styles = StyleSheet.create({
   tabs: { flexDirection: 'row', alignItems: 'center', gap: spacing.xxs },
   // 좁은 화면: 메뉴가 둘째 줄을 통째로 씀
   tabsNarrow: { order: 3, width: '100%' } as ViewStyle,
+  tabIndicator: { position: 'absolute', top: 0, bottom: 0, left: 0, borderRadius: radius.button },
   tab: {
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,

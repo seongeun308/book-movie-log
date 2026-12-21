@@ -301,17 +301,17 @@ async function renumberRound(op: OutboxOp) {
   if (local) await writeLocal([{ tbl: 'records', id: op.rowId, data: { ...local, round } }]);
 }
 
-/** 같은 해·종류 목표가 서버에 이미 있음(다른 기기에서 만듦) → 그 행에 이 변경을 합침 */
+/** 같은 해·종류·달 목표가 서버에 이미 있음(다른 기기에서 만듦) → 그 행에 이 변경을 합침 */
 async function mergeGoal(op: OutboxOp) {
   const local = await readRow<Record<string, any>>('goals', op.rowId);
   const year = op.patch.year ?? local?.year;
   const type = op.patch.type ?? local?.type;
-  const { data, error } = await getSupabase()
-    .from('goals')
-    .select('*')
-    .eq('year', year)
-    .eq('type', type)
-    .maybeSingle();
+  // month 가 없으면(null · 이전 기기 행) 올해 목표
+  const month = (op.patch.month ?? local?.month ?? null) as number | null;
+  const query = getSupabase().from('goals').select('*').eq('year', year).eq('type', type);
+  const { data, error } = await (
+    month === null ? query.is('month', null) : query.eq('month', month)
+  ).maybeSingle();
   if (error) throw new OfflineError();
   if (!data) {
     await updateOutbox(op.seq, { attempts: op.attempts + 1 });

@@ -56,6 +56,7 @@ describe('classifyPushError', () => {
     expect(dup('records_pkey')).toBe('already_exists');
     expect(dup('records_user_id_work_id_round_key')).toBe('round_conflict');
     expect(dup('goals_user_id_year_type_key')).toBe('goal_conflict');
+    expect(dup('goals_user_id_year_type_month_key')).toBe('goal_conflict');
     expect(dup('user_cover_overrides_work_uq')).toBe('rejected');
   });
   it('규칙 위반은 거절', () => {

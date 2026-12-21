@@ -136,7 +136,7 @@ const data: BackupData = {
       updatedAt: '2026-01-02T00:00:00Z',
     },
   ],
-  goals: [{ year: 2026, type: 'book', target: 30 }],
+  goals: [{ year: 2026, month: null, type: 'book', target: 30 }],
 };
 
 describe('csvCell', () => {

@@ -173,6 +173,7 @@ export function WorkListView({
       <View style={[styles.search, { backgroundColor: colors.surface }]}>
         <SymbolView name="magnifyingglass" tintColor={colors.textSecondary} size={15} />
         <TextInput
+          autoComplete="off"
           value={search.text}
           onChangeText={search.onChangeText}
           placeholder="제목 · 리뷰 · 문장 검색"

@@ -23,6 +23,7 @@ export function SearchField({
       style={[styles.box, { backgroundColor: colors.surface }, width ? { width } : styles.flex]}>
       <SymbolView name="magnifyingglass" tintColor={colors.textSecondary} size={16} />
       <TextInput
+        autoComplete="off"
         value={value}
         onChangeText={onChangeText}
         placeholder={placeholder}

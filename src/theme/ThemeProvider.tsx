@@ -42,6 +42,12 @@ export function AppThemeProvider({ children }: { children: ReactNode }) {
   const scheme: ColorScheme =
     preference === 'system' ? (system === 'dark' ? 'dark' : 'light') : preference;
 
+  // 웹 포커스 링(전역 CSS)도 앱에서 고른 테마 색을 따르게
+  useEffect(() => {
+    if (Platform.OS === 'web' && typeof document !== 'undefined')
+      document.documentElement.style.setProperty('--focus-ring', palettes[scheme].movie);
+  }, [scheme]);
+
   return (
     <ThemeContext value={{ scheme, colors: palettes[scheme], preference, setPreference }}>
       {children}

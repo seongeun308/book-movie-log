@@ -113,6 +113,7 @@ export function FilterFields({
         <View style={[styles.search, { backgroundColor: colors.card, borderColor: colors.border }]}>
           <SymbolView name="magnifyingglass" tintColor={colors.textSecondary} size={15} />
           <TextInput
+            autoComplete="off"
             value={personQuery}
             onChangeText={setPersonQuery}
             placeholder="이름 검색"

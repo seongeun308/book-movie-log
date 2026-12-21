@@ -143,6 +143,7 @@ function MobileSearch() {
             size={16}
           />
           <TextInput
+            autoComplete="off"
             value={text}
             onChangeText={setText}
             placeholder="영화·책 제목, 감독, 배우, 저자"

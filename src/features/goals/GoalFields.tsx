@@ -46,6 +46,7 @@ function GoalField({ form, type, year }: { form: GoalForm; type: WorkType; year:
           onPress={() => step(-1)}
         />
         <TextInput
+          autoComplete="off"
           value={value}
           onChangeText={(v) => form.change(type, v.replace(/[^\d]/g, ''))}
           placeholder="없음"

@@ -215,6 +215,7 @@ function SearchBox() {
       <View style={[styles.search, { backgroundColor: colors.surface }]}>
         <SymbolView name="magnifyingglass" tintColor={colors.textSecondary} size={16} />
         <TextInput
+          autoComplete="off"
           value={text}
           onChangeText={(v) => {
             setText(v);

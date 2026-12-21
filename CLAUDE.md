@@ -14,6 +14,9 @@
 - 화면 → `src/queries/` 훅 → `src/repositories/` → Supabase. 화면에서 Supabase 직접 import 금지(ESLint)
 - 날짜는 `YYYY-MM-DD` 문자열(`date` 타입). id는 클라이언트 UUID v7(`src/lib/id.ts`), 삭제는 `deleted_at`
 
+### 커밋 · PR
+- `CONTRIBUTING.md` — 커밋 단위 · 메시지 형식, PR 단위(문서는 그 변경과 같은 PR) · 본문 템플릿 · 머지 방식
+
 ### 확인 명령
 - `npm test` (domain) · `npm run typecheck` · `npm run lint`
 - DB: `npx supabase start` 후 `npx supabase test db` (Docker 필요)

@@ -10,7 +10,7 @@ import { DEFAULT_SHELF_DECOR, type ShelfDecor } from '@/domain/decor';
 import { shelfPalette } from '@/theme/decor';
 import { fonts, spacing } from '@/theme/tokens';
 
-import { EnterView } from '../EnterView';
+import { Reveal } from '@/components/motion/Reveal';
 import { RevealSeen, useFirstReveal } from '../useFirstReveal';
 import { WallBackdrop } from '../WallBackdrop';
 
@@ -108,9 +108,10 @@ export function BookStackWeb({
         <PageContainer>
           <View style={styles.row}>
             {row.piles.map(({ pile, index: pileIndex }, i) => (
-              <EnterView
+              <Reveal
                 key={pile.key}
-                order={order === undefined ? undefined : order + i}
+                index={(order ?? 0) + i}
+                animate={order !== undefined}
                 style={styles.slot}>
                 <PileView
                   pile={pile}
@@ -122,7 +123,7 @@ export function BookStackWeb({
                 <View style={styles.captionRow}>
                   <PileCaption pile={pile} shelf={shelf} width={pile.width + RIBBON_OUT * 2} />
                 </View>
-              </EnterView>
+              </Reveal>
             ))}
           </View>
         </PageContainer>

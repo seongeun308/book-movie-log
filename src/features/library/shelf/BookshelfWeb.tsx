@@ -19,7 +19,7 @@ import { shelfPalette } from '@/theme/decor';
 import { duration, easing } from '@/theme/motion';
 import { fonts, radius, spacing } from '@/theme/tokens';
 
-import { EnterView } from '../EnterView';
+import { Reveal } from '@/components/motion/Reveal';
 import { RevealSeen, useFirstReveal } from '../useFirstReveal';
 import { WallBackdrop } from '../WallBackdrop';
 import { openSpineSheet } from './Bookshelf';
@@ -191,8 +191,7 @@ function SummaryCard({ book, left, onClose }: { book: Book; left: number; onClos
   const it = book.item;
   const badge = roundBadge(it.roundCount);
   return (
-    <EnterView
-      order={0}
+    <Reveal
       accessibilityRole="summary"
       exiting={FadeOut.duration(duration.fast).easing(easing.in)}
       style={[
@@ -239,7 +238,7 @@ function SummaryCard({ book, left, onClose }: { book: Book; left: number; onClos
         />
         <Button label="책등 색" variant="secondary" onPress={() => openSpineSheet(it.workId)} />
       </View>
-    </EnterView>
+    </Reveal>
   );
 }
 

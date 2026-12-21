@@ -13,7 +13,7 @@ import { hoverLift } from '@/theme/motion';
 import { fonts } from '@/theme/tokens';
 
 import { useLift } from '../useLift';
-import { EnterView } from '../EnterView';
+import { Reveal } from '@/components/motion/Reveal';
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
@@ -49,7 +49,7 @@ export const PosterFrame = memo(function PosterFrame({
   const lift = useLift({ lifted: selected, liftBy: hoverLift });
   const press = usePressScale();
   return (
-    <EnterView order={enterOrder} style={{ width: size.width }}>
+    <Reveal index={enterOrder} animate={enterOrder !== undefined} style={{ width: size.width }}>
       {/* 조명 — 액자 위쪽으로 둥글게 번지는 빛 */}
       <View
         pointerEvents="none"
@@ -122,7 +122,7 @@ export const PosterFrame = memo(function PosterFrame({
           ) : null}
         </AnimatedPressable>
       </Animated.View>
-    </EnterView>
+    </Reveal>
   );
 });
 

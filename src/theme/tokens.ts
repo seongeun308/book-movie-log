@@ -29,6 +29,9 @@ const light = {
   star: '#BF8412', // card 3.22 — 채운 별도 그래픽 3:1 (기존 #E3A93B 2.10)
   starEmpty: '#B8BABF', // card 1.94, star 와 1.66 + 색상 차 (기존 1.40)
   overlay: 'rgba(0,0,0,0.6)', // 흰 표지 최악 경우 흰 글자 5.74, 85% 흰 글자 4.69 (기존 0.45 → 3.36)
+  onOverlay: '#FFFFFF', // overlay · 어두운 장면(랜딩 히어로) 위 글자 · 로딩 표시
+  onOverlaySoft: 'rgba(255,255,255,0.78)', // 같은 자리의 보조 글자
+  scrim: 'rgba(250,250,250,0.8)', // 흐린 표지 히어로 위에 덮는 배경색 면 — 글자가 표지에 묻히지 않게
 } as const;
 
 export type Palette = { [K in keyof typeof light]: string };
@@ -62,6 +65,9 @@ const dark: Palette = {
   star: '#E8B455',
   starEmpty: '#55575E', // card 2.36, star 와 3.81
   overlay: 'rgba(0,0,0,0.55)', // 0.55가 textSecondary 4.5 를 지키는 하한
+  onOverlay: '#FFFFFF',
+  onOverlaySoft: 'rgba(255,255,255,0.78)',
+  scrim: 'rgba(18,18,20,0.78)',
 };
 
 export const palettes: Record<ColorScheme, Palette> = { light, dark };
@@ -113,8 +119,12 @@ export const radius = {
   button: 10,
   sheet: 16,
   cover: 4,
+  plaque: 2, // 서재 연도 명패 · 개수처럼 벽에 붙은 작은 판
   pill: 999,
 } as const;
+
+/** 색이 제각각인 면(문장 카드 테마 등) 위에서도 같은 세기로 보이는 hover 바탕 */
+export const tint = { hover: 'rgba(127,127,127,0.18)' } as const;
 
 /** 최소 터치 영역 */
 export const hitSize = 44;
@@ -135,6 +145,10 @@ export const typography = {
   caption: { fontFamily: fonts.sans, fontSize: 13, lineHeight: 18 },
   small: { fontFamily: fonts.sansMedium, fontSize: 11, lineHeight: 14 },
   quote: { fontFamily: fonts.serif, fontSize: 17, lineHeight: 28 },
+  /** 랜딩처럼 화면에서 가장 먼저 읽히는 큰 명조 한 줄 — 좁은 화면 */
+  display: { fontFamily: fonts.serifBold, fontSize: 34, lineHeight: 46, letterSpacing: -0.6 },
+  /** 같은 자리, 넓은 화면 */
+  displayWide: { fontFamily: fonts.serifBold, fontSize: 52, lineHeight: 66, letterSpacing: -1 },
 } as const;
 
 export type TypographyVariant = keyof typeof typography;

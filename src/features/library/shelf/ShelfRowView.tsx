@@ -4,9 +4,9 @@ import { StyleSheet, Text, View } from 'react-native';
 import { shelfPropSide, type ShelfBook, type ShelfRow } from '@/domain/shelf';
 import type { WorkListItem } from '@/domain/workList';
 import type { ShelfPalette } from '@/theme/decor';
-import { fonts, spacing } from '@/theme/tokens';
+import { fonts, radius, spacing, typography } from '@/theme/tokens';
 
-import { EnterView } from '../EnterView';
+import { Reveal } from '@/components/motion/Reveal';
 import { ShelfProp } from './ShelfProp';
 import { Spine } from './Spine';
 
@@ -73,8 +73,9 @@ export const ShelfRowView = memo(function ShelfRowView({
   ) : null;
   return (
     <View style={styles.shelf}>
-      <EnterView
-        order={enterOrder}
+      <Reveal
+        index={enterOrder}
+        animate={enterOrder !== undefined}
         style={[
           styles.books,
           { height: dims.rowHeight, gap: dims.gap, paddingHorizontal: dims.inset },
@@ -98,7 +99,7 @@ export const ShelfRowView = memo(function ShelfRowView({
             {prop}
           </>
         ) : null}
-      </EnterView>
+      </Reveal>
       {/* 선반 판: 윗면 · 앞면 · 아래 그림자 */}
       <View
         style={[
@@ -141,11 +142,11 @@ const styles = StyleSheet.create({
   },
   plaque: {
     paddingHorizontal: spacing.md,
-    paddingVertical: 3,
-    borderRadius: 3,
+    paddingVertical: spacing.xxs,
+    borderRadius: radius.plaque,
   },
-  plaqueText: { fontFamily: fonts.sansBold, fontSize: 13, lineHeight: 18, letterSpacing: 1 },
-  plaqueCount: { fontFamily: fonts.sans, fontSize: 13, lineHeight: 18 },
+  plaqueText: { ...typography.caption, fontFamily: fonts.sansBold, letterSpacing: 1 },
+  plaqueCount: typography.caption,
   shelf: { marginBottom: spacing.lg },
   books: { flexDirection: 'row', alignItems: 'flex-end' },
   flex: { flex: 1 },

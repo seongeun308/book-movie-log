@@ -18,7 +18,7 @@ import { TAB_LABEL, type PersonModel } from './usePersonModel';
  * 사진을 흐리게 깐 히어로(사진 · 이름 · 대표 분야 · 생년월일) → MY → 작품(연출 / 출연 칩, 2열 카드) → 소개.
  */
 export function PersonDetailWeb({ model }: { model: PersonModel }) {
-  const { colors, scheme } = useTheme();
+  const { colors } = useTheme();
   const { data, add } = model;
   if (!data) return null;
   const { person } = data;
@@ -43,8 +43,7 @@ export function PersonDetailWeb({ model }: { model: PersonModel }) {
             style={[
               StyleSheet.absoluteFill,
               {
-                backgroundColor:
-                  scheme === 'dark' ? 'rgba(18,18,20,0.78)' : 'rgba(250,250,250,0.8)',
+                backgroundColor: colors.scrim,
               },
             ]}
           />

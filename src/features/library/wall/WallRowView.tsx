@@ -5,7 +5,7 @@ import type { WallRow } from '@/domain/posterWall';
 import { placeWallBand, type BandMetrics, type PlacedFrame } from '@/domain/wallLayout';
 import type { WorkListItem } from '@/domain/workList';
 import type { WallPalette } from '@/theme/decor';
-import { fonts, spacing } from '@/theme/tokens';
+import { fonts, radius, spacing, typography } from '@/theme/tokens';
 
 import { PosterFrame } from './PosterFrame';
 
@@ -93,15 +93,17 @@ const styles = StyleSheet.create({
     paddingTop: spacing.lg,
     paddingBottom: spacing.xl,
   },
-  plaque: { paddingHorizontal: spacing.md, paddingVertical: 3, borderRadius: 2 },
-  plaqueText: { fontFamily: fonts.sansBold, fontSize: 13, lineHeight: 18, letterSpacing: 1 },
+  plaque: {
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xxs,
+    borderRadius: radius.plaque,
+  },
+  plaqueText: { ...typography.caption, fontFamily: fonts.sansBold, letterSpacing: 1 },
   plaqueCount: {
-    fontFamily: fonts.sans,
-    fontSize: 13,
-    lineHeight: 18,
+    ...typography.caption,
     paddingHorizontal: spacing.xs,
-    paddingVertical: 3,
-    borderRadius: 2,
+    paddingVertical: spacing.xxs,
+    borderRadius: radius.plaque,
   },
   // 조명이 액자 위로 번질 자리
   frames: { paddingTop: spacing.lg },

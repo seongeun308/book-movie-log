@@ -21,11 +21,14 @@ import { initialDay, monthByType, recentDone } from '@/domain/home';
 import type { IsoDate, WorkType } from '@/domain/types';
 import { gridColumns } from '@/domain/layout';
 import { inProgressFirst } from '@/domain/stats';
+import type { GoalProgress } from '@/domain/goal';
 import type { WorkListItem } from '@/domain/workList';
+import { openGoals } from '@/features/goals/openGoals';
 import { HomeSearch } from '@/features/search/HomeSearch';
 import { openRecords } from '@/features/records/openRecords';
 import { today as todayIso } from '@/lib/date';
 import type { WebPressState } from '@/lib/responsive';
+import { useGoalProgress } from '@/queries/goals';
 import { useWorkList } from '@/queries/workList';
 import { useTheme } from '@/theme/ThemeProvider';
 import { numeric, radius, spacing } from '@/theme/tokens';
@@ -99,6 +102,7 @@ function Dashboard({ items }: { items: WorkListItem[] }) {
   const { width } = useWindowDimensions();
   const twoColumn = width >= TWO_COLUMN;
   const month = useThisMonth(today);
+  const goals = useGoalProgress(Number(today.slice(0, 4)));
 
   return (
     <View style={styles.sections}>
@@ -107,8 +111,18 @@ function Dashboard({ items }: { items: WorkListItem[] }) {
       </PageContainer>
 
       <PageContainer style={[styles.pair, !twoColumn && styles.stackPair]}>
-        <TypeCard type="book" entries={month.entries} loaded={month.loaded} />
-        <TypeCard type="movie" entries={month.entries} loaded={month.loaded} />
+        <TypeCard
+          type="book"
+          entries={month.entries}
+          loaded={month.loaded}
+          goal={goals.loaded ? goals.progress.find((p) => p.type === 'book') : undefined}
+        />
+        <TypeCard
+          type="movie"
+          entries={month.entries}
+          loaded={month.loaded}
+          goal={goals.loaded ? goals.progress.find((p) => p.type === 'movie') : undefined}
+        />
       </PageContainer>
 
       <QuoteBand today={today} wide={twoColumn} />
@@ -187,19 +201,22 @@ const TYPE_WORD = {
 /** 책 · 영화 카드에 보이는 기록 줄 수 — 나머지는 "외 N권" */
 const TYPE_ROWS = 3;
 
-/** W1 이번 달 책 / 영화 카드 — 이번 달 기록한 작품(제목 · 저자/감독) + 그중 다 읽은/본 막대 */
+/** W1 이번 달 책 / 영화 상자 — 이번 달 기록한 작품(완료 먼저, 읽는/보는 중은 꼬리표) + 올해 목표 막대 */
 function TypeCard({
   type,
   entries,
   loaded,
+  goal,
 }: {
   type: WorkType;
   entries: ReturnType<typeof useThisMonth>['entries'];
   loaded: boolean;
+  /** 올해 목표 진행 (목표를 불러오기 전이면 undefined) */
+  goal: GoalProgress | undefined;
 }) {
   const { colors } = useTheme();
   const word = TYPE_WORD[type];
-  const { items, total, done } = monthByType(entries, type);
+  const { items, total } = monthByType(entries, type);
   const rest = total - TYPE_ROWS;
   return (
     <View style={[styles.card, styles.typeCard, panelColors(colors)]}>
@@ -211,7 +228,13 @@ function TypeCard({
           items
             .slice(0, TYPE_ROWS)
             .map((r) => (
-              <WorkLine key={r.recordId} workId={r.workId} title={r.title} creators={r.creators} />
+              <WorkLine
+                key={r.recordId}
+                workId={r.workId}
+                title={r.title}
+                creators={r.creators}
+                tag={r.status === 'in_progress' ? word.doing : undefined}
+              />
             ))
         ) : (
           <Text variant="caption" color="textSecondary">
@@ -224,26 +247,53 @@ function TypeCard({
           </Text>
         ) : null}
       </View>
-      <View
-        style={styles.barRow}
-        accessible
-        accessibilityLabel={`이번 달 ${word.name} ${total}${word.unit} 중 ${word.done} ${done}${word.unit}`}>
-        <View style={[styles.track, { backgroundColor: colors.surface }]}>
-          <View
-            style={[
-              styles.fill,
-              {
-                width: `${total ? (done / total) * 100 : 0}%`,
-                backgroundColor: type === 'book' ? colors.book : colors.movie,
-              },
-            ]}
-          />
-        </View>
-        <Text variant="caption" color="textSecondary" style={numeric}>
-          {`${done}/${total}${word.unit}`}
-        </Text>
-      </View>
+      <GoalBarRow type={type} goal={goal} />
     </View>
+  );
+}
+
+/** 상자 아래 막대 — 올해 목표 대비 다 읽은/본 수. 목표가 없으면 "올해 목표 정하기" */
+function GoalBarRow({ type, goal }: { type: WorkType; goal: GoalProgress | undefined }) {
+  const { colors } = useTheme();
+  const word = TYPE_WORD[type];
+  if (!goal) return <View style={styles.barRow} />;
+  if (goal.target == null) {
+    return (
+      <Pressable
+        accessibilityRole="button"
+        onPress={openGoals}
+        style={({ hovered }: WebPressState) => [styles.barRow, { opacity: hovered ? 0.7 : 1 }]}>
+        <Text variant="caption" color="textSecondary">
+          {`올해 ${word.name} 목표 정하기 ›`}
+        </Text>
+      </Pressable>
+    );
+  }
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`올해 ${word.name} 목표 ${goal.target}${word.unit} 중 ${word.done} ${goal.done}${word.unit}`}
+      accessibilityHint="올해 목표를 고쳐요"
+      onPress={openGoals}
+      style={({ hovered }: WebPressState) => [styles.barRow, { opacity: hovered ? 0.8 : 1 }]}>
+      <Text variant="caption" color="textSecondary">
+        올해 목표
+      </Text>
+      <View style={[styles.track, { backgroundColor: colors.surface }]}>
+        <View
+          style={[
+            styles.fill,
+            {
+              width: `${goal.ratio * 100}%`,
+              backgroundColor: type === 'book' ? colors.book : colors.movie,
+            },
+          ]}
+        />
+      </View>
+      <Text variant="caption" color="textSecondary" style={numeric}>
+        {`${goal.done}/${goal.target}${word.unit}`}
+      </Text>
+    </Pressable>
   );
 }
 

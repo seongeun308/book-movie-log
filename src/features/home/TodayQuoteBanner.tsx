@@ -1,7 +1,9 @@
 import { Image } from 'expo-image';
+import { useState } from 'react';
 import { Pressable, StyleSheet, Text as RNText, View } from 'react-native';
 
 import { Cover } from '@/components/Cover';
+import { ReadAlongText } from '@/components/motion/ReadAlongText';
 import { FullBleed, PageContainer } from '@/components/PageContainer';
 import { quoteLocation } from '@/domain/quote';
 import type { WebPressState } from '@/lib/responsive';
@@ -12,6 +14,7 @@ import { fonts, spacing } from '@/theme/tokens';
 /**
  * W1 오늘의 문장 띠 — 화면 폭 전체. 표지를 흐리게(블러 + 투명도 45%) 깔고 어두운 오버레이(토큰 overlay)로
  * 흰 글자 대비를 지킴 (02 와 같은 규칙). 큰 명조체 본문 + 오른쪽 작은 원본 표지. 누르면 다른 문장.
+ * 처음 보이는 문장만 단어 단위로 읽히듯 차오름 — 눌러서 바꾼 문장은 바로 보임.
  */
 export function TodayQuoteBanner({ quote, onNext }: { quote: QuoteFeedItem; onNext: () => void }) {
   const { colors } = useTheme();
@@ -19,13 +22,18 @@ export function TodayQuoteBanner({ quote, onNext }: { quote: QuoteFeedItem; onNe
   const base = work.palette?.[0] ?? colors[work.type];
   const where = quoteLocation(work.type, quote);
   const footer = [work.title, where].filter(Boolean).join(' · ');
+  const [moved, setMoved] = useState(false);
+  const next = () => {
+    setMoved(true);
+    onNext();
+  };
   return (
     <FullBleed>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`오늘의 문장. ${quote.text}. ${footer}`}
         accessibilityHint="다른 문장을 보여 줘요"
-        onPress={onNext}
+        onPress={next}
         style={({ hovered }: WebPressState) => [
           styles.band,
           { backgroundColor: base, opacity: hovered ? 0.96 : 1 },
@@ -42,9 +50,7 @@ export function TodayQuoteBanner({ quote, onNext }: { quote: QuoteFeedItem; onNe
         <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.overlay }]} />
         <PageContainer style={styles.row}>
           <View style={styles.body}>
-            <RNText numberOfLines={6} style={styles.text}>
-              {quote.text}
-            </RNText>
+            <ReadAlongText text={quote.text} numberOfLines={6} style={styles.text} play={!moved} />
             <RNText numberOfLines={1} style={styles.footer}>
               {footer}
             </RNText>

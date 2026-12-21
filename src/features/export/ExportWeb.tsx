@@ -9,9 +9,11 @@ import {
   View,
   type HostInstance,
 } from 'react-native';
+import Animated from 'react-native-reanimated';
 
 import { Button } from '@/components/Button';
 import { closeModal } from '@/components/ModalFrame';
+import { useTilt } from '@/components/motion/useTilt';
 import { SymbolView } from '@/components/Symbol';
 import { Text } from '@/components/Text';
 import { exportFileName, exportPixelSize, fitPreview } from '@/domain/exportCard';
@@ -85,6 +87,7 @@ function ExportBody({
   const target = useRef<HostInstance>(null);
   const [busy, setBusy] = useState<'copy' | 'save' | null>(null);
   const [copied, setCopied] = useState(false);
+  const tilt = useTilt();
 
   if (!m.content || !m.kind) {
     return (
@@ -157,7 +160,9 @@ function ExportBody({
         </>
       }>
       <View style={[styles.columns, !narrow && styles.columnsWide]}>
+        {/* 마우스가 미리보기 영역 위에 있으면 카드가 아주 살짝 기움. 찍는 건 카드 자신이라 PNG 엔 영향 없음 */}
         <View
+          {...tilt.handlers}
           style={[
             styles.previewBox,
             {
@@ -166,7 +171,7 @@ function ExportBody({
               backgroundColor: colors.surface,
             },
           ]}>
-          <View style={styles.shadow}>
+          <Animated.View style={[styles.shadow, tilt.style]}>
             <ExportCard
               ref={target}
               content={m.content}
@@ -175,7 +180,7 @@ function ExportBody({
               width={preview.width}
               watermark={m.watermark}
             />
-          </View>
+          </Animated.View>
         </View>
         <View style={styles.options}>
           {notice.visible ? <CopyrightNotice onDismiss={notice.dismiss} /> : null}

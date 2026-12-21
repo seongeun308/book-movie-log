@@ -22,6 +22,7 @@ import { gridColumns } from '@/domain/layout';
 import { inProgressFirst } from '@/domain/stats';
 import type { WorkListItem } from '@/domain/workList';
 import { GoalBar } from '@/features/goals/GoalBars';
+import { HomeSearch } from '@/features/search/HomeSearch';
 import { openGoals } from '@/features/goals/openGoals';
 import { openRecords } from '@/features/records/openRecords';
 import { ReviewFeedCard } from '@/features/review/ReviewCard';
@@ -86,6 +87,9 @@ export function HomeWeb() {
     <ScrollView
       style={{ backgroundColor: colors.background }}
       contentContainerStyle={styles.scroll}>
+      <PageContainer style={styles.search}>
+        <HomeSearch />
+      </PageContainer>
       {body}
     </ScrollView>
   );
@@ -389,6 +393,8 @@ function RecentShelf({ items }: { items: WorkListItem[] }) {
 
 const styles = StyleSheet.create({
   scroll: { paddingTop: spacing.xxl, paddingBottom: 80 },
+  // 검색 미리보기 패널이 아래 섹션 위로 뜨게
+  search: { zIndex: 1, marginBottom: spacing.xxl },
   error: { gap: spacing.md },
   empty: { gap: spacing.sm },
   center: { textAlign: 'center' },

@@ -8,6 +8,7 @@ import { Text } from '@/components/Text';
 import { inProgressFirst } from '@/domain/stats';
 import type { WorkListItem } from '@/domain/workList';
 import { GoalBar } from '@/features/goals/GoalBars';
+import { HomeSearch } from '@/features/search/HomeSearch';
 import { openGoals } from '@/features/goals/openGoals';
 import { openRecords } from '@/features/records/openRecords';
 import { ReviewFeedCard } from '@/features/review/ReviewCard';
@@ -53,8 +54,9 @@ export function HomeScreen() {
   }
   if (!list.data?.length) {
     return (
-      <Screen scroll>
+      <Screen scroll keyboardShouldPersistTaps="handled">
         <Text variant="title">홈</Text>
+        <HomeSearch />
         <HomeEmpty />
       </Screen>
     );
@@ -62,8 +64,9 @@ export function HomeScreen() {
 
   return (
     <View style={styles.flex}>
-      <Screen scroll contentStyle={styles.content}>
+      <Screen scroll keyboardShouldPersistTaps="handled" contentStyle={styles.content}>
         <Text variant="title">홈</Text>
+        <HomeSearch />
         <InProgressSection items={inProgressFirst(list.data)} today={today} />
         <ThisMonthSection today={today} />
         <QuoteSection today={today} />

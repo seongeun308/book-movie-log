@@ -118,7 +118,7 @@ function Row({
             )}
           </Pressable>
         ) : (
-          <Text variant="heading" numberOfLines={1}>
+          <Text variant="bodyMedium" numberOfLines={1}>
             {work.title}
           </Text>
         )}

@@ -115,12 +115,14 @@ function Dashboard({ items }: { items: WorkListItem[] }) {
         <TypeCard
           type="book"
           entries={month.entries}
+          month={month.month}
           loaded={month.loaded}
           goal={goals.loaded ? goals.progress.find((p) => p.type === 'book') : undefined}
         />
         <TypeCard
           type="movie"
           entries={month.entries}
+          month={month.month}
           loaded={month.loaded}
           goal={goals.loaded ? goals.progress.find((p) => p.type === 'movie') : undefined}
         />
@@ -208,11 +210,14 @@ const TYPE_ROWS = 3;
 function TypeCard({
   type,
   entries,
+  month,
   loaded,
   goal,
 }: {
   type: WorkType;
   entries: ReturnType<typeof useThisMonth>['entries'];
+  /** 막대 앞 "12월 목표" — 이번 달임을 상자마다 "이번 달"을 되풀이하지 않고 알림 */
+  month: number;
   loaded: boolean;
   /** 이번 달 목표 진행 (목표를 불러오기 전이면 undefined) */
   goal: GoalProgress | undefined;
@@ -224,7 +229,7 @@ function TypeCard({
   return (
     <View style={[styles.card, styles.typeCard, panelColors(colors)]}>
       <Text variant="bodyMedium" accessibilityRole="header">
-        {`이번 달, ${word.name}`}
+        {word.name}
       </Text>
       <View style={styles.typeList}>
         {!loaded ? null : total ? (
@@ -250,7 +255,7 @@ function TypeCard({
           </Text>
         ) : null}
       </View>
-      <GoalBarRow type={type} goal={goal} recorded={total} done={done} />
+      <GoalBarRow type={type} month={month} goal={goal} recorded={total} done={done} />
     </View>
   );
 }
@@ -261,11 +266,13 @@ function TypeCard({
  */
 function GoalBarRow({
   type,
+  month,
   goal,
   recorded,
   done,
 }: {
   type: WorkType;
+  month: number;
   goal: GoalProgress | undefined;
   recorded: number;
   done: number;
@@ -290,7 +297,7 @@ function GoalBarRow({
       onPress={openGoals}
       style={({ hovered }: WebPressState) => [styles.barRow, { opacity: hovered ? 0.8 : 1 }]}>
       <Text variant="caption" color="textSecondary">
-        {hasGoal ? '목표' : word.finished}
+        {hasGoal ? `${month}월 목표` : `${month}월 ${word.finished}`}
       </Text>
       <View style={[styles.track, { backgroundColor: colors.surface }]}>
         <View

@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest';
 
-import { initialDay, monthByType, monthGreeting, monthTitle, recentDone } from './home';
+import {
+  initialDay,
+  monthByType,
+  monthGreeting,
+  monthPhrase,
+  monthTitle,
+  neighborDays,
+  recentDone,
+  weekdayName,
+} from './home';
 
 describe('monthGreeting', () => {
   it('책 권 · 영화 편', () => {
@@ -37,6 +46,7 @@ describe('monthTitle', () => {
   it('달마다 다른 한 줄', () => {
     expect(monthTitle(12)).toBe('12월, 한 해를 마무리하며');
     expect(monthTitle(1)).toBe('1월, 새해 첫 페이지를 펼치며');
+    expect(monthPhrase(12)).toBe('한 해를 마무리하며');
     expect(new Set(Array.from({ length: 12 }, (_, i) => monthTitle(i + 1))).size).toBe(12);
   });
 });
@@ -54,7 +64,8 @@ describe('monthByType', () => {
       e('2026-12-09', 'book', 'done', 'c'),
     ];
     const r = monthByType(entries, 'book');
-    expect(r.items.map((x) => x.id)).toEqual(['c', 'b', 'a']);
+    // 완료 먼저(최신순), 그다음 진행 중
+    expect(r.items.map((x) => x.id)).toEqual(['c', 'a', 'b']);
     expect(r.total).toBe(3);
     expect(r.done).toBe(2);
     expect(monthByType(entries, 'movie')).toMatchObject({ total: 1, done: 1 });
@@ -67,5 +78,24 @@ describe('initialDay', () => {
     expect(initialDay(['2026-12-02', '2026-12-09', '2026-12-25'], '2026-12-21')).toBe('2026-12-09');
     expect(initialDay([], '2026-12-21')).toBe('2026-12-21');
     expect(initialDay(['2026-12-25'], '2026-12-21')).toBe('2026-12-21');
+  });
+});
+
+describe('weekdayName · neighborDays', () => {
+  it('요일', () => {
+    expect(weekdayName('2026-12-21')).toBe('월요일');
+    expect(weekdayName('2026-12-20')).toBe('일요일');
+  });
+  it('앞뒤로 기록한 날, 오늘 이후는 뺌', () => {
+    const days = ['2026-12-02', '2026-12-09', '2026-12-15', '2026-12-25'];
+    expect(neighborDays(days, '2026-12-09', '2026-12-21')).toEqual({
+      prev: '2026-12-02',
+      next: '2026-12-15',
+    });
+    expect(neighborDays(days, '2026-12-15', '2026-12-21')).toEqual({
+      prev: '2026-12-09',
+      next: null,
+    });
+    expect(neighborDays([], '2026-12-15', '2026-12-21')).toEqual({ prev: null, next: null });
   });
 });

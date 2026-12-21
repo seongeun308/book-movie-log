@@ -41,13 +41,42 @@ const MONTH_TITLES = [
   '한 해를 마무리하며',
 ] as const;
 
+/** 그 달의 포인트 문구만 ("한 해를 마무리하며") — 머리에서 "12월," 보다 크게 */
+export function monthPhrase(month: number): string {
+  return MONTH_TITLES[(month - 1 + 12) % 12];
+}
+
 export function monthTitle(month: number): string {
-  return `${month}월, ${MONTH_TITLES[(month - 1 + 12) % 12]}`;
+  return `${month}월, ${monthPhrase(month)}`;
+}
+
+const WEEKDAY_NAMES = ['일요일', '월요일', '화요일', '수요일', '목요일', '금요일', '토요일'];
+
+/** "2026-12-21" → "일요일" */
+export function weekdayName(date: IsoDate): string {
+  const [y, m, d] = date.split('-').map(Number);
+  return WEEKDAY_NAMES[new Date(Date.UTC(y, m - 1, d)).getUTCDay()];
+}
+
+/** 고른 날 앞뒤로 기록이 있는 날 (오늘 이후는 뺌) — 날짜 목록의 ‹ › */
+export function neighborDays(
+  recordedDates: Iterable<IsoDate>,
+  day: IsoDate,
+  today: IsoDate,
+): { prev: IsoDate | null; next: IsoDate | null } {
+  let prev: IsoDate | null = null;
+  let next: IsoDate | null = null;
+  for (const d of recordedDates) {
+    if (d > today) continue;
+    if (d < day && (!prev || d > prev)) prev = d;
+    if (d > day && (!next || d < next)) next = d;
+  }
+  return { prev, next };
 }
 
 type MonthRecord = { type: WorkType; status: RecordStatus };
 
-/** W1 이번 달 책 · 영화 카드 — 그 갈래 기록(회차) 목록과 그중 완료 수. 목록은 날짜 최신순 */
+/** W1 이번 달 책 · 영화 카드 — 그 갈래 기록(회차) 목록과 그중 완료 수. 목록은 완료 먼저, 그 안에서 날짜 최신순 */
 export function monthByType<T extends MonthRecord>(
   entries: readonly { date: IsoDate; record: T }[],
   type: WorkType,
@@ -55,7 +84,11 @@ export function monthByType<T extends MonthRecord>(
   const items = entries
     .filter((e) => e.record.type === type)
     .map((e, i) => ({ e, i }))
-    .sort((a, b) => (a.e.date < b.e.date ? 1 : a.e.date > b.e.date ? -1 : b.i - a.i))
+    .sort(
+      (a, b) =>
+        Number(b.e.record.status === 'done') - Number(a.e.record.status === 'done') ||
+        (a.e.date < b.e.date ? 1 : a.e.date > b.e.date ? -1 : b.i - a.i),
+    )
     .map(({ e }) => e.record);
   return { items, total: items.length, done: items.filter((r) => r.status === 'done').length };
 }

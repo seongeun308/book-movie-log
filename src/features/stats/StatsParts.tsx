@@ -4,6 +4,7 @@
  */
 import { useState, type ReactNode } from 'react';
 import {
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -59,16 +60,25 @@ export function Panel({
   note,
   children,
   style,
+  plain,
 }: {
   title: string;
   note?: string;
   children: ReactNode;
   style?: StyleProp<ViewStyle>;
+  /** 카드 없이 위 선 하나로만 나눔 — 짧은 목록이 이어지는 자리에서 섹션 리듬을 바꿀 때 */
+  plain?: boolean;
 }) {
   const { colors } = useTheme();
   return (
     <View
-      style={[styles.panel, { backgroundColor: colors.card, borderColor: colors.border }, style]}>
+      style={[
+        plain ? styles.plainPanel : styles.panel,
+        plain
+          ? { borderColor: colors.border }
+          : { backgroundColor: colors.card, borderColor: colors.border },
+        style,
+      ]}>
       <View style={styles.panelHead}>
         <Text variant="heading" accessibilityRole="header" style={styles.flex}>
           {title}
@@ -469,18 +479,20 @@ function PeopleList({
   limit,
   style,
   title,
+  plain,
 }: {
   m: StatsModel;
   role: 'director' | 'author';
   limit: number;
   title: string;
   style?: StyleProp<ViewStyle>;
+  plain?: boolean;
 }) {
   const { colors } = useTheme();
   const rows = m.overview.data ? topPeople(m.overview.data.people, role, limit) : [];
   const unit = role === 'director' ? '편' : '권';
   return (
-    <Panel title={title} style={style}>
+    <Panel title={title} style={style} plain={plain}>
       {rows.length ? (
         rows.map((p, i) => (
           <Pressable
@@ -514,13 +526,21 @@ function PeopleList({
   );
 }
 
-function KeywordPanel({ m, style }: { m: StatsModel; style?: StyleProp<ViewStyle> }) {
+function KeywordPanel({
+  m,
+  style,
+  plain,
+}: {
+  m: StatsModel;
+  style?: StyleProp<ViewStyle>;
+  plain?: boolean;
+}) {
   const { colors, scheme } = useTheme();
   const o = m.overview.data;
   const words = o ? tasteKeywords(o.genres, m.scope) : [];
   const mix = o ? genreMix(o.genres) : [];
   return (
-    <Panel title="취향 키워드" style={style}>
+    <Panel title="취향 키워드" style={style} plain={plain}>
       {words.length ? (
         <View style={styles.chips}>
           {words.map((w) => {
@@ -546,9 +566,11 @@ function KeywordPanel({ m, style }: { m: StatsModel; style?: StyleProp<ViewStyle
 /** 취향 키워드 · 자주 본 감독 · 자주 읽은 작가 (웹은 3단, 앱은 세로) */
 export function TastePanels({ m, wide }: { m: StatsModel; wide?: boolean }) {
   const all = m.period.view === 'all';
+  // 웹은 카드 대신 위 선 하나로 — 그래프 카드들 사이에서 촘촘한 목록 구간으로 읽히게
+  const plain = Platform.OS === 'web';
   const limit = all ? 3 : 5;
   const panels = [
-    all ? null : <KeywordPanel key="kw" m={m} style={wide && styles.flex} />,
+    all ? null : <KeywordPanel key="kw" m={m} style={wide && styles.flex} plain={plain} />,
     m.scope !== 'book' ? (
       <PeopleList
         key="d"
@@ -557,6 +579,7 @@ export function TastePanels({ m, wide }: { m: StatsModel; wide?: boolean }) {
         limit={limit}
         title={all ? '가장 많이 본 감독' : '자주 본 감독'}
         style={wide && styles.flex}
+        plain={plain}
       />
     ) : null,
     m.scope !== 'movie' ? (
@@ -567,9 +590,10 @@ export function TastePanels({ m, wide }: { m: StatsModel; wide?: boolean }) {
         limit={limit}
         title={all ? '가장 많이 읽은 작가' : '자주 읽은 작가'}
         style={wide && styles.flex}
+        plain={plain}
       />
     ) : null,
-    all && wide ? <RevisitedPanel key="r" m={m} style={styles.flex} /> : null,
+    all && wide ? <RevisitedPanel key="r" m={m} style={styles.flex} plain={plain} /> : null,
   ].filter(Boolean);
   return wide ? <View style={styles.wideRow}>{panels}</View> : <>{panels}</>;
 }
@@ -674,12 +698,20 @@ export function FiveStarPanel({ m, style }: { m: StatsModel; style?: StyleProp<V
   );
 }
 
-export function RevisitedPanel({ m, style }: { m: StatsModel; style?: StyleProp<ViewStyle> }) {
+export function RevisitedPanel({
+  m,
+  style,
+  plain,
+}: {
+  m: StatsModel;
+  style?: StyleProp<ViewStyle>;
+  plain?: boolean;
+}) {
   const works = (m.allTime.data?.revisited ?? []).filter(
     (w) => m.scope === 'all' || w.type === m.scope,
   );
   return (
-    <Panel title="여러 번 찾은 작품" style={style}>
+    <Panel title="여러 번 찾은 작품" style={style} plain={plain}>
       {works.length ? (
         <WorkStrip
           works={works}
@@ -798,9 +830,10 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
     gap: spacing.md,
   },
+  plainPanel: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: spacing.lg, gap: spacing.md },
   panelHead: { flexDirection: 'row', alignItems: 'baseline', gap: spacing.sm },
   empty: { paddingVertical: spacing.md },
-  dot: { width: 8, height: 8, borderRadius: 4 },
+  dot: { width: 8, height: 8, borderRadius: radius.pill },
   tile: {
     flex: 1,
     borderRadius: radius.card,

@@ -92,7 +92,8 @@ export function StatsWeb() {
           </View>
         ) : (
           <>
-            <CardGrid minItemWidth={220} maxColumns={4}>
+            {/* 좁은 화면에서도 2×2 — 숫자 하나에 한 줄을 다 쓰지 않게 */}
+            <CardGrid minItemWidth={150} maxColumns={4}>
               {summaryTiles(m).map((t) => (
                 <SummaryTile key={t.key} tile={t} big />
               ))}

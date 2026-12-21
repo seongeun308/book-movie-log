@@ -85,7 +85,9 @@ export function MonthCircles({
               disabled={!onSelect || future}
               onPress={() => onSelect?.(d)}
               accessibilityRole={onSelect ? 'button' : undefined}
-              accessibilityLabel={onSelect ? `${month}월 ${day}일${kind ? ', 기록 있음' : ''}` : undefined}
+              accessibilityLabel={
+                onSelect ? `${month}월 ${day}일${kind ? ', 기록 있음' : ''}` : undefined
+              }
               accessibilityState={onSelect ? { selected: isSelected, disabled: future } : undefined}
               style={[styles.cell, { width: cell, height: cell }]}>
               <View

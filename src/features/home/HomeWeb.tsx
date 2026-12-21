@@ -17,19 +17,15 @@ import { Cover } from '@/components/Cover';
 import { Reveal } from '@/components/motion/Reveal';
 import { PageContainer } from '@/components/PageContainer';
 import { Text } from '@/components/Text';
-import { initialDay, monthByType, monthGreeting, monthTitle, recentDone } from '@/domain/home';
+import { initialDay, monthByType, recentDone } from '@/domain/home';
 import type { IsoDate, WorkType } from '@/domain/types';
 import { gridColumns } from '@/domain/layout';
 import { inProgressFirst } from '@/domain/stats';
 import type { WorkListItem } from '@/domain/workList';
 import { HomeSearch } from '@/features/search/HomeSearch';
-import { openGoals } from '@/features/goals/openGoals';
 import { openRecords } from '@/features/records/openRecords';
-import { ReviewFeedCard } from '@/features/review/ReviewCard';
 import { today as todayIso } from '@/lib/date';
 import type { WebPressState } from '@/lib/responsive';
-import { useGoalProgress } from '@/queries/goals';
-import { useAllReviews } from '@/queries/reviews';
 import { useWorkList } from '@/queries/workList';
 import { useTheme } from '@/theme/ThemeProvider';
 import { numeric, radius, spacing } from '@/theme/tokens';
@@ -38,8 +34,10 @@ import { HomeEmpty } from './HomeEmpty';
 import { InProgressCard } from './InProgressCards';
 import { MonthCircles } from './MonthCircles';
 import { SectionHeader } from './SectionHeader';
-import { TodayQuoteBanner } from './TodayQuoteBanner';
-import { useThisMonth, useTodayQuote } from './useHomeModel';
+import { DayRecords } from './DayRecords';
+import { HomeHero } from './HomeHero';
+import { ReviewIssue } from './ReviewIssue';
+import { useThisMonth } from './useHomeModel';
 
 /** 섹션 사이 간격 (SCREENS W 공통 48~56px) */
 const SECTION_GAP = 52;
@@ -103,14 +101,8 @@ function Dashboard({ items }: { items: WorkListItem[] }) {
 
   return (
     <View style={styles.sections}>
-      <PageContainer style={styles.head}>
-        <Text variant="pageTitle" accessibilityRole="header">
-          {monthTitle(month.month)}
-        </Text>
-        <Text variant="heading" color="textSecondary">
-          {month.loaded ? monthGreeting(month.counts) : ' '}
-        </Text>
-        <YearGoals today={today} />
+      <PageContainer>
+        <HomeHero today={today} month={month} wide={twoColumn} />
       </PageContainer>
 
       <PageContainer style={[styles.pair, !twoColumn && styles.stackPair]}>
@@ -131,10 +123,8 @@ function Dashboard({ items }: { items: WorkListItem[] }) {
       </PageContainer>
 
       <PageContainer>
-        <ReviewsSection />
+        <ReviewIssue wide={twoColumn} />
       </PageContainer>
-
-      <QuoteSection today={today} />
     </View>
   );
 }
@@ -169,8 +159,20 @@ function DashboardSkeleton() {
 }
 
 const TYPE_WORD = {
-  book: { name: '책', unit: '권', done: '다 읽은', none: '이번 달 기록한 책이 없어요.' },
-  movie: { name: '영화', unit: '편', done: '다 본', none: '이번 달 기록한 영화가 없어요.' },
+  book: {
+    name: '책',
+    unit: '권',
+    done: '다 읽은',
+    doing: '읽는 중',
+    none: '이번 달 기록한 책이 없어요.',
+  },
+  movie: {
+    name: '영화',
+    unit: '편',
+    done: '다 본',
+    doing: '보는 중',
+    none: '이번 달 기록한 영화가 없어요.',
+  },
 } as const;
 /** 책 · 영화 카드에 보이는 기록 줄 수 — 나머지는 "외 N권" */
 const TYPE_ROWS = 3;
@@ -235,48 +237,37 @@ function TypeCard({
   );
 }
 
-/** 작품 한 줄 "제목 · 저자/감독" — 누르면 작품 상세 */
+/** 작품 한 줄 "제목 · 저자/감독" (+ 아직이면 "읽는 중" 꼬리표) — 누르면 작품 상세 */
 function WorkLine({
   workId,
   title,
   creators,
+  tag,
 }: {
   workId: string;
   title: string;
   creators: string[];
+  tag?: string;
 }) {
+  const { colors } = useTheme();
   const by = creators.slice(0, 2).join(', ');
   return (
     <Pressable
       accessibilityRole="link"
-      accessibilityLabel={`${title}${by ? `, ${by}` : ''} 상세`}
+      accessibilityLabel={`${title}${by ? `, ${by}` : ''}${tag ? `, ${tag}` : ''} 상세`}
       onPress={() => router.push({ pathname: '/work/[id]', params: { id: workId } })}
       style={({ hovered }: WebPressState) => [styles.workLine, { opacity: hovered ? 0.7 : 1 }]}>
-      <Text variant="body" numberOfLines={1}>
+      <Text variant="body" numberOfLines={1} style={styles.workText}>
         {title}
         {by ? <Text color="textSecondary">{` · ${by}`}</Text> : null}
       </Text>
-    </Pressable>
-  );
-}
-
-/** W1 올해 목표 — 머리 아래 한 줄 "2026년 목표  책 12/50권 · 영화 30/60편 ›". 없으면 "목표 정하기". 누르면 목표 고치기 */
-function YearGoals({ today }: { today: string }) {
-  const year = Number(today.slice(0, 4));
-  const { progress, loaded, hasGoal } = useGoalProgress(year);
-  if (!loaded) return null;
-  const parts = progress
-    .filter((p) => p.target != null)
-    .map((p) => `${TYPE_WORD[p.type].name} ${p.done}/${p.target}${TYPE_WORD[p.type].unit}`);
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityHint="올해 목표를 고쳐요"
-      onPress={openGoals}
-      style={({ hovered }: WebPressState) => [styles.goalLink, { opacity: hovered ? 0.7 : 1 }]}>
-      <Text variant="caption" color="textSecondary" style={!hasGoal && styles.underline}>
-        {hasGoal ? `${year}년 목표  ${parts.join(' · ')} ›` : `${year}년 목표 정하기`}
-      </Text>
+      {tag ? (
+        <View style={[styles.tag, { borderColor: colors.borderStrong }]}>
+          <Text variant="small" color="textSecondary">
+            {tag}
+          </Text>
+        </View>
+      ) : null}
     </Pressable>
   );
 }
@@ -313,20 +304,6 @@ function InProgressSection({ items, today }: { items: WorkListItem[]; today: str
           </Reveal>
         ))}
       </CardGrid>
-    </View>
-  );
-}
-
-/** 오늘의 문장 — 맨 끝에서 하루를 닫는 한 문장 (화면 폭 띠) */
-function QuoteSection({ today }: { today: string }) {
-  const { quote, next } = useTodayQuote(today);
-  if (!quote) return null;
-  return (
-    <View style={styles.section}>
-      <PageContainer>
-        <SectionHeader title="오늘의 문장" link="모아보기" onLink={() => router.push('/quotes')} />
-      </PageContainer>
-      <TodayQuoteBanner quote={quote} onNext={next} />
     </View>
   );
 }
@@ -369,21 +346,14 @@ function MonthPanel({
           />
         </View>
         <View
-          style={[styles.dayCol, twoColumn ? styles.dayColBeside : { borderColor: colors.border }]}
-          accessibilityLiveRegion="polite"
-          aria-live="polite">
-          <Text variant="title" accessibilityRole="header">
-            {`${Number(day.slice(8))}일`}
-          </Text>
-          {dayRecords.length ? (
-            dayRecords.map((r) => (
-              <WorkLine key={r.recordId} workId={r.workId} title={r.title} creators={r.creators} />
-            ))
-          ) : (
-            <Text variant="caption" color="textSecondary">
-              이 날은 기록이 없어요.
-            </Text>
-          )}
+          style={[styles.dayCol, twoColumn ? styles.dayColBeside : { borderColor: colors.border }]}>
+          <DayRecords
+            day={day}
+            records={dayRecords}
+            recordedDays={month.kinds.keys()}
+            today={today}
+            onDay={setPicked}
+          />
         </View>
       </View>
     </View>
@@ -412,39 +382,6 @@ function Count({ kind, value }: { kind: WorkType; value: number }) {
           {` ${word.unit}`}
         </Text>
       </Text>
-    </View>
-  );
-}
-
-function ReviewsSection() {
-  const { colors } = useTheme();
-  const reviews = useAllReviews();
-  const recent = reviews.data?.slice(0, 3) ?? [];
-  return (
-    <View style={[styles.card, styles.panel, panelColors(colors)]}>
-      <SectionHeader
-        title="최근 리뷰"
-        link={recent.length ? '전체 보기' : undefined}
-        onLink={() => router.push('/reviews')}
-      />
-      {recent.length ? (
-        <View>
-          {recent.map((r, i) => (
-            <View key={r.id} style={i > 0 && [styles.divided, { borderColor: colors.border }]}>
-              <ReviewFeedCard
-                item={r}
-                onPress={() => router.push({ pathname: '/work/[id]', params: { id: r.work.id } })}
-              />
-            </View>
-          ))}
-        </View>
-      ) : reviews.isPending ? null : (
-        <EmptyHint
-          text="아직 남긴 리뷰가 없어요. 다 보거나 읽은 작품에 쓸 수 있어요."
-          action="리뷰 쓸 작품 고르기"
-          onAction={() => router.push('/library')}
-        />
-      )}
     </View>
   );
 }
@@ -521,8 +458,15 @@ const styles = StyleSheet.create({
   panel: { padding: spacing.xl, gap: spacing.lg },
   typeCard: { flex: 1, padding: spacing.xl, gap: spacing.md },
   typeList: { flex: 1, gap: spacing.xs, minHeight: 22 * TYPE_ROWS + spacing.xs * 2 },
+  workText: { flexShrink: 1 },
+  tag: {
+    paddingHorizontal: spacing.xs,
+    borderRadius: radius.pill,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
   workLine: {
     flexDirection: 'row',
+    gap: spacing.sm,
     alignItems: 'center',
     minHeight: 22,
     alignSelf: 'flex-start',
@@ -531,8 +475,6 @@ const styles = StyleSheet.create({
   barRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   track: { flex: 1, height: 6, borderRadius: radius.pill, overflow: 'hidden' },
   fill: { height: '100%', borderRadius: radius.pill },
-  goalLink: { alignSelf: 'flex-start', minHeight: 32, justifyContent: 'center' },
-  underline: { textDecorationLine: 'underline' },
   monthBody: { flexDirection: 'row', gap: spacing.xxl, alignItems: 'flex-start' },
   monthLeft: { gap: spacing.lg },
   calendarCol: { width: 380 },
@@ -540,7 +482,6 @@ const styles = StyleSheet.create({
   count: { flex: 1, padding: spacing.md, borderRadius: radius.button, gap: spacing.xxs },
   dayCol: { gap: spacing.sm, paddingTop: spacing.lg, borderTopWidth: StyleSheet.hairlineWidth },
   dayColBeside: { flex: 1, paddingTop: 0, borderTopWidth: 0 },
-  divided: { borderTopWidth: StyleSheet.hairlineWidth },
   shelf: { flexDirection: 'row', gap: spacing.lg, width: '100%' },
   shelfItem: { gap: spacing.xs },
 });

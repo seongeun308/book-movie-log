@@ -206,7 +206,7 @@ const styles = StyleSheet.create({
   poster: { width: 84, height: 124, borderRadius: radius.cover },
   raised: { marginBottom: spacing.xl },
   shelfRow: { gap: 3, alignItems: 'flex-end' },
-  shelf: { height: 4, borderRadius: 2, marginTop: 2 },
+  shelf: { height: 4, borderRadius: radius.pill, marginTop: 2 },
   quoteCard: {
     width: 240,
     paddingVertical: spacing.xl,
@@ -222,7 +222,7 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     paddingVertical: spacing.lg,
   },
-  dot: { width: 6, height: 6, borderRadius: 3 },
+  dot: { width: 6, height: 6, borderRadius: radius.pill },
   dotActive: { width: 18 },
   actions: { gap: spacing.sm, paddingHorizontal: spacing.lg, paddingBottom: spacing.lg },
 });

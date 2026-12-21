@@ -14,6 +14,7 @@ export function ProgressFields({ form, onSubmit }: { form: ProgressForm; onSubmi
     <View style={styles.root}>
       <View style={styles.row}>
         <TextInput
+          autoComplete="off"
           value={form.value}
           onChangeText={form.change}
           placeholder="0"

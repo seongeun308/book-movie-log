@@ -323,7 +323,7 @@ const styles = StyleSheet.create({
   swatch: {
     width: 44,
     height: 44,
-    borderRadius: 22,
+    borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
   },

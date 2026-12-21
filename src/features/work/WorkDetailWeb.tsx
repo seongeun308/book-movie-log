@@ -793,7 +793,7 @@ const styles = StyleSheet.create({
   panel: { padding: spacing.xl, borderRadius: radius.card, borderWidth: 1, gap: spacing.lg },
   steps: { flexDirection: 'row', gap: spacing.xs },
   step: { flex: 1, gap: spacing.xs },
-  stepBar: { height: 6, borderRadius: 3 },
+  stepBar: { height: 6, borderRadius: radius.pill },
   divider: { height: StyleSheet.hairlineWidth },
   reviews: { gap: spacing.md, maxWidth: REVIEW_MAX_WIDTH },
   empty: {

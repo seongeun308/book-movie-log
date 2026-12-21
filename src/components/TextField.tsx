@@ -29,6 +29,8 @@ export function TextField({ label, required, style, ...rest }: Props) {
           { color: colors.text, borderColor: colors.borderStrong, backgroundColor: colors.card },
           style,
         ]}
+        // 작품 정보를 적는 칸 — 브라우저 자동완성 목록이 끼어들지 않게(필요하면 덮어씀)
+        autoComplete="off"
         {...rest}
       />
     </View>

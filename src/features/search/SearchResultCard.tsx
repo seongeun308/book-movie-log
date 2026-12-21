@@ -134,5 +134,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.sm,
     paddingVertical: 1,
   },
-  add: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  add: {
+    width: 36,
+    height: 36,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
 });

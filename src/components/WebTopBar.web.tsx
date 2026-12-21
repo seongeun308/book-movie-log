@@ -215,6 +215,7 @@ function SearchBox() {
       <View style={[styles.search, { backgroundColor: colors.surface }]}>
         <SymbolView name="magnifyingglass" tintColor={colors.textSecondary} size={16} />
         <TextInput
+          autoComplete="off"
           value={text}
           onChangeText={(v) => {
             setText(v);
@@ -300,7 +301,7 @@ const styles = StyleSheet.create({
   avatar: {
     width: 40,
     height: 40,
-    borderRadius: 20,
+    borderRadius: radius.pill,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',

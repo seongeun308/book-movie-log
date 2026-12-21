@@ -46,6 +46,7 @@ function GoalField({ form, type, year }: { form: GoalForm; type: WorkType; year:
           onPress={() => step(-1)}
         />
         <TextInput
+          autoComplete="off"
           value={value}
           onChangeText={(v) => form.change(type, v.replace(/[^\d]/g, ''))}
           placeholder="없음"
@@ -110,7 +111,7 @@ const styles = StyleSheet.create({
   root: { gap: spacing.lg },
   field: { gap: spacing.xs },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  dot: { width: 10, height: 10, borderRadius: 5 },
+  dot: { width: 10, height: 10, borderRadius: radius.pill },
   flex: { flex: 1 },
   input: {
     width: 72,

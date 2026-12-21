@@ -73,9 +73,7 @@ export function SearchResultsPage() {
   const [visible, setVisible] = useState({ key: '', count: EXTENT_BATCH_GROUPS });
   const resultKey = `${query}|${scope}`;
   const visibleCount = visible.key === resultKey ? visible.count : EXTENT_BATCH_GROUPS;
-  const extents = useSearchExtents(
-    stale ? [] : extentBatches([...books, ...movies], visibleCount),
-  );
+  const extents = useSearchExtents(stale ? [] : extentBatches([...books, ...movies], visibleCount));
   // 지금 보이는 곳(+반 화면)까지의 묶음 수를 스크롤 위치 비율로 어림 — 카드 높이가 거의 같아서 충분.
   // 화면 순서: 책 묶음 → 영화 묶음. 첫 화면은 onContentSizeChange 로
   const [viewport, setViewport] = useState(0);
@@ -231,6 +229,7 @@ function StartBox() {
         ]}>
         <SymbolView name="magnifyingglass" tintColor={colors.textSecondary} size={18} />
         <TextInput
+          autoComplete="off"
           value={text}
           onChangeText={setText}
           onSubmitEditing={submit}

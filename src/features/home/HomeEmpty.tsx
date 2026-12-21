@@ -120,6 +120,12 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   step: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 48 },
-  num: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  num: {
+    width: 24,
+    height: 24,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   flex: { flex: 1 },
 });

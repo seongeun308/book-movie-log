@@ -415,7 +415,7 @@ const styles = StyleSheet.create({
   stepDot: {
     width: 20,
     height: 20,
-    borderRadius: 10,
+    borderRadius: radius.pill,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
@@ -477,7 +477,7 @@ const styles = StyleSheet.create({
   swatch: {
     width: 40,
     height: 40,
-    borderRadius: 20,
+    borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
   },

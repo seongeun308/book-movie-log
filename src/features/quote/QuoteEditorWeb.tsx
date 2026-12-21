@@ -478,7 +478,7 @@ const styles = StyleSheet.create({
   close: {
     width: hitSize - 8,
     height: hitSize - 8,
-    borderRadius: 999,
+    borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -519,7 +519,7 @@ const styles = StyleSheet.create({
   swatch: {
     width: 40,
     height: 40,
-    borderRadius: 20,
+    borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
   },

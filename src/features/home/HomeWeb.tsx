@@ -378,7 +378,7 @@ const styles = StyleSheet.create({
   monthCard: { padding: spacing.lg, gap: spacing.md, alignItems: 'center' },
   counts: { flexDirection: 'row', gap: spacing.xl, alignSelf: 'stretch' },
   count: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
-  dot: { width: 8, height: 8, borderRadius: 4 },
+  dot: { width: 8, height: 8, borderRadius: radius.pill },
   shelf: { flexDirection: 'row', gap: spacing.lg, width: '100%' },
   shelfItem: { gap: spacing.xs },
 });

@@ -10,7 +10,7 @@ import type { WorkListItem } from '@/domain/workList';
 import { isWeb } from '@/lib/responsive';
 import type { WallPalette } from '@/theme/decor';
 import { hoverLift } from '@/theme/motion';
-import { fonts } from '@/theme/tokens';
+import { fonts, radius } from '@/theme/tokens';
 
 import { useLift } from '../useLift';
 import { Reveal } from '@/components/motion/Reveal';
@@ -133,7 +133,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     paddingHorizontal: 6,
     paddingVertical: 2,
-    borderRadius: 999,
+    borderRadius: radius.pill,
     backgroundColor: 'rgba(20,20,20,0.78)',
   },
   badgeText: { fontFamily: fonts.sansBold, fontSize: 11, lineHeight: 14, color: '#FFFFFF' },

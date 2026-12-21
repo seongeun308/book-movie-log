@@ -27,7 +27,7 @@ import {
 import { showSaveError } from '@/lib/saveError';
 import { useSetSpinePhoto } from '@/queries/covers';
 import { useWorkList } from '@/queries/workList';
-import { spacing } from '@/theme/tokens';
+import { radius, spacing } from '@/theme/tokens';
 
 export type SpinePhotoParams = { workId: string; uri: string; width: string; height: string };
 
@@ -244,7 +244,7 @@ const styles = StyleSheet.create({
   round: {
     width: 44,
     height: 44,
-    borderRadius: 22,
+    borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: 'rgba(255,255,255,0.14)',

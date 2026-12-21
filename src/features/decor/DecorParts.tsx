@@ -182,9 +182,7 @@ function ShelfPreview({
     return shown.map((r, i) => {
       const bookend = decor.props.bookend && i === shown.length - 1;
       const room =
-        inner -
-        (r.prop ? m.propWidth + m.gap : 0) -
-        (bookend ? m.bookendWidth + m.gap : 0);
+        inner - (r.prop ? m.propWidth + m.gap : 0) - (bookend ? m.bookendWidth + m.gap : 0);
       const fit: Book[] = [];
       let used = 0;
       for (const b of r.books) {
@@ -260,7 +258,11 @@ export function DecorOptions({
                 width={tile}
                 selected={decor.wall.frame === f}
                 onPress={() => setWall({ frame: f })}>
-                <View style={[styles.frameStage, { backgroundColor: wallSwatch('gallery', scheme).color }]}>
+                <View
+                  style={[
+                    styles.frameStage,
+                    { backgroundColor: wallSwatch('gallery', scheme).color },
+                  ]}>
                   <View
                     style={[
                       styles.frameSample,
@@ -324,9 +326,29 @@ export function DecorOptions({
               width={tile}
               selected={decor.shelf.material === m}
               onPress={() => setShelf({ material: m })}>
-              <View style={[styles.boardStage, { backgroundColor: shelfSwatch(decor.shelf.wallpaper, scheme).color }]}>
-                <View style={[styles.boardTop, { backgroundColor: look.boardTop, backgroundImage: look.boardImage ?? undefined }]} />
-                <View style={[styles.boardFront, { backgroundColor: look.boardFront, backgroundImage: look.boardImage ?? undefined }]} />
+              <View
+                style={[
+                  styles.boardStage,
+                  { backgroundColor: shelfSwatch(decor.shelf.wallpaper, scheme).color },
+                ]}>
+                <View
+                  style={[
+                    styles.boardTop,
+                    {
+                      backgroundColor: look.boardTop,
+                      backgroundImage: look.boardImage ?? undefined,
+                    },
+                  ]}
+                />
+                <View
+                  style={[
+                    styles.boardFront,
+                    {
+                      backgroundColor: look.boardFront,
+                      backgroundImage: look.boardImage ?? undefined,
+                    },
+                  ]}
+                />
               </View>
             </Tile>
           );
@@ -340,7 +362,9 @@ export function DecorOptions({
             width={tile}
             role="checkbox"
             selected={decor.shelf.props[p]}
-            onPress={() => setShelf({ props: { ...decor.shelf.props, [p]: !decor.shelf.props[p] } })}>
+            onPress={() =>
+              setShelf({ props: { ...decor.shelf.props, [p]: !decor.shelf.props[p] } })
+            }>
             <PropSample prop={p} wallpaper={decor.shelf} />
           </Tile>
         ))}
@@ -397,10 +421,7 @@ function Tile({
       accessibilityLabel={label}
       accessibilityState={{ selected, checked: selected }}
       onPress={onPress}
-      style={(s: WebPressState) => [
-        styles.tile,
-        { width, opacity: s.pressed ? 0.8 : 1 },
-      ]}>
+      style={(s: WebPressState) => [styles.tile, { width, opacity: s.pressed ? 0.8 : 1 }]}>
       {(s: WebPressState) => (
         <>
           <View
@@ -409,7 +430,11 @@ function Tile({
               {
                 width,
                 height: width,
-                borderColor: selected ? colors.text : s.hovered ? colors.borderStrong : colors.border,
+                borderColor: selected
+                  ? colors.text
+                  : s.hovered
+                    ? colors.borderStrong
+                    : colors.border,
                 borderWidth: selected ? 2 : 1,
               },
             ]}>
@@ -537,7 +562,7 @@ const styles = StyleSheet.create({
     top: 4,
     width: 18,
     height: 18,
-    borderRadius: 9,
+    borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
   },

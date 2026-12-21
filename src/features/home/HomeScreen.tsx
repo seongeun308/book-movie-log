@@ -219,6 +219,6 @@ const styles = StyleSheet.create({
   counts: { flexDirection: 'row', alignItems: 'center' },
   count: { flex: 1, gap: spacing.xxs },
   countHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
-  dot: { width: 8, height: 8, borderRadius: 4 },
+  dot: { width: 8, height: 8, borderRadius: radius.pill },
   divider: { width: StyleSheet.hairlineWidth, alignSelf: 'stretch', marginHorizontal: spacing.lg },
 });

@@ -491,12 +491,13 @@ const styles = StyleSheet.create({
     borderRadius: radius.button,
     paddingHorizontal: spacing.lg,
   },
-  oneLiner: { height: 48, fontFamily: fonts.sans, fontSize: 16 },
+  oneLiner: { height: 48, ...field.oneLiner },
   body: {
     minHeight: 420,
     paddingTop: spacing.lg,
     paddingBottom: spacing.lg,
-    ...field.editor,
+    ...field.text,
+    lineHeight: 26,
   },
   toolButton: {
     width: 40,

@@ -17,6 +17,7 @@ import { Donut } from '@/components/charts/Donut';
 import { LineChart } from '@/components/charts/LineChart';
 import { CardGrid } from '@/components/CardGrid';
 import { Cover } from '@/components/Cover';
+import { RollingNumber } from '@/components/motion/RollingNumber';
 import { Text } from '@/components/Text';
 import { periodShortLabel } from '@/domain/calendar';
 import { genreColor } from '@/domain/genre';
@@ -189,14 +190,18 @@ export function SummaryTile({ tile, big }: { tile: Tile; big?: boolean }) {
           {tile.title}
         </Text>
       </View>
-      <Text variant="title" style={big ? styles.tileBig : undefined}>
-        {tile.value}
-        {tile.unit ? (
-          <Text variant="body" color="textSecondary">
-            {` ${tile.unit}`}
-          </Text>
-        ) : null}
-      </Text>
+      <RollingNumber
+        value={tile.value}
+        style={big ? styles.tileBig : undefined}
+        accessibilityLabel={`${tile.value}${tile.unit ?? ''}`}
+        suffix={
+          tile.unit ? (
+            <Text variant="body" color="textSecondary">
+              {` ${tile.unit}`}
+            </Text>
+          ) : null
+        }
+      />
       <Text variant="small" color="textSecondary" numberOfLines={2}>
         {tile.note || ' '}
       </Text>

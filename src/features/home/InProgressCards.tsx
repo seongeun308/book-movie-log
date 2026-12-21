@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { FlatList, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { Cover } from '@/components/Cover';
+import { Reveal } from '@/components/motion/Reveal';
 import { StatusBadge } from '@/components/StatusBadge';
 import { Text } from '@/components/Text';
 import { formatMonthDay } from '@/domain/detail';
@@ -36,7 +37,11 @@ export function InProgressCards({ items, today }: { items: WorkListItem[]; today
       horizontal
       data={items}
       keyExtractor={(i) => i.workId}
-      renderItem={({ item }) => <InProgressCard item={item} width={cardWidth} today={today} />}
+      renderItem={({ item, index }) => (
+        <Reveal index={index}>
+          <InProgressCard item={item} width={cardWidth} today={today} />
+        </Reveal>
+      )}
       showsHorizontalScrollIndicator={false}
       snapToInterval={cardWidth + GAP}
       decelerationRate="fast"

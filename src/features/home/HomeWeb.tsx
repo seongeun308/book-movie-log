@@ -13,6 +13,7 @@ import {
 import { Button } from '@/components/Button';
 import { CardGrid } from '@/components/CardGrid';
 import { Cover } from '@/components/Cover';
+import { Reveal } from '@/components/motion/Reveal';
 import { PageContainer } from '@/components/PageContainer';
 import { Text } from '@/components/Text';
 import { recentDone, monthGreeting } from '@/domain/home';
@@ -185,8 +186,10 @@ function InProgressSection({ items, today }: { items: WorkListItem[]; today: str
       />
       {items.length ? (
         <CardGrid minItemWidth={300} maxColumns={3}>
-          {items.slice(0, IN_PROGRESS_MAX).map((it) => (
-            <InProgressCard key={it.workId} item={it} today={today} />
+          {items.slice(0, IN_PROGRESS_MAX).map((it, i) => (
+            <Reveal key={it.workId} index={i}>
+              <InProgressCard item={it} today={today} />
+            </Reveal>
           ))}
         </CardGrid>
       ) : (
@@ -319,28 +322,29 @@ function RecentShelf({ items }: { items: WorkListItem[] }) {
       />
       <View onLayout={onLayout} style={styles.shelf}>
         {width > 0
-          ? shown.map((it) => (
-              <Pressable
-                key={it.workId}
-                accessibilityRole="link"
-                accessibilityLabel={`${it.title} 상세`}
-                onPress={() => router.push({ pathname: '/work/[id]', params: { id: it.workId } })}
-                style={({ hovered }: WebPressState) => [
-                  styles.shelfItem,
-                  { width: coverWidth, opacity: hovered ? 0.85 : 1 },
-                ]}>
-                <Cover
-                  uri={it.coverUrl}
-                  cacheKey={it.coverCacheKey}
-                  title={it.title}
-                  type={it.type}
-                  width={coverWidth}
-                  fallbackColor={it.palette?.[0]}
-                />
-                <Text variant="caption" numberOfLines={1}>
-                  {it.title}
-                </Text>
-              </Pressable>
+          ? shown.map((it, i) => (
+              <Reveal key={it.workId} index={i}>
+                <Pressable
+                  accessibilityRole="link"
+                  accessibilityLabel={`${it.title} 상세`}
+                  onPress={() => router.push({ pathname: '/work/[id]', params: { id: it.workId } })}
+                  style={({ hovered }: WebPressState) => [
+                    styles.shelfItem,
+                    { width: coverWidth, opacity: hovered ? 0.85 : 1 },
+                  ]}>
+                  <Cover
+                    uri={it.coverUrl}
+                    cacheKey={it.coverCacheKey}
+                    title={it.title}
+                    type={it.type}
+                    width={coverWidth}
+                    fallbackColor={it.palette?.[0]}
+                  />
+                  <Text variant="caption" numberOfLines={1}>
+                    {it.title}
+                  </Text>
+                </Pressable>
+              </Reveal>
             ))
           : null}
       </View>

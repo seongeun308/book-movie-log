@@ -40,3 +40,18 @@ export const enterOffset = 12;
 
 /** 누를 때 줄어드는 비율 */
 export const pressScale = 0.97;
+
+/** 숫자가 굴러 바뀔 때(RollingNumber) 자릿수마다 늦게 출발하는 간격 — 왼쪽 자리부터 */
+export const rollStep = 30;
+
+/**
+ * 문장이 단어 단위로 차오를 때(Read along). 단어마다 step 씩 늦게, 다만 전체가 span 안에 끝나게
+ * 긴 문장은 간격을 줄임. 아직 안 읽힌 단어는 from 투명도로 흐리게 보임.
+ */
+export const readAlong = { step: 70, span: 1600, from: 0.18 } as const;
+
+/** 카드 hover 때 떠오르는 거리(px) */
+export const hoverLift = 2;
+
+/** 마우스를 따라 기우는 미리보기(Parallax ticket) — 최대 각도(도)와 원근 거리(px) */
+export const tilt = { max: 2.5, perspective: 900 } as const;

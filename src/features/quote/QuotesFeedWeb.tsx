@@ -12,6 +12,7 @@ import {
 import { Button } from '@/components/Button';
 import { Chip } from '@/components/Chip';
 import { MenuButton } from '@/components/MenuButton';
+import { Reveal } from '@/components/motion/Reveal';
 import { PageContainer } from '@/components/PageContainer';
 import { QuoteCard } from '@/components/QuoteCard';
 import { SearchField } from '@/components/SearchField';
@@ -76,6 +77,7 @@ export function QuotesFeedWeb() {
   const visible = sorted.slice(0, shown);
   const columns = gridColumns(width, MIN_CARD, GAP, 3);
   const cols = masonryColumns(visible, columns, quoteCardWeight);
+  const position = new Map(visible.map((q, i) => [q.id, i]));
 
   const changeSort = (s: FeedSort) => {
     if (s === 'shuffle') setOrder(shuffle((quotes.data ?? []).map((q) => q.id)));
@@ -200,7 +202,10 @@ export function QuotesFeedWeb() {
                 ? cols.map((col, i) => (
                     <View key={i} style={styles.column}>
                       {col.map((q) => (
-                        <FeedCard key={q.id} q={q} onMore={() => openMenu(q)} />
+                        // 30장씩 더 불러올 때도 새로 붙은 장만 앞에서부터 차례로
+                        <Reveal key={q.id} index={(position.get(q.id) ?? 0) % PAGE}>
+                          <FeedCard q={q} onMore={() => openMenu(q)} />
+                        </Reveal>
                       ))}
                     </View>
                   ))
@@ -220,27 +225,27 @@ export function QuotesFeedWeb() {
 function FeedCard({ q, onMore }: { q: QuoteFeedItem; onMore: () => void }) {
   const sub = quoteThemeColors[q.theme].sub;
   return (
-    <View>
-      <QuoteCard
-        text={q.text}
-        theme={q.theme}
-        memo={q.memo}
-        footer={[q.work.title, quoteFooter(q.work.type, q)].join(' · ')}
-        onPress={() => router.push({ pathname: '/work/[id]', params: { id: q.work.id } })}
-        accessibilityHint="작품 상세로 가요"
-        menuSpace
-      />
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="카드 더 보기"
-        onPress={onMore}
-        style={({ hovered }: WebPressState) => [
-          styles.more,
-          { backgroundColor: hovered ? 'rgba(127,127,127,0.18)' : 'transparent' },
-        ]}>
-        <SymbolView name="ellipsis" tintColor={sub} size={18} />
-      </Pressable>
-    </View>
+    <QuoteCard
+      text={q.text}
+      theme={q.theme}
+      memo={q.memo}
+      footer={[q.work.title, quoteFooter(q.work.type, q)].join(' · ')}
+      onPress={() => router.push({ pathname: '/work/[id]', params: { id: q.work.id } })}
+      accessibilityHint="작품 상세로 가요"
+      menuSpace
+      accessory={
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="카드 더 보기"
+          onPress={onMore}
+          style={({ hovered }: WebPressState) => [
+            styles.more,
+            { backgroundColor: hovered ? 'rgba(127,127,127,0.18)' : 'transparent' },
+          ]}>
+          <SymbolView name="ellipsis" tintColor={sub} size={18} />
+        </Pressable>
+      }
+    />
   );
 }
 

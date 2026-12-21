@@ -1,6 +1,14 @@
+import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text as RNText, View } from 'react-native';
+import Animated, {
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated';
 
 import type { QuoteTheme } from '@/domain/quote';
+import { duration, easing, hoverLift } from '@/theme/motion';
 import { quoteThemeColors } from '@/theme/quoteThemes';
 import { fonts, radius, spacing } from '@/theme/tokens';
 
@@ -18,9 +26,11 @@ type Props = {
   accessibilityHint?: string;
   /** 오른쪽 위에 더보기 버튼을 얹을 때 첫 줄이 가리지 않게 (웹 W15) */
   menuSpace?: boolean;
+  /** 카드 위에 얹는 버튼(더보기) — 카드 버튼 밖에 두되 hover 때 카드와 함께 떠오름 */
+  accessory?: ReactNode;
 };
 
-/** 문장 카드 (04 · 04-2 · 13 미리보기 · 20) — 세리프 본문 */
+/** 문장 카드 (04 · 04-2 · 13 미리보기 · 20) — 세리프 본문. 누를 수 있으면 웹 hover 때 살짝 떠오름 */
 export function QuoteCard({
   text,
   theme,
@@ -31,8 +41,21 @@ export function QuoteCard({
   onPress,
   accessibilityHint,
   menuSpace,
+  accessory,
 }: Props) {
   const c = quoteThemeColors[theme];
+  const reduced = useReducedMotion();
+  const lift = useSharedValue(0);
+  const liftStyle = useAnimatedStyle(() => ({ transform: [{ translateY: -lift.get() }] }));
+  const hover = (on: boolean) => {
+    if (reduced) return;
+    lift.set(
+      withTiming(on ? hoverLift : 0, {
+        duration: duration.fast,
+        easing: on ? easing.out : easing.in,
+      }),
+    );
+  };
   const size = compact ? 14 : large ? 19 : 16;
   const body = (
     <View
@@ -63,14 +86,21 @@ export function QuoteCard({
     </View>
   );
   if (!onPress) return body;
+  // hover 는 카드와 얹은 버튼을 함께 감싼 쪽에서 — 더보기에 올려도 카드가 내려앉지 않게
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityHint={accessibilityHint}
-      onPress={onPress}
-      style={({ pressed }) => ({ opacity: pressed ? 0.8 : 1 })}>
-      {body}
-    </Pressable>
+    <Animated.View
+      style={liftStyle}
+      onPointerEnter={() => hover(true)}
+      onPointerLeave={() => hover(false)}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityHint={accessibilityHint}
+        onPress={onPress}
+        style={({ pressed }) => ({ opacity: pressed ? 0.8 : 1 })}>
+        {body}
+      </Pressable>
+      {accessory}
+    </Animated.View>
   );
 }
 

@@ -7,6 +7,7 @@ import type { WebPressState } from '@/lib/responsive';
 import { useTheme } from '@/theme/ThemeProvider';
 import { field, hitSize, radius, spacing } from '@/theme/tokens';
 
+import { GoalWarning } from './GoalWarning';
 import { GOAL_SCOPES, type GoalForm, type GoalScope } from './useGoalForm';
 
 /** 올해 · 이번 달 × 책 · 영화 목표 입력 — 숫자 칸 + −/+ (iOS 시트 · 웹 모달 공용) */
@@ -30,12 +31,14 @@ export function GoalFields({ form, year }: { form: GoalForm; year: number }) {
           ))}
           {scope === 'year' ? (
             <View style={[styles.rule, { backgroundColor: colors.border }]} />
-          ) : null}
+          ) : (
+            <GoalWarning form={form} />
+          )}
         </View>
       ))}
       <Text variant="caption" color="textSecondary">
-        그 기간에 완료한 회차를 세요 (같은 작품을 두 번 끝내면 2). 비우면 목표를 지워요. 이번 달
-        목표대로 가면 올해 목표와 어긋날 때는 저장 전에 알려 드려요.
+        그 기간에 완료한 회차를 세요 (같은 작품을 두 번 끝내면 2). 비우면 목표를 지워요. 올해 목표와
+        이번 달 목표는 따로 정해요.
       </Text>
     </View>
   );

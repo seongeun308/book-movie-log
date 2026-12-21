@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { StyleSheet, View, type ViewStyle } from 'react-native';
 import Animated, {
   useAnimatedStyle,
@@ -9,8 +9,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
-import { Reveal } from '@/components/motion/Reveal';
-import { duration, easing, stagger } from '@/theme/motion';
+import { duration, easing, stageOffset, stagger } from '@/theme/motion';
 import { genreColors, palettes, radius, spacing } from '@/theme/tokens';
 
 /**
@@ -74,9 +73,9 @@ export function LandingScene({ compact }: { compact: boolean }) {
         <Animated.View style={[styles.strip, drift]}>
           {[0, 1].map((set) =>
             ITEMS.map((it, i) => (
-              <Reveal key={`${set}-${i}`} index={set === 0 ? i : stagger.max} stage>
+              <StageIn key={`${set}-${i}`} index={set === 0 ? i : stagger.max}>
                 <Shape item={it} />
-              </Reveal>
+              </StageIn>
             )),
           )}
         </Animated.View>
@@ -84,6 +83,30 @@ export function LandingScene({ compact }: { compact: boolean }) {
       </View>
     </View>
   );
+}
+
+/**
+ * 장면 물건·문구가 올라오는 연출(duration.stage) — 앞쪽부터 차례로, 동작 줄이기면 페이드만.
+ * entering 레이아웃 애니메이션은 웹에서 원근 변환 안의 자리를 잘못 재고
+ * 백그라운드 탭에서 숨김으로 남을 수 있어 shared value 로 직접 함.
+ */
+export function StageIn({ index, children }: { index: number; children: ReactNode }) {
+  const reduced = useReducedMotion();
+  const p = useSharedValue(0);
+  useEffect(() => {
+    const delay = Math.min(index, stagger.max) * stagger.step;
+    p.set(
+      withDelay(
+        delay,
+        withTiming(1, { duration: reduced ? duration.fast : duration.stage, easing: easing.out }),
+      ),
+    );
+  }, [index, reduced, p]);
+  const style = useAnimatedStyle(() => ({
+    opacity: p.get(),
+    transform: [{ translateY: reduced ? 0 : (1 - p.get()) * stageOffset }],
+  }));
+  return <Animated.View style={style}>{children}</Animated.View>;
 }
 
 /** 표지·포스터·책등 도형. 제목 자리는 짧은 막대로만, 왼쪽 빛 · 오른쪽 그늘로 두께감 */

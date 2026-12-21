@@ -16,7 +16,7 @@ import { stagger } from '@/theme/motion';
 import { fonts, palettes, radius, spacing } from '@/theme/tokens';
 
 import { DevSampleSignIn } from './DevSampleSignIn';
-import { LandingScene } from './LandingScene';
+import { LandingScene, StageIn } from './LandingScene';
 import { LegalConsentNote } from './LegalConsentNote';
 import { SocialButton } from './SocialButton';
 
@@ -62,7 +62,7 @@ export function LoginScreen() {
           Book Movie Log
         </Text>
         <LandingScene compact={!wide} />
-        <Reveal index={stagger.max / 2} stage>
+        <StageIn index={stagger.max / 2}>
           <View style={[styles.heroTexts, styles.heroPad]}>
             <Text
               role="heading"
@@ -90,7 +90,7 @@ export function LoginScreen() {
               </Text>
             )}
           </View>
-        </Reveal>
+        </StageIn>
       </View>
 
       <View style={[styles.panel, wide && styles.panelWide, { backgroundColor: colors.card }]}>

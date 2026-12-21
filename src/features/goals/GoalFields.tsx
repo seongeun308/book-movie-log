@@ -7,30 +7,61 @@ import type { WebPressState } from '@/lib/responsive';
 import { useTheme } from '@/theme/ThemeProvider';
 import { field, hitSize, radius, spacing } from '@/theme/tokens';
 
-import type { GoalForm } from './useGoalForm';
+import { GOAL_SCOPES, type GoalForm, type GoalScope } from './useGoalForm';
 
-/** 책 · 영화 목표 입력 — 숫자 칸 + −/+ (iOS 시트 · 웹 모달 공용) */
+/** 올해 · 이번 달 × 책 · 영화 목표 입력 — 숫자 칸 + −/+ (iOS 시트 · 웹 모달 공용) */
 export function GoalFields({ form, year }: { form: GoalForm; year: number }) {
+  const { colors } = useTheme();
   return (
     <View style={styles.root}>
-      {GOAL_TYPES.map((type) => (
-        <GoalField key={type} form={form} type={type} year={year} />
+      {GOAL_SCOPES.map((scope) => (
+        <View key={scope} style={styles.section}>
+          <Text variant="small" color="textSecondary">
+            {scopeTitle(scope, year, form.month)}
+          </Text>
+          {GOAL_TYPES.map((type) => (
+            <GoalField
+              key={type}
+              form={form}
+              scope={scope}
+              type={type}
+              label={`${scopeTitle(scope, year, form.month)} ${GOAL_LABEL[type]}`}
+            />
+          ))}
+          {scope === 'year' ? (
+            <View style={[styles.rule, { backgroundColor: colors.border }]} />
+          ) : null}
+        </View>
       ))}
       <Text variant="caption" color="textSecondary">
-        {year}년에 완료한 회차를 세요 (같은 작품을 두 번 끝내면 2). 비우면 목표를 지워요.
+        그 기간에 완료한 회차를 세요 (같은 작품을 두 번 끝내면 2). 비우면 목표를 지워요. 이번 달
+        목표대로 가면 올해 목표와 어긋날 때는 저장 전에 알려 드려요.
       </Text>
     </View>
   );
 }
 
-function GoalField({ form, type, year }: { form: GoalForm; type: WorkType; year: number }) {
+const scopeTitle = (scope: GoalScope, year: number, month: number) =>
+  scope === 'year' ? `${year}년 목표` : `${month}월 목표`;
+
+function GoalField({
+  form,
+  scope,
+  type,
+  label: scopeLabel,
+}: {
+  form: GoalForm;
+  scope: GoalScope;
+  type: WorkType;
+  label: string;
+}) {
   const { colors } = useTheme();
-  const value = form.valueOf(type);
-  const error = form.errorOf(type);
+  const value = form.valueOf(scope, type);
+  const error = form.errorOf(scope, type);
   const n = /^\d+$/.test(value.trim()) ? Number(value) : 0;
   const step = (d: number) =>
-    form.change(type, String(Math.min(GOAL_MAX, Math.max(1, (n || 0) + d))));
-  const label = `${year}년 ${GOAL_LABEL[type]} 목표`;
+    form.change(scope, type, String(Math.min(GOAL_MAX, Math.max(1, (n || 0) + d))));
+  const label = `${scopeLabel} 목표`;
   return (
     <View style={styles.field}>
       <View style={styles.row}>
@@ -40,15 +71,11 @@ function GoalField({ form, type, year }: { form: GoalForm; type: WorkType; year:
         <Text variant="bodyMedium" style={styles.flex}>
           {GOAL_LABEL[type]}
         </Text>
-        <StepButton
-          label="−"
-          a11y={`${GOAL_LABEL[type]} 목표 하나 줄이기`}
-          onPress={() => step(-1)}
-        />
+        <StepButton label="−" a11y={`${label} 하나 줄이기`} onPress={() => step(-1)} />
         <TextInput
           autoComplete="off"
           value={value}
-          onChangeText={(v) => form.change(type, v.replace(/[^\d]/g, ''))}
+          onChangeText={(v) => form.change(scope, type, v.replace(/[^\d]/g, ''))}
           placeholder="없음"
           placeholderTextColor={colors.textDisabled}
           keyboardType="number-pad"
@@ -68,11 +95,7 @@ function GoalField({ form, type, year }: { form: GoalForm; type: WorkType; year:
         <Text variant="body" color="textSecondary" style={styles.unit}>
           {GOAL_UNIT[type]}
         </Text>
-        <StepButton
-          label="+"
-          a11y={`${GOAL_LABEL[type]} 목표 하나 늘리기`}
-          onPress={() => step(1)}
-        />
+        <StepButton label="+" a11y={`${label} 하나 늘리기`} onPress={() => step(1)} />
       </View>
       {error ? (
         <Text variant="caption" color="danger">
@@ -109,6 +132,8 @@ function StepButton({
 
 const styles = StyleSheet.create({
   root: { gap: spacing.lg },
+  section: { gap: spacing.md },
+  rule: { height: StyleSheet.hairlineWidth, marginTop: spacing.xs },
   field: { gap: spacing.xs },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   dot: { width: 10, height: 10, borderRadius: radius.pill },

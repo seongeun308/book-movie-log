@@ -9,15 +9,14 @@ import { useGoalProgress } from '@/queries/goals';
 import { useTheme } from '@/theme/ThemeProvider';
 import { numeric, spacing } from '@/theme/tokens';
 
-import { TodayQuoteCard } from './TodayQuoteCard';
-import { useThisMonth, useTodayQuote } from './useHomeModel';
+import type { useThisMonth } from './useHomeModel';
 
 const UNIT = { book: '권', movie: '편' } as const;
 const NAME = { book: '책', movie: '영화' } as const;
 
 /**
  * W1 홈 머리 — 잡지 표지처럼. 왼쪽: 작은 "12월," + 달마다 다른 큰 포인트 문구 + 한 줄 요약(명조)
- * + 굵은 선 아래 숫자 줄(기록한 날 · 올해 목표). 그 아래 오늘의 문장 카드(화면 폭).
+ * + 굵은 선 아래 숫자 줄(기록한 날 · 올해 목표). 목표와 짝인 책 · 영화 상자는 바로 아래(HomeWeb).
  */
 export function HomeHero({
   today,
@@ -29,7 +28,6 @@ export function HomeHero({
   wide: boolean;
 }) {
   const { colors } = useTheme();
-  const { quote, next } = useTodayQuote(today);
   return (
     <View style={styles.hero}>
       <View style={styles.main}>
@@ -51,7 +49,6 @@ export function HomeHero({
           <GoalFigures today={today} />
         </View>
       </View>
-      {quote ? <TodayQuoteCard quote={quote} onNext={next} wide={wide} /> : null}
     </View>
   );
 }

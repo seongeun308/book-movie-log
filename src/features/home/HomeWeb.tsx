@@ -37,7 +37,8 @@ import { SectionHeader } from './SectionHeader';
 import { DayRecords } from './DayRecords';
 import { HomeHero } from './HomeHero';
 import { ReviewIssue } from './ReviewIssue';
-import { useThisMonth } from './useHomeModel';
+import { TodayQuoteCard } from './TodayQuoteCard';
+import { useThisMonth, useTodayQuote } from './useHomeModel';
 
 /** 섹션 사이 간격 (SCREENS W 공통 48~56px) */
 const SECTION_GAP = 52;
@@ -110,6 +111,8 @@ function Dashboard({ items }: { items: WorkListItem[] }) {
         <TypeCard type="movie" entries={month.entries} loaded={month.loaded} />
       </PageContainer>
 
+      <QuoteBand today={today} wide={twoColumn} />
+
       <PageContainer>
         <InProgressSection items={inProgressFirst(items)} today={today} />
       </PageContainer>
@@ -127,6 +130,13 @@ function Dashboard({ items }: { items: WorkListItem[] }) {
       </PageContainer>
     </View>
   );
+}
+
+/** 오늘의 문장 — 책 · 영화 상자 아래 화면 폭 띠. 문장이 없으면 안 보임 */
+function QuoteBand({ today, wide }: { today: IsoDate; wide: boolean }) {
+  const { quote, next } = useTodayQuote(today);
+  if (!quote) return null;
+  return <TodayQuoteCard quote={quote} onNext={next} wide={wide} />;
 }
 
 /** 처음 불러오는 동안 — 머리 · 책/영화 카드 · 지금 읽는 중 · 이번 달 기록 자리를 같은 모양으로 비워 둠 */

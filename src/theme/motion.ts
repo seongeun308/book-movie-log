@@ -40,3 +40,6 @@ export const enterOffset = 12;
 
 /** 누를 때 줄어드는 비율 */
 export const pressScale = 0.97;
+
+/** 웹 hover 로 작품(액자 · 책등 · 더미)이 떠오르는 거리(px) — 그림자 대신 미세한 이동 */
+export const hoverLift = 3;

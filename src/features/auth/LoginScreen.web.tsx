@@ -13,7 +13,7 @@ import {
 } from '@/queries/auth';
 import { useTheme } from '@/theme/ThemeProvider';
 import { stagger } from '@/theme/motion';
-import { fonts, palettes, radius, spacing } from '@/theme/tokens';
+import { palettes, radius, spacing, typography } from '@/theme/tokens';
 
 import { DevSampleSignIn } from './DevSampleSignIn';
 import { LandingScene, StageIn } from './LandingScene';
@@ -150,16 +150,10 @@ const styles = StyleSheet.create({
   heroPad: { paddingHorizontal: spacing.xxl },
   heroTexts: { gap: spacing.xl },
   // 큰 명조 — 화면에서 가장 먼저 읽히는 한 줄
-  headline: {
-    fontFamily: fonts.serifBold,
-    fontSize: 34,
-    lineHeight: 46,
-    letterSpacing: -0.6,
-    wordBreak: 'keep-all',
-  } as TextStyle,
-  headlineWide: { fontSize: 52, lineHeight: 66, letterSpacing: -1 },
+  headline: { ...typography.display, wordBreak: 'keep-all' } as TextStyle,
+  headlineWide: typography.displayWide,
   onHero: { color: brand.onMovie },
-  onHeroSoft: { color: 'rgba(255,255,255,0.78)' },
+  onHeroSoft: { color: brand.onOverlaySoft },
   features: { flexDirection: 'row', gap: spacing.xl, maxWidth: 640 },
   feature: { flex: 1, gap: spacing.xxs },
   panel: { padding: spacing.xxl, alignItems: 'center' },

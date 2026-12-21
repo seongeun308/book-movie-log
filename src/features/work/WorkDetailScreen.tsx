@@ -155,7 +155,7 @@ function Detail({ data, initialRecordId }: { data: WorkDetail; initialRecordId?:
             />
             {coverBusy ? (
               <View style={styles.coverBusy}>
-                <ActivityIndicator color="#fff" />
+                <ActivityIndicator color={colors.onOverlay} />
               </View>
             ) : null}
           </Pressable>

@@ -281,7 +281,7 @@ function Hero({
   scrollY: SharedValue<number>;
   onHeight: (h: number) => void;
 }) {
-  const { colors, scheme } = useTheme();
+  const { colors } = useTheme();
   const reduced = useReducedMotion();
   const [height, setHeight] = useState(0);
   const { cover, edition } = model;
@@ -328,7 +328,7 @@ function Hero({
           style={[
             StyleSheet.absoluteFill,
             {
-              backgroundColor: scheme === 'dark' ? 'rgba(18,18,20,0.78)' : 'rgba(250,250,250,0.8)',
+              backgroundColor: colors.scrim,
             },
           ]}
         />
@@ -354,7 +354,7 @@ function Hero({
             />
             {model.coverBusy ? (
               <View style={styles.coverBusy}>
-                <ActivityIndicator color="#fff" />
+                <ActivityIndicator color={colors.onOverlay} />
               </View>
             ) : null}
           </Pressable>

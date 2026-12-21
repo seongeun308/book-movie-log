@@ -29,7 +29,7 @@ import type { WebPressState } from '@/lib/responsive';
 import { useAllQuotes, useDeleteQuote, type QuoteFeedItem } from '@/queries/reviews';
 import { quoteThemeColors } from '@/theme/quoteThemes';
 import { useTheme } from '@/theme/ThemeProvider';
-import { radius, spacing } from '@/theme/tokens';
+import { radius, spacing, tint } from '@/theme/tokens';
 
 import { quoteFooter } from './quoteFooter';
 
@@ -240,7 +240,7 @@ function FeedCard({ q, onMore }: { q: QuoteFeedItem; onMore: () => void }) {
           onPress={onMore}
           style={({ hovered }: WebPressState) => [
             styles.more,
-            { backgroundColor: hovered ? 'rgba(127,127,127,0.18)' : 'transparent' },
+            { backgroundColor: hovered ? tint.hover : 'transparent' },
           ]}>
           <SymbolView name="ellipsis" tintColor={sub} size={18} />
         </Pressable>

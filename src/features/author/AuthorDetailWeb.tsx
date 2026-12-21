@@ -6,12 +6,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { CardGrid } from '@/components/CardGrid';
 import { FullBleed, PageContainer } from '@/components/PageContainer';
 import { Text } from '@/components/Text';
-import {
-  Biography,
-  MineSummary,
-  PersonPhoto,
-  PersonWorkRow,
-} from '@/features/person/PersonParts';
+import { Biography, MineSummary, PersonPhoto, PersonWorkRow } from '@/features/person/PersonParts';
 import { useTheme } from '@/theme/ThemeProvider';
 import { radius, spacing } from '@/theme/tokens';
 
@@ -23,7 +18,7 @@ import type { AuthorModel } from './useAuthorModel';
  * 히어로(사진 · 이름 · 직업 · 생년) → MY(읽은 책) → 저서(2열 카드).
  */
 export function AuthorDetailWeb({ model }: { model: AuthorModel }) {
-  const { colors, scheme } = useTheme();
+  const { colors } = useTheme();
   const { data, add } = model;
   if (!data) return null;
   const { author } = data;
@@ -49,8 +44,7 @@ export function AuthorDetailWeb({ model }: { model: AuthorModel }) {
             style={[
               StyleSheet.absoluteFill,
               {
-                backgroundColor:
-                  scheme === 'dark' ? 'rgba(18,18,20,0.78)' : 'rgba(250,250,250,0.8)',
+                backgroundColor: colors.scrim,
               },
             ]}
           />
@@ -119,8 +113,15 @@ export function AuthorDetailWeb({ model }: { model: AuthorModel }) {
           {author.biography ? (
             <Section title="소개">
               <View
-                style={[styles.panel, { backgroundColor: colors.card, borderColor: colors.border }]}>
-                <Biography text={author.biography} layout="web" sources={biographySources(author)} />
+                style={[
+                  styles.panel,
+                  { backgroundColor: colors.card, borderColor: colors.border },
+                ]}>
+                <Biography
+                  text={author.biography}
+                  layout="web"
+                  sources={biographySources(author)}
+                />
               </View>
               <AuthorSource author={author} byName={data.byName} />
             </Section>

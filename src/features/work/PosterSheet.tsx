@@ -99,7 +99,7 @@ export function PosterSheet() {
                   ) : null}
                   {setPoster.isPending && setPoster.variables === p.path ? (
                     <View style={styles.busy}>
-                      <ActivityIndicator color="#fff" />
+                      <ActivityIndicator color={colors.onOverlay} />
                     </View>
                   ) : null}
                 </View>

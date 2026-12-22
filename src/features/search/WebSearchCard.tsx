@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { Cover } from '@/components/Cover';
+import { HeartButton } from '@/components/HeartButton';
 import { SymbolView } from '@/components/Symbol';
 import { Text } from '@/components/Text';
 import { formatRating } from '@/domain/rating';
@@ -17,6 +18,7 @@ import {
 } from '@/domain/search';
 import { REWATCH_LABEL, START_ACTIONS, statusLabel } from '@/domain/status';
 import type { RecordStatus } from '@/domain/types';
+import type { useSearchFavorites } from '@/features/favorites/useSearchFavorites';
 import type { WebPressState } from '@/lib/responsive';
 import type { RecordedSummary } from '@/queries/works';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -30,6 +32,7 @@ type Props = {
   onStart: (item: SearchItem, status: RecordStatus) => void;
   /** 표지·제목을 누르면 작품 상세 */
   onOpen: (item: SearchItem) => void;
+  favorites: ReturnType<typeof useSearchFavorites>;
   busyId: string | null;
   disabled: boolean;
 };
@@ -43,7 +46,7 @@ function editionName(i: SearchItem) {
 
 /**
  * W10 검색 결과 카드 — 표지 · 제목 · 저자/감독 · 출판사 · 연도 · 쪽수/러닝타임, 인물로 찾은 이유, 판본 묶음(칩으로 고르기),
- * 카드에서 바로 상태 버튼 → W11. 이미 기록한 작품은 "이미 기록했어요 · N회 · ★" + 기록 보기 / 다시 읽기.
+ * 오른쪽 위 하트로 찜, 카드에서 바로 상태 버튼 → W11. 이미 기록한 작품은 "이미 기록했어요 · N회 · ★" + 기록 보기 / 다시 읽기.
  */
 export function WebSearchCard({
   group,
@@ -51,6 +54,7 @@ export function WebSearchCard({
   extents,
   onStart,
   onOpen,
+  favorites,
   busyId,
   disabled,
 }: Props) {
@@ -240,6 +244,14 @@ export function WebSearchCard({
           )}
         </View>
       </View>
+      <HeartButton
+        title={item.title}
+        favorite={favorites.isFavorite(item)}
+        busy={favorites.isSaving(item)}
+        disabled={!favorites.ready}
+        onPress={() => favorites.toggle(item)}
+        style={styles.heart}
+      />
     </View>
   );
 }
@@ -254,6 +266,8 @@ const styles = StyleSheet.create({
     height: '100%',
   },
   body: { flex: 1, gap: spacing.sm, minWidth: 0 },
+  // 누르는 자리(44)는 두고 하트가 카드 모서리에 맞게
+  heart: { marginTop: -spacing.sm, marginRight: -spacing.sm, marginLeft: -spacing.sm },
   info: { gap: 2, alignSelf: 'flex-start' },
   hovered: { opacity: 0.75 },
   editions: { gap: spacing.xs },

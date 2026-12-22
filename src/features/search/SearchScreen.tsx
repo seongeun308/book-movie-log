@@ -19,6 +19,7 @@ import { useWarmUpSearch, useWorkSearch } from '@/queries/works';
 import { useTheme } from '@/theme/ThemeProvider';
 import { field, radius, spacing } from '@/theme/tokens';
 
+import { useSearchFavorites } from '@/features/favorites/useSearchFavorites';
 import { SearchedPeople } from '@/features/person/SearchedPeople';
 
 import { goBarcode } from './goBarcode';
@@ -65,6 +66,7 @@ function MobileSearch() {
   const query = useSearchQuery(text);
   const search = useWorkSearch(query, scope);
   const { choose, openDetail, pending, importingId } = useAddFromSearch();
+  const favorites = useSearchFavorites();
 
   const groups = search.data ? groupSearchItems(search.data.items) : [];
 
@@ -101,6 +103,12 @@ function MobileSearch() {
         nested={nested}
         busy={importingId === i.sourceId}
         disabled={pending}
+        favorite={{
+          on: favorites.isFavorite(i),
+          saving: favorites.isSaving(i),
+          ready: favorites.ready,
+          onToggle: () => favorites.toggle(i),
+        }}
         onPress={() => openDetail(i)}
         onAdd={() => choose(i)}
       />

@@ -34,6 +34,7 @@ import {
 import { useTheme } from '@/theme/ThemeProvider';
 import { fonts, radius, spacing } from '@/theme/tokens';
 
+import { useSearchFavorites } from '@/features/favorites/useSearchFavorites';
 import { SearchedPeople } from '@/features/person/SearchedPeople';
 
 import { EmptyState, ErrorState } from './SearchStates';
@@ -58,6 +59,7 @@ export function SearchResultsPage() {
   // 범위는 화면에서 거름 — 칩을 바꿔도 새 요청 없음 (queries/works useWorkSearch)
   const search = useWorkSearch(query, scope);
   const add = useAddFromSearch();
+  const favorites = useSearchFavorites();
 
   const groups = search.data ? groupSearchItems(search.data.items) : [];
   const recordedIds = groups.flatMap((g) =>
@@ -97,6 +99,7 @@ export function SearchResultsPage() {
         byWork={byWork}
         extents={extents}
         add={add}
+        favorites={favorites}
       />
     ) : null;
 
@@ -174,6 +177,7 @@ function Section({
   byWork,
   extents,
   add,
+  favorites,
 }: {
   title: string;
   count: number;
@@ -181,6 +185,7 @@ function Section({
   byWork: Map<string, RecordedSummary>;
   extents: Record<string, SearchExtent> | undefined;
   add: ReturnType<typeof useAddFromSearch>;
+  favorites: ReturnType<typeof useSearchFavorites>;
 }) {
   return (
     <View style={styles.section}>
@@ -201,6 +206,7 @@ function Section({
               extents={extents}
               onStart={add.startWith}
               onOpen={add.openDetail}
+              favorites={favorites}
               busyId={add.importingId}
               disabled={add.pending}
             />

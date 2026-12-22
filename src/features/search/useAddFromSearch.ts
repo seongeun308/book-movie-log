@@ -1,10 +1,12 @@
 import { router } from 'expo-router';
 
+import { knownWork } from '@/domain/favorite';
 import type { SearchItem } from '@/domain/search';
 import { REWATCH_LABEL } from '@/domain/status';
 import type { RecordStatus } from '@/domain/types';
 import { Alert } from '@/lib/alert';
-import { ApiError, useImportWork } from '@/queries/works';
+import { useFavorites } from '@/queries/favorites';
+import { ApiError, importInputOf, useImportWork } from '@/queries/works';
 
 export const goManual = () => router.push('/manual-add');
 
@@ -17,6 +19,7 @@ type Mode = 'create' | 'newRound';
  */
 export function useAddFromSearch({ detailFrom = 'search' }: { detailFrom?: string | null } = {}) {
   const importWork = useImportWork();
+  const favorites = useFavorites();
   const importing = importWork.isPending ? importWork.variables : null;
 
   const openSheet = (
@@ -44,27 +47,18 @@ export function useAddFromSearch({ detailFrom = 'search' }: { detailFrom?: strin
     attachToWorkId: string | undefined,
     next: (workId: string, editionId: string | null) => void,
   ) =>
-    importWork.mutate(
-      item.type === 'movie'
-        ? {
-            type: 'movie',
-            source: item.source === 'kobis' ? 'kobis' : 'tmdb',
-            sourceId: item.sourceId,
-          }
-        : { type: 'book', isbn13: item.isbn13 ?? item.sourceId, attachToWorkId },
-      {
-        onSuccess: ({ workId, editionId }) => next(workId, editionId),
-        onError: (e) =>
-          Alert.alert(
-            item.type === 'movie' ? '영화 정보를 불러오지 못했어요' : '책 정보를 불러오지 못했어요',
-            e instanceof ApiError ? e.message : '잠시 후 다시 시도해 주세요.',
-            [
-              { text: '직접 등록하기', onPress: goManual },
-              { text: '확인', style: 'cancel' },
-            ],
-          ),
-      },
-    );
+    importWork.mutate(importInputOf(item, attachToWorkId), {
+      onSuccess: ({ workId, editionId }) => next(workId, editionId),
+      onError: (e) =>
+        Alert.alert(
+          item.type === 'movie' ? '영화 정보를 불러오지 못했어요' : '책 정보를 불러오지 못했어요',
+          e instanceof ApiError ? e.message : '잠시 후 다시 시도해 주세요.',
+          [
+            { text: '직접 등록하기', onPress: goManual },
+            { text: '확인', style: 'cancel' },
+          ],
+        ),
+    });
 
   const register = (item: SearchItem, mode: Mode, attachToWorkId?: string, status?: RecordStatus) =>
     importThen(item, attachToWorkId, (workId, editionId) =>
@@ -72,7 +66,7 @@ export function useAddFromSearch({ detailFrom = 'search' }: { detailFrom?: strin
     );
 
   /**
-   * 결과를 눌러 작품 상세로 — 기록한 작품(다른 판본 포함)은 그 작품, 아니면 공유 캐시에 저장한 뒤 상세.
+   * 결과를 눌러 작품 상세로 — 기록하거나 찜한 작품(다른 판본 포함)은 그 작품, 아니면 공유 캐시에 저장한 뒤 상세.
    * 기록 없는 작품 상세는 상태 버튼으로 기록을 시작 (W12)
    */
   const openDetail = (item: SearchItem) => {
@@ -82,8 +76,9 @@ export function useAddFromSearch({ detailFrom = 'search' }: { detailFrom?: strin
         pathname: '/work/[id]',
         params: detailFrom ? { id, from: detailFrom } : { id },
       });
-    const known = item.recorded?.workId ?? item.otherEdition?.workId;
-    if (known) open(known);
+    // 카드의 하트와 같은 작품을 엶 (domain/favorite knownWork)
+    const known = knownWork(item, favorites.data ?? []);
+    if (known) open(known.workId);
     else importThen(item, undefined, open);
   };
 

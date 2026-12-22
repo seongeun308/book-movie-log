@@ -7,6 +7,7 @@ import {
   shouldWarmUpSearch,
   type ExtentRequest,
   type SearchExtent,
+  type SearchItem,
   type SearchResponse,
   type SearchScope,
 } from '@/domain/search';
@@ -83,6 +84,17 @@ export function useSearchExtents(batches: readonly ExtentRequest[][]) {
       return all;
     },
   });
+}
+
+/** 검색 결과 → import-work 요청 */
+export function importInputOf(item: SearchItem, attachToWorkId?: string): ImportInput {
+  return item.type === 'movie'
+    ? {
+        type: 'movie',
+        source: item.source === 'kobis' ? 'kobis' : 'tmdb',
+        sourceId: item.sourceId,
+      }
+    : { type: 'book', isbn13: item.isbn13 ?? item.sourceId, attachToWorkId };
 }
 
 export function useImportWork() {

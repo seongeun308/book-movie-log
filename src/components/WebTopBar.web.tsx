@@ -15,6 +15,7 @@ import { HeaderSearchSuggest } from '@/features/search/HeaderSearchSuggest';
 import { useAddFromSearch } from '@/features/search/useAddFromSearch';
 import { useIsWideWeb, type WebPressState } from '@/lib/responsive';
 import { useSearchQuery } from '@/lib/useSearchQuery';
+import { useModalOpen } from '@/lib/webModal';
 import { useWarmUpSearch } from '@/queries/works';
 import { useTheme } from '@/theme/ThemeProvider';
 import { fonts, radius, spacing } from '@/theme/tokens';
@@ -39,6 +40,7 @@ export function WebTopBar() {
   const { colors } = useTheme();
   const pathname = usePathname();
   const wide = useIsWideWeb();
+  const modalOpen = useModalOpen();
 
   // W13 리뷰 작성은 메뉴 대신 "‹ 작품으로 돌아가기" 줄을 화면이 직접 그림
   if (wide && pathname.startsWith('/review/')) return null;
@@ -46,7 +48,12 @@ export function WebTopBar() {
   return (
     <View
       role="banner"
-      style={[styles.bar, { backgroundColor: colors.card, borderColor: colors.border }]}>
+      style={[
+        styles.bar,
+        // 모달이 열리면 뒤로 — 어두운 배경과 모달이 메뉴까지 덮음
+        modalOpen && styles.barBehind,
+        { backgroundColor: colors.card, borderColor: colors.border },
+      ]}>
       <PageContainer style={[styles.inner, !wide && styles.innerNarrow]}>
         <NavLink href="/" style={styles.brand}>
           <Text variant="heading">Book Movie Log</Text>
@@ -257,6 +264,7 @@ function SearchBox() {
 const styles = StyleSheet.create({
   // 검색 미리보기가 페이지 위로 뜨게
   bar: { borderBottomWidth: StyleSheet.hairlineWidth, zIndex: 10 },
+  barBehind: { zIndex: 0 },
   inner: {
     flexDirection: 'row',
     alignItems: 'center',

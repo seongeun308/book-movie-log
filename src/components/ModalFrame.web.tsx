@@ -1,9 +1,17 @@
 import { router } from 'expo-router';
 import { useEffect, type ComponentType, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
-import Animated, { FadeIn, FadeInDown, useReducedMotion } from 'react-native-reanimated';
+import Animated, {
+  FadeIn,
+  ReduceMotion,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated';
 
 import { isDialogOpen } from '@/lib/webDialog';
+import { useMarkModalOpen } from '@/lib/webModal';
 import { duration, easing, enterOffset } from '@/theme/motion';
 import { useTheme } from '@/theme/ThemeProvider';
 import { radius, spacing } from '@/theme/tokens';
@@ -12,12 +20,30 @@ const DEFAULT_WIDTH = 520;
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
-/** 배경은 페이드, 카드는 살짝 떠오르며 (동작 줄이기면 카드도 페이드만) */
 const backdropEntering = FadeIn.duration(duration.slow).easing(easing.out);
-const cardEntering = FadeInDown.withInitialValues({ transform: [{ translateY: enterOffset }] })
-  .duration(duration.slow)
-  .easing(easing.out);
-const cardEnteringReduced = FadeIn.duration(duration.slow).easing(easing.out);
+
+/**
+ * 카드 등장 — 살짝 떠오르며 (동작 줄이기면 페이드만).
+ * entering(FadeInDown.withInitialValues)은 쓰지 않음: Reanimated 웹이 끝난 뒤 카드 위치 · 크기를 px 로 굳혀서
+ * 창 크기를 바꾸거나 휴대폰을 돌리면 카드가 어긋나고 잘림.
+ */
+function useCardEnter() {
+  const reduced = useReducedMotion();
+  const progress = useSharedValue(0);
+  useEffect(() => {
+    progress.set(
+      withTiming(1, {
+        duration: duration.slow,
+        easing: easing.out,
+        reduceMotion: ReduceMotion.Never,
+      }),
+    );
+  }, [progress]);
+  return useAnimatedStyle(() => ({
+    opacity: progress.get(),
+    transform: [{ translateY: reduced ? 0 : (1 - progress.get()) * enterOffset }],
+  }));
+}
 
 /** 모달 닫기 — 주소로 바로 들어와 뒤로 갈 곳이 없으면 홈으로 */
 export function closeModal() {
@@ -58,7 +84,8 @@ export function ModalFrame({
   onClose?: () => void;
 }) {
   const { colors, scheme } = useTheme();
-  const reduced = useReducedMotion();
+  const cardEnter = useCardEnter();
+  useMarkModalOpen();
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -80,7 +107,6 @@ export function ModalFrame({
         style={[StyleSheet.absoluteFill, { backgroundColor: colors.overlay }]}
       />
       <Animated.View
-        entering={reduced ? cardEnteringReduced : cardEntering}
         role="dialog"
         aria-modal
         aria-label={label}
@@ -90,6 +116,7 @@ export function ModalFrame({
           scheme === 'dark'
             ? { borderWidth: 1, borderColor: colors.border }
             : (styles.shadow as ViewStyle),
+          cardEnter,
         ]}>
         {children}
       </Animated.View>

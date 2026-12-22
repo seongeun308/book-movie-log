@@ -32,6 +32,7 @@ export const MATERIAL_NAMES: Record<string, AndroidSymbol> = {
   'exclamationmark.circle.fill': 'error',
   'exclamationmark.triangle.fill': 'warning',
   gearshape: 'settings',
+  heart: 'favorite',
   house: 'home',
   'house.fill': 'home',
   'line.3.horizontal.decrease': 'filter_list',

@@ -42,6 +42,7 @@ import {
   statusLabel,
 } from '@/domain/status';
 import type { RecordStatus, WorkType } from '@/domain/types';
+import { WorkFavoriteButton } from '@/features/favorites/WorkFavoriteButton';
 import { openExport } from '@/features/export/openExport';
 import { quoteFooter } from '@/features/quote/quoteFooter';
 import { ReviewFull } from '@/features/review/ReviewCard';
@@ -142,6 +143,14 @@ export function WorkDetailWeb({
     );
 
   const fallbackColor = model.edition?.palette?.[0] ?? work.palette?.[0];
+  const heart = (
+    <WorkFavoriteButton
+      data={data}
+      editionId={model.edition?.id ?? null}
+      cover={model.cover}
+      style={[styles.more, { backgroundColor: colors.card, borderColor: colors.border }]}
+    />
+  );
   // 머리 띠의 주 버튼 하나 — 기록이 있으면 상태 변경, 없으면 첫 시작 동작
   const barAction = selected
     ? { label: '상태 변경', onPress: openStatus }
@@ -173,15 +182,18 @@ export function WorkDetailWeb({
           onHeight={(h) => heroHeight.set(h)}
           actions={
             !selected ? (
-              START_ACTIONS[work.type].map((a, i) => (
-                <Button
-                  key={a.status}
-                  label={a.label}
-                  variant={i === 0 ? 'primary' : 'secondary'}
-                  onPress={() => startRecord(a.status)}
-                  style={styles.heroButton}
-                />
-              ))
+              <>
+                {START_ACTIONS[work.type].map((a, i) => (
+                  <Button
+                    key={a.status}
+                    label={a.label}
+                    variant={i === 0 ? 'primary' : 'secondary'}
+                    onPress={() => startRecord(a.status)}
+                    style={styles.heroButton}
+                  />
+                ))}
+                {heart}
+              </>
             ) : (
               <>
                 <Button label="상태 변경" onPress={openStatus} style={styles.heroButton} />
@@ -206,6 +218,7 @@ export function WorkDetailWeb({
                     style={styles.heroButton}
                   />
                 ) : null}
+                {heart}
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel="더 보기"

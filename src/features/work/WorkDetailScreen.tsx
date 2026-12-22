@@ -8,6 +8,7 @@ import { SyncBadge } from '@/components/SyncStatus';
 import { Text } from '@/components/Text';
 import { genreName } from '@/domain/genre';
 import { START_ACTIONS } from '@/domain/status';
+import { WorkFavoriteButton } from '@/features/favorites/WorkFavoriteButton';
 import { openExport } from '@/features/export/openExport';
 import { Alert } from '@/lib/alert';
 import { useIsWideWeb } from '@/lib/responsive';
@@ -107,9 +108,11 @@ function Detail({ data, initialRecordId }: { data: WorkDetail; initialRecordId?:
                   </Pressable>
                 )
               : undefined,
-          headerRight: selected
-            ? () => (
-                <View style={styles.headerButtons}>
+          headerRight: () => (
+            <View style={styles.headerButtons}>
+              <WorkFavoriteButton data={data} editionId={edition?.id ?? null} cover={cover} />
+              {selected ? (
+                <>
                   <Pressable
                     accessibilityRole="button"
                     accessibilityLabel="이미지로 내보내기"
@@ -126,9 +129,10 @@ function Detail({ data, initialRecordId }: { data: WorkDetail; initialRecordId?:
                     style={styles.headerButton}>
                     <SymbolView name="ellipsis" tintColor={colors.text} size={20} />
                   </Pressable>
-                </View>
-              )
-            : undefined,
+                </>
+              ) : null}
+            </View>
+          ),
         }}
       />
       <ScrollView

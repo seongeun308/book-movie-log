@@ -35,7 +35,7 @@ const TWO_COLUMN = 960;
 /**
  * W7 MY (웹) — 프로필 띠(아바타 · 닉네임 · 기록 기간 · 프로필 수정 · 설정 → W8) + 누적 수 4개
  * → 올해 목표 카드 2개(남은 기간에 필요한 양) → 리뷰 모아보기 최근 3개 | 문장 카드 최근 3장
- * → 서재 꾸미기(21 모달) · 올해의 기록 리캡 · 백업 · 내보내기(JSON · CSV 내려받기). 홈 화면 위젯은 웹에서 쓸 수 없어 두지 않음(앱 17 에만). 숫자는 17 과 같음.
+ * → 찜한 작품 · 서재 꾸미기(21 모달) · 올해의 기록 리캡 · 백업 · 내보내기(JSON · CSV 내려받기). 홈 화면 위젯은 웹에서 쓸 수 없어 두지 않음(앱 17 에만). 숫자는 17 과 같음.
  */
 export function MyWeb() {
   const { colors } = useTheme();
@@ -119,6 +119,7 @@ export function MyWeb() {
           {/* 설정 화면처럼 한 줄에 한 항목 — 제목만으로 무엇인지 알 수 있어 설명 줄은 두지 않음 */}
           <View
             style={[styles.moreList, { borderColor: colors.border, backgroundColor: colors.card }]}>
+            <MoreRow icon="heart" label="찜한 작품" onPress={() => router.push('/favorites')} />
             <MoreRow icon="paintbrush" label="서재 꾸미기" onPress={() => openDecor('wall')} />
             <MoreRow
               icon="sparkles"

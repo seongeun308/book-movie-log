@@ -37,8 +37,7 @@ const light = {
   onPrimary: '#FFFFFF',
   accent: '#3E6B4A', // 숲 초록 하나 — 갈래 이름 · 진행 · 지금 (card 6.16, background 5.88)
   onAccent: '#FFFFFF',
-  pick: '#8E2F3C', // 이달의 색(12월 팥색) — 웹 홈 달 문구 · 굵은 선 · 달력 고른 날/오늘에만 (흰 바탕 8.0)
-  onPick: '#FFFFFF',
+  onPick: '#FFFFFF', // 이달의 색(pick) 위 글자
   snow: '#A9C1E0', // 연말 눈(웹) — 흰 바탕에서도 보이는 옅은 하늘빛
   danger: '#C23B4A', // 체리 (card 5.23)
   onDanger: '#FFFFFF',
@@ -50,14 +49,17 @@ const light = {
   scrim: 'rgba(255,255,255,0.8)', // 흐린 표지 히어로 위에 덮는 배경색 면 — 글자가 표지에 묻히지 않게
 } as const;
 
-export type Palette = { [K in keyof typeof light]: string };
+type BasePalette = { [K in keyof typeof light]: string };
+
+/** pick = 이달의 색 — 달마다 바뀌어 ThemeProvider 가 채움 (theme/monthColors) */
+export type Palette = BasePalette & { pick: string };
 
 /**
  * 다크: 순검정 대신 #121214(살짝 차가운 중립 회색, iOS 시스템 다크와 같은 결).
  * 영화·책 색은 밝기 차(1.85)를 남겨 색약 사용자도 구분되게 함. 위에 올리는 글자는 둘 다 어두운 색.
  * 다크에서는 그림자 대신 elevated 면·선으로 높이를 표현.
  */
-const dark: Palette = {
+const dark: BasePalette = {
   background: '#111212', // 순검정 대신 아주 옅게 밝힌 중성 먹
   page: '#111212', // 페이지 맨 밑 바탕 — background 와 같은 색. 웹에 눈이 오는 동안만 투명 (ThemeProvider)
   card: '#1C1D1D',
@@ -87,7 +89,6 @@ const dark: Palette = {
   onPrimary: '#111212',
   accent: '#86C29A', // card 8.03, onAccent 8.88
   onAccent: '#111212',
-  pick: '#E0929C', // background 7.8
   onPick: '#111212',
   snow: '#C9D6E6',
   danger: '#EE7480', // card 5.87
@@ -100,7 +101,7 @@ const dark: Palette = {
   scrim: 'rgba(17,18,18,0.78)',
 };
 
-export const palettes: Record<ColorScheme, Palette> = { light, dark };
+export const palettes: Record<ColorScheme, BasePalette> = { light, dark };
 
 /** 공통 장르 12개 (IMPLEMENTATION §1 #7) — 라이트 기준 */
 export const genreColors = {

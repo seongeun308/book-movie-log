@@ -102,6 +102,7 @@ describe('개인정보 처리방침 보유 기간 · 파기 (domain/retention ·
     expect(text).toMatch(/Apple에 발급된 토큰을 해지/);
     expect(text).toMatch(/카카오 계정과 서비스의 연결을 끊/);
     expect(text).toContain(`하나씩 지운 기록(${SOFT_DELETE_RETENTION_DAYS}일)`);
+    expect(text).toContain(`푼 찜(${SOFT_DELETE_RETENTION_DAYS}일)`);
   });
 });
 

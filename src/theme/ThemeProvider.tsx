@@ -1,9 +1,11 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { createContext, use, useEffect, useState, type ReactNode } from 'react';
+import { createContext, use, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Appearance, Platform, useColorScheme } from 'react-native';
 
+import { today } from '@/lib/date';
 import { useSnowing } from '@/lib/useSnowing';
 
+import { monthColor } from './monthColors';
 import { palettes, type ColorScheme, type Palette } from './tokens';
 
 /** 설정(18) "테마: 시스템/라이트/다크" */
@@ -16,11 +18,6 @@ type ThemeContextValue = {
   colors: Palette;
   preference: ThemePreference;
   setPreference: (p: ThemePreference) => void;
-};
-
-const SNOW_PALETTES: Record<ColorScheme, Palette> = {
-  light: { ...palettes.light, page: 'transparent' },
-  dark: { ...palettes.dark, page: 'transparent' },
 };
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
@@ -57,7 +54,15 @@ export function AppThemeProvider({ children }: { children: ReactNode }) {
 
   // 눈은 화면들 뒤에 깔림 → 내리는 동안 페이지 바탕을 비워 비치게 (바탕색은 _layout 의 WebShell 이 칠함)
   const snowing = useSnowing();
-  const colors = snowing ? SNOW_PALETTES[scheme] : palettes[scheme];
+  const month = Number(today().slice(5, 7));
+  const colors = useMemo<Palette>(
+    () => ({
+      ...palettes[scheme],
+      pick: monthColor(month, scheme),
+      ...(snowing && { page: 'transparent' }),
+    }),
+    [scheme, month, snowing],
+  );
 
   return (
     <ThemeContext value={{ scheme, colors, preference, setPreference }}>{children}</ThemeContext>

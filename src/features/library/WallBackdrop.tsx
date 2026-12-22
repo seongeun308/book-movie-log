@@ -8,6 +8,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 
+import { DEFAULT_PHOTO_POS, type PhotoPos } from '@/domain/decor';
 import { isLocalPhoto, useWallPhotoUri } from '@/queries/wallPhoto';
 import type { Backdrop } from '@/theme/decor';
 
@@ -15,6 +16,10 @@ type Props = {
   backdrop: Backdrop;
   /** 내 사진 벽지 — 저장된 경로 또는 막 고른 사진 주소. 받기 전 · 실패하면 바탕색만 */
   photo?: string | null;
+  /** 사진에서 보여 줄 자리 */
+  photoPos?: PhotoPos;
+  /** 사진 원래 크기 — 자리 맞추기 화면에서 씀 */
+  onPhotoLoad?: (size: { width: number; height: number }) => void;
   /** 기본은 부모를 꽉 채움 (absoluteFill) */
   style?: StyleProp<ViewStyle>;
   /** 벽돌 크기 배율 — 작은 미리보기 칸에서 줄임 */
@@ -32,6 +37,8 @@ const FALLBACK_HEIGHT = 1200;
 export const WallBackdrop = memo(function WallBackdrop({
   backdrop,
   photo,
+  photoPos = DEFAULT_PHOTO_POS,
+  onPhotoLoad,
   style,
   scale = 1,
 }: Props) {
@@ -56,7 +63,7 @@ export const WallBackdrop = memo(function WallBackdrop({
         layerStyle,
         style,
       ]}>
-      {photo ? <PhotoLayer photo={photo} /> : null}
+      {photo ? <PhotoLayer photo={photo} pos={photoPos} onLoad={onPhotoLoad} /> : null}
       {bricks ? (
         <Bricks
           color={color}
@@ -71,15 +78,34 @@ export const WallBackdrop = memo(function WallBackdrop({
   );
 });
 
-function PhotoLayer({ photo }: { photo: string }) {
+function PhotoLayer({
+  photo,
+  pos,
+  onLoad,
+}: {
+  photo: string;
+  pos: PhotoPos;
+  onLoad?: Props['onPhotoLoad'];
+}) {
   const uri = useWallPhotoUri(photo);
   if (!uri) return null;
+  // 틀을 zoom 배로 키워 같은 비율만큼 당기고, 틀 안에서도 같은 비율 자리 → 합치면 object-position 그대로
+  const grow = pos.zoom - 1;
   return (
     <Image
       // 서명 주소가 바뀌어도 같은 사진이면 다시 받지 않게 경로로 저장
       source={{ uri, cacheKey: isLocalPhoto(uri) ? undefined : photo }}
-      style={StyleSheet.absoluteFill}
+      style={{
+        position: 'absolute',
+        left: `${-grow * pos.x}%`,
+        top: `${-grow * pos.y}%`,
+        width: `${pos.zoom * 100}%`,
+        height: `${pos.zoom * 100}%`,
+      }}
       contentFit="cover"
+      contentPosition={{ left: `${pos.x}%`, top: `${pos.y}%` }}
+      draggable={false}
+      onLoad={onLoad ? (e) => onLoad(e.source) : undefined}
       cachePolicy="disk"
       transition={200}
     />

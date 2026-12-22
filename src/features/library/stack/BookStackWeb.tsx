@@ -135,7 +135,13 @@ export function BookStackWeb({
 
   return (
     <View style={[styles.root, { backgroundColor: bare ? colors.page : shelf.wall }]}>
-      {bare ? null : <WallBackdrop backdrop={shelf.backdrop} photo={wallPhoto(decor)} />}
+      {bare ? null : (
+        <WallBackdrop
+          backdrop={shelf.backdrop}
+          photo={wallPhoto(decor)}
+          photoPos={decor.photoPos}
+        />
+      )}
       <FlatList
         data={rows}
         keyExtractor={(r) => r.key}

@@ -9,7 +9,8 @@ import { useAndroidBack } from '@/lib/useAndroidBack';
 import { useTheme } from '@/theme/ThemeProvider';
 import { fonts, spacing } from '@/theme/tokens';
 
-import { DECOR_TABS, DecorOptions, DecorPreview } from './DecorParts';
+import { DECOR_TABS, DecorOptions } from './DecorParts';
+import { DecorStage } from './DecorStage';
 import { useDecorDraft } from './useDecorDraft';
 
 const GUTTER = spacing.lg;
@@ -72,7 +73,7 @@ export function DecorScreen() {
       />
       <View style={[styles.top, { borderBottomColor: colors.border }]}>
         <Segmented options={DECOR_TABS} value={m.tab} onChange={m.setTab} />
-        <DecorPreview tab={m.tab} decor={m.draft} samples={m.samples} width={inner} />
+        <DecorStage draft={m} width={inner} />
       </View>
       <ScrollView contentContainerStyle={styles.content}>
         <DecorOptions

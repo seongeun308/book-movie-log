@@ -3,10 +3,12 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   decorChanged,
   droppedPhotos,
+  DEFAULT_PHOTO_POS,
   DEFAULT_SHELF_DECOR,
   DEFAULT_WALL_DECOR,
   type DecorTab,
   type LibraryDecor,
+  type PhotoPos,
   type ShelfDecor,
   type WallDecor,
 } from '@/domain/decor';
@@ -33,6 +35,8 @@ export function useDecorDraft(initialTab: DecorTab, onClose: () => void) {
   const [tab, setTab] = useState<DecorTab>(initialTab);
   /** 막 고른 사진 — 미리보기는 기기 안 주소로, 올리는 것은 "적용"할 때(취소하면 아무것도 안 올라감) */
   const [picked, setPicked] = useState<PickedPhoto[]>([]);
+  /** 사진 자리를 맞추는 중 — 미리보기 대신 사진만 크게 */
+  const [adjusting, setAdjusting] = useState(false);
   const [uploading, setUploading] = useState(false);
   // 올리는 동안 창을 닫으면(Esc 등) 저장하지 않고 올린 사진도 지움
   const open = useRef(true);
@@ -50,23 +54,44 @@ export function useDecorDraft(initialTab: DecorTab, onClose: () => void) {
     wall: { ...saved.wall, ...edits.wall },
     shelf: { ...saved.shelf, ...edits.shelf },
   };
-  const setWall = (patch: Partial<WallDecor>) =>
+  // 무엇이든 고르면 결과가 보이게 자리 맞추기는 끝냄
+  const setWall = (patch: Partial<WallDecor>) => {
+    setAdjusting(false);
     setEdits((e) => ({ ...e, wall: { ...e.wall, ...patch } }));
-  const setShelf = (patch: Partial<ShelfDecor>) =>
+  };
+  const setShelf = (patch: Partial<ShelfDecor>) => {
+    setAdjusting(false);
     setEdits((e) => ({ ...e, shelf: { ...e.shelf, ...patch } }));
+  };
+  const changeTab = (next: DecorTab) => {
+    setAdjusting(false);
+    setTab(next);
+  };
+  /** 끄는 동안 여러 번 불려도 놓치지 않게 바로 앞 값에서 이어 계산 */
+  const adjustPhoto = (change: (pos: PhotoPos) => PhotoPos) =>
+    setEdits((e) =>
+      tab === 'wall'
+        ? { ...e, wall: { ...e.wall, photoPos: change(e.wall.photoPos ?? saved.wall.photoPos) } }
+        : {
+            ...e,
+            shelf: { ...e.shelf, photoPos: change(e.shelf.photoPos ?? saved.shelf.photoPos) },
+          },
+    );
 
   const changed = decorChanged(draft, saved);
 
   const setPhoto = (target: DecorTab, photo: string) =>
     target === 'wall'
-      ? setWall({ wallpaper: 'photo', photo })
-      : setShelf({ wallpaper: 'photo', photo });
+      ? setWall({ wallpaper: 'photo', photo, photoPos: DEFAULT_PHOTO_POS })
+      : setShelf({ wallpaper: 'photo', photo, photoPos: DEFAULT_PHOTO_POS });
   const pickPhoto = async (target: DecorTab) => {
     try {
       const photo = await pickCoverPhoto('library');
       if (!photo) return;
       setPicked((list) => [...list, photo]);
       setPhoto(target, photo.uri);
+      // 고르면 바로 자리 맞추기로
+      setAdjusting(true);
     } catch {
       Alert.alert('앨범을 열 수 없어요', '잠시 후 다시 시도해 주세요.');
     }
@@ -74,8 +99,16 @@ export function useDecorDraft(initialTab: DecorTab, onClose: () => void) {
   /** 사진 지우기 — 기본 벽지로. 파일은 "적용"한 뒤 지움 */
   const clearPhoto = (target: DecorTab) =>
     target === 'wall'
-      ? setWall({ wallpaper: DEFAULT_WALL_DECOR.wallpaper, photo: null })
-      : setShelf({ wallpaper: DEFAULT_SHELF_DECOR.wallpaper, photo: null });
+      ? setWall({
+          wallpaper: DEFAULT_WALL_DECOR.wallpaper,
+          photo: null,
+          photoPos: DEFAULT_PHOTO_POS,
+        })
+      : setShelf({
+          wallpaper: DEFAULT_SHELF_DECOR.wallpaper,
+          photo: null,
+          photoPos: DEFAULT_PHOTO_POS,
+        });
 
   const apply = async () => {
     if (!ready || uploading) return;
@@ -107,12 +140,15 @@ export function useDecorDraft(initialTab: DecorTab, onClose: () => void) {
 
   return {
     tab,
-    setTab,
+    setTab: changeTab,
     draft,
     setWall,
     setShelf,
     pickPhoto,
     clearPhoto,
+    adjusting,
+    setAdjusting,
+    adjustPhoto,
     uploading,
     changed,
     ready,
@@ -130,20 +166,23 @@ async function uploadPicked(
   picked: readonly PickedPhoto[],
 ): Promise<UploadResult> {
   const uploaded: string[] = [];
-  const settle = async (part: WallDecor | ShelfDecor, before: string | null) => {
-    if (!isLocalPhoto(part.photo)) return part.photo;
-    const photo = picked.find((p) => p.uri === part.photo);
-    if (part.wallpaper !== 'photo' || !photo) return before;
+  const settle = async (part: WallDecor | ShelfDecor, before: WallDecor | ShelfDecor) => {
+    const { photo: chosen, photoPos } = part;
+    if (!isLocalPhoto(chosen)) return { photo: chosen, photoPos };
+    const photo = picked.find((p) => p.uri === chosen);
+    if (part.wallpaper !== 'photo' || !photo) {
+      return { photo: before.photo, photoPos: before.photoPos };
+    }
     const path = await saveWallPhoto(photo);
     uploaded.push(path);
-    return path;
+    return { photo: path, photoPos };
   };
   try {
-    const wall = await settle(draft.wall, saved.wall.photo);
-    const shelf = await settle(draft.shelf, saved.shelf.photo);
+    const wall = await settle(draft.wall, saved.wall);
+    const shelf = await settle(draft.shelf, saved.shelf);
     return {
       uploaded,
-      decor: { wall: { ...draft.wall, photo: wall }, shelf: { ...draft.shelf, photo: shelf } },
+      decor: { wall: { ...draft.wall, ...wall }, shelf: { ...draft.shelf, ...shelf } },
     };
   } catch (error) {
     return { uploaded, error };

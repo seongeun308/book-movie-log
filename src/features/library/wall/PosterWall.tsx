@@ -133,7 +133,7 @@ export function PosterWall({
   return (
     <GestureDetector gesture={pinch}>
       <View collapsable={false} style={[styles.root, { backgroundColor: wall.wall }]}>
-        <WallBackdrop backdrop={wall.backdrop} photo={wallPhoto(decor)} />
+        <WallBackdrop backdrop={wall.backdrop} photo={wallPhoto(decor)} photoPos={decor.photoPos} />
         <FlashList
           key={`${resetKey}:${columns}:${layout}:${bigFrames}`}
           data={rows}

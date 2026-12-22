@@ -27,6 +27,57 @@ export type FrameStyle = (typeof FRAME_STYLES)[number];
 export const WALL_PHOTO_MAX_SIDE = 2000;
 export const WALL_PHOTO_MAX_BYTES = 1024 * 1024;
 
+/**
+ * 벽지 사진에서 보여 줄 자리 — x · y 는 남는 폭 · 높이 중 어디를 볼지(%, CSS object-position 과 같음),
+ * zoom 은 화면을 꽉 채운 크기의 몇 배인지. 비율이라 폰 · 넓은 화면에서 같은 값을 씀.
+ */
+export type PhotoPos = { x: number; y: number; zoom: number };
+export const PHOTO_ZOOM_MAX = 3;
+export const PHOTO_ZOOM_STEP = 0.25;
+export const DEFAULT_PHOTO_POS: PhotoPos = { x: 50, y: 50, zoom: 1 };
+
+type Size = { width: number; height: number };
+
+const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
+
+/** 화면을 채운 사진 크기 (cover × zoom) */
+function photoSize(zoom: number, box: Size, image: Size): Size {
+  const scale = Math.max(box.width / image.width, box.height / image.height) * zoom;
+  return { width: image.width * scale, height: image.height * scale };
+}
+
+/** 사진을 끈 만큼 옮긴 자리 — 빈 곳이 드러나지 않게 가장자리에서 멈춤. 남는 폭이 없는 쪽은 그대로 */
+export function movePhoto(pos: PhotoPos, dx: number, dy: number, box: Size, image: Size): PhotoPos {
+  const size = photoSize(pos.zoom, box, image);
+  const axis = (at: number, d: number, room: number) =>
+    room < 1 ? at : clamp(at - (d / room) * 100, 0, 100);
+  return {
+    ...pos,
+    x: axis(pos.x, dx, size.width - box.width),
+    y: axis(pos.y, dy, size.height - box.height),
+  };
+}
+
+/** 크기 바꾸기 — 지금 가운데 보이는 곳이 그대로 가운데 남게 */
+export function zoomPhoto(pos: PhotoPos, zoom: number, box: Size, image: Size): PhotoPos {
+  const next = clamp(zoom, 1, PHOTO_ZOOM_MAX);
+  const before = photoSize(pos.zoom, box, image);
+  const after = photoSize(next, box, image);
+  const axis = (at: number, view: number, from: number, to: number) => {
+    if (to - view < 1) return at;
+    const center = ((from - view) * (at / 100) + view / 2) / from;
+    return clamp(((center * to - view / 2) / (to - view)) * 100, 0, 100);
+  };
+  return {
+    x: axis(pos.x, box.width, before.width, after.width),
+    y: axis(pos.y, box.height, before.height, after.height),
+    zoom: next,
+  };
+}
+
+export const samePhotoPos = (a: PhotoPos, b: PhotoPos) =>
+  a.x === b.x && a.y === b.y && a.zoom === b.zoom;
+
 export const WALL_LAYOUTS = ['grid', 'salon'] as const;
 export type WallLayout = (typeof WALL_LAYOUTS)[number];
 
@@ -48,6 +99,7 @@ export type WallDecor = {
   wallpaper: WallPaper;
   /** 올린 벽지 사진 경로(covers/{user_id}/…). 다른 벽지로 바꿔도 남겨 두어 다시 고를 수 있음 */
   photo: string | null;
+  photoPos: PhotoPos;
   frame: FrameStyle;
   /** 정렬 그리드 · 살롱 스타일(크기 · 높이가 섞인 벽, wallLayout.ts) */
   layout: WallLayout;
@@ -63,6 +115,7 @@ export type ShelfProps = Record<ShelfProp, boolean>;
 export type ShelfDecor = {
   wallpaper: ShelfPaper;
   photo: string | null;
+  photoPos: PhotoPos;
   material: ShelfMaterial;
   props: ShelfProps;
 };
@@ -72,6 +125,7 @@ export type LibraryDecor = { wall: WallDecor; shelf: ShelfDecor };
 export const DEFAULT_WALL_DECOR: WallDecor = {
   wallpaper: 'gallery',
   photo: null,
+  photoPos: DEFAULT_PHOTO_POS,
   frame: 'white',
   layout: 'grid',
   bigFrames: false,
@@ -83,6 +137,7 @@ export const DEFAULT_SHELF_PROPS: ShelfProps = { bookend: true, plant: false, la
 export const DEFAULT_SHELF_DECOR: ShelfDecor = {
   wallpaper: 'light',
   photo: null,
+  photoPos: DEFAULT_PHOTO_POS,
   material: 'oak',
   props: DEFAULT_SHELF_PROPS,
 };
@@ -167,6 +222,19 @@ const PHOTO_PATH = /^[0-9a-f-]{36}\/[0-9a-f-]{36}\.jpg$/;
 const photoPath = (v: unknown): string | null =>
   typeof v === 'string' && PHOTO_PATH.test(v) ? v : null;
 
+const num = (v: unknown, min: number, max: number, fallback: number) =>
+  typeof v === 'number' && Number.isFinite(v) ? clamp(v, min, max) : fallback;
+
+/** 자리를 정하기 전에 저장한 사진은 가운데 · 원래 크기 */
+const photoPos = (v: unknown): PhotoPos => {
+  const o = record(v);
+  return {
+    x: num(o.x, 0, 100, DEFAULT_PHOTO_POS.x),
+    y: num(o.y, 0, 100, DEFAULT_PHOTO_POS.y),
+    zoom: num(o.zoom, 1, PHOTO_ZOOM_MAX, DEFAULT_PHOTO_POS.zoom),
+  };
+};
+
 /** '내 사진'인데 사진이 없으면 기본 벽지 */
 const paper = <T extends string>(
   list: readonly T[],
@@ -187,6 +255,7 @@ export function parseLibraryDecor(raw: unknown): LibraryDecor {
     wall: {
       wallpaper: paper(WALL_PAPERS, w.wallpaper, wallPhoto, DEFAULT_WALL_DECOR.wallpaper),
       photo: wallPhoto,
+      photoPos: photoPos(w.photoPos),
       frame: pick(FRAME_STYLES, w.frame, DEFAULT_WALL_DECOR.frame),
       layout: pick(WALL_LAYOUTS, w.layout, DEFAULT_WALL_DECOR.layout),
       bigFrames: bool(w.bigFrames, DEFAULT_WALL_DECOR.bigFrames),
@@ -194,6 +263,7 @@ export function parseLibraryDecor(raw: unknown): LibraryDecor {
     shelf: {
       wallpaper: paper(SHELF_PAPERS, s.wallpaper, shelfPhoto, DEFAULT_SHELF_DECOR.wallpaper),
       photo: shelfPhoto,
+      photoPos: photoPos(s.photoPos),
       material: pick(SHELF_MATERIALS, s.material, DEFAULT_SHELF_DECOR.material),
       // 소품 이전에 저장한 값(props 없음)은 기본 — 북엔드만
       props: {
@@ -210,11 +280,13 @@ export function decorChanged(a: LibraryDecor, b: LibraryDecor): boolean {
   return (
     a.wall.wallpaper !== b.wall.wallpaper ||
     a.wall.photo !== b.wall.photo ||
+    !samePhotoPos(a.wall.photoPos, b.wall.photoPos) ||
     a.wall.frame !== b.wall.frame ||
     a.wall.layout !== b.wall.layout ||
     a.wall.bigFrames !== b.wall.bigFrames ||
     a.shelf.wallpaper !== b.shelf.wallpaper ||
     a.shelf.photo !== b.shelf.photo ||
+    !samePhotoPos(a.shelf.photoPos, b.shelf.photoPos) ||
     a.shelf.material !== b.shelf.material ||
     SHELF_PROPS.some((p) => a.shelf.props[p] !== b.shelf.props[p])
   );

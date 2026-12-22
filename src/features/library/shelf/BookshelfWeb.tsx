@@ -136,7 +136,13 @@ export function BookshelfWeb({
 
   return (
     <View style={[styles.root, { backgroundColor: bare ? colors.page : shelf.wall }]}>
-      {bare ? null : <WallBackdrop backdrop={shelf.backdrop} photo={wallPhoto(decor)} />}
+      {bare ? null : (
+        <WallBackdrop
+          backdrop={shelf.backdrop}
+          photo={wallPhoto(decor)}
+          photoPos={decor.photoPos}
+        />
+      )}
       <FlatList
         key={resetKey}
         data={rows}

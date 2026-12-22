@@ -1,5 +1,5 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import {
   Pressable,
   ScrollView,
@@ -20,7 +20,8 @@ import type { WebPressState } from '@/lib/responsive';
 import { useTheme } from '@/theme/ThemeProvider';
 import { radius, spacing } from '@/theme/tokens';
 
-import { DECOR_TABS, DecorOptions, DecorPreview } from './DecorParts';
+import { DECOR_TABS, DecorOptions } from './DecorParts';
+import { DecorStage } from './DecorStage';
 import { useDecorDraft } from './useDecorDraft';
 
 const PAD = spacing.xl;
@@ -48,10 +49,13 @@ export function DecorModal() {
     ]);
   };
 
-  const preview =
-    width > 0 ? (
-      <DecorPreview tab={m.tab} decor={m.draft} samples={m.samples} width={width} />
-    ) : null;
+  // 낮은 창에서는 미리보기가 목록 맨 위에 있어, 자리를 맞추려면 그리로 올림
+  const body = useRef<ComponentRef<typeof ScrollView>>(null);
+  useEffect(() => {
+    if (m.adjusting) body.current?.scrollTo({ y: 0, animated: true });
+  }, [m.adjusting]);
+
+  const preview = width > 0 ? <DecorStage draft={m} width={width} /> : null;
 
   return (
     <View style={[styles.root, { backgroundColor: colors.card }]}>
@@ -80,7 +84,7 @@ export function DecorModal() {
           {pinned ? preview : null}
         </View>
       </View>
-      <ScrollView style={styles.body} contentContainerStyle={styles.content}>
+      <ScrollView ref={body} style={styles.body} contentContainerStyle={styles.content}>
         {pinned ? null : preview}
         {width > 0 ? (
           <DecorOptions

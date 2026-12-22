@@ -147,7 +147,9 @@ export function PosterWallWeb({
 
   return (
     <View style={[styles.root, { backgroundColor: bare ? colors.page : wall.wall }]}>
-      {bare ? null : <WallBackdrop backdrop={wall.backdrop} photo={wallPhoto(decor)} />}
+      {bare ? null : (
+        <WallBackdrop backdrop={wall.backdrop} photo={wallPhoto(decor)} photoPos={decor.photoPos} />
+      )}
       <FlatList
         key={listKey}
         data={rows}

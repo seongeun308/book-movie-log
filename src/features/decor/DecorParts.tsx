@@ -126,7 +126,7 @@ function WallPreview({
   const count = rows.reduce((n, r) => n + (r.kind === 'cells' ? r.items.length : 0), 0);
   return (
     <View style={[styles.stage, { backgroundColor: wall.wall }]}>
-      <WallBackdrop backdrop={wall.backdrop} photo={wallPhoto(decor)} />
+      <WallBackdrop backdrop={wall.backdrop} photo={wallPhoto(decor)} photoPos={decor.photoPos} />
       <WallRowView
         row={{ kind: 'head', key: 'h', label: String(new Date().getFullYear()), count }}
         metrics={metrics}
@@ -200,7 +200,7 @@ function ShelfPreview({
   const count = rows.reduce((n, r) => n + (r.kind === 'shelf' ? r.books.length : 0), 0);
   return (
     <View style={[styles.stage, { backgroundColor: shelf.wall }]}>
-      <WallBackdrop backdrop={shelf.backdrop} photo={wallPhoto(decor)} />
+      <WallBackdrop backdrop={shelf.backdrop} photo={wallPhoto(decor)} photoPos={decor.photoPos} />
       <ShelfRowView
         row={{ kind: 'plaque', key: 'p', label: String(new Date().getFullYear()), count }}
         shelf={shelf}
@@ -588,7 +588,7 @@ function PhotoSample({ photo }: { photo: string | null }) {
   );
 }
 
-/** 내 사진 벽지를 골랐을 때 — 다른 사진으로 · 지우기 */
+/** 내 사진 벽지를 골랐을 때 — 다른 사진으로 · 지우기 (자리 맞추기는 미리보기 위 버튼) */
 function PhotoActions({ onChange, onClear }: { onChange: () => void; onClear: () => void }) {
   return (
     <View style={styles.photoActions}>
@@ -628,7 +628,7 @@ const styles = StyleSheet.create({
   options: { gap: spacing.xl },
   section: { gap: spacing.md },
   photoSample: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  photoActions: { flexDirection: 'row', gap: spacing.sm, marginTop: -spacing.sm },
+  photoActions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginTop: -spacing.sm },
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
   tile: { alignItems: 'center', gap: spacing.xs },
   tileLabel: { textAlign: 'center' },

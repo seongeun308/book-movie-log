@@ -118,7 +118,7 @@ export function Bookshelf({
 
   return (
     <View style={[styles.root, { backgroundColor: shelf.wall }]}>
-      <WallBackdrop backdrop={shelf.backdrop} photo={wallPhoto(decor)} />
+      <WallBackdrop backdrop={shelf.backdrop} photo={wallPhoto(decor)} photoPos={decor.photoPos} />
       <FlashList
         key={resetKey}
         data={rows}

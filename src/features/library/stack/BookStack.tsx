@@ -88,7 +88,7 @@ export function BookStack({ items, sort, byYear, header, decor = DEFAULT_SHELF_D
 
   return (
     <View style={[styles.root, { backgroundColor: shelf.wall }]}>
-      <WallBackdrop backdrop={shelf.backdrop} photo={wallPhoto(decor)} />
+      <WallBackdrop backdrop={shelf.backdrop} photo={wallPhoto(decor)} photoPos={decor.photoPos} />
       <ScrollView
         style={styles.list}
         contentContainerStyle={styles.content}

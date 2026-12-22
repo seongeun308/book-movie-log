@@ -8,7 +8,7 @@
  */
 import type { FrameStyle, ShelfMaterial, ShelfPaper, WallPaper } from '@/domain/decor';
 
-import type { ColorScheme } from './tokens';
+import { palettes, type ColorScheme } from './tokens';
 
 /** 벽 질감 한 겹 — CSS backgroundImage 한 개와 그 크기 · 위치 */
 export type BackdropLayer = { image: string; size?: string; position?: string };
@@ -41,6 +41,8 @@ export type WallPalette = {
   onSticker: string;
   /** 벽 위 보조 글자 (편수 · 끝 문구) */
   muted: string;
+  /** 벽 위 글자 뒤 바탕 — 어떤 사진 위에서도 읽히게 (내 사진 벽지만) */
+  labelBack?: string;
 };
 
 type WallBase = Omit<WallPalette, 'frame' | 'frameImage' | 'frameEdge' | 'sticker' | 'onSticker'>;
@@ -55,13 +57,22 @@ const concreteLayers = (seam: string, hole: string, lightSpot: string, darkSpot:
     size: '140px 140px',
   },
   // 얼룩 — 크기가 다른 두 겹이라 반복이 덜 보임
-  { image: `radial-gradient(ellipse at 30% 40%, ${lightSpot}, transparent 60%)`, size: '340px 260px' },
-  { image: `radial-gradient(ellipse at 70% 60%, ${darkSpot}, transparent 55%)`, size: '230px 190px' },
+  {
+    image: `radial-gradient(ellipse at 30% 40%, ${lightSpot}, transparent 60%)`,
+    size: '340px 260px',
+  },
+  {
+    image: `radial-gradient(ellipse at 70% 60%, ${darkSpot}, transparent 55%)`,
+    size: '230px 190px',
+  },
 ];
 
 const woodLayers = (line: string, hi: string, lo: string) => [
   // 세로 판재 이음 · 판마다 다른 결 · 판 세 장마다 다른 톤
-  { image: `linear-gradient(to right, ${line} 0%, ${line} 1.5%, transparent 1.5%)`, size: '72px 100%' },
+  {
+    image: `linear-gradient(to right, ${line} 0%, ${line} 1.5%, transparent 1.5%)`,
+    size: '72px 100%',
+  },
   {
     image: `linear-gradient(to right, ${hi} 0%, ${lo} 23%, ${hi} 47%, ${lo} 71%, ${hi} 100%)`,
     size: '72px 100%',
@@ -81,13 +92,52 @@ const curtainLayers = (fold: string, sheen: string, top: string) => [
   { image: `linear-gradient(to bottom, ${top} 0%, transparent 35%)` },
 ];
 
+/** 벽지 없음 — 화면 바탕 · 글자색 그대로 (포스터 벽 · 책장 공통). 그림자만 흰 바탕에 맞춰 옅게 */
+const bareWall = (scheme: ColorScheme) => {
+  const c = palettes[scheme];
+  return {
+    wall: c.background,
+    backdrop: { color: c.background, layers: [] },
+    shadow: scheme === 'light' ? 'rgba(0,0,0,0.16)' : 'rgba(0,0,0,0.6)',
+    plaque: c.text,
+    onPlaque: c.background,
+    muted: c.textSecondary,
+  };
+};
+
+/** 내 사진 — 사진을 못 받아도 화면 바탕으로 보이게, 글자는 진하게 + 바탕을 깔아 사진 밝기와 상관없이 읽힘 */
+const photoWall = (scheme: ColorScheme) => {
+  const c = palettes[scheme];
+  return {
+    ...bareWall(scheme),
+    shadow: scheme === 'light' ? 'rgba(0,0,0,0.32)' : 'rgba(0,0,0,0.6)',
+    muted: c.text,
+    labelBack: `${c.background}E6`,
+  };
+};
+
+/** 벽 위 보조 글자 — 색과, 사진 벽지면 뒤에 까는 바탕 */
+export const wallLabel = (p: { muted: string; labelBack?: string }) => ({
+  color: p.muted,
+  ...(p.labelBack
+    ? {
+        backgroundColor: p.labelBack,
+        paddingHorizontal: 8,
+        borderRadius: 4,
+        overflow: 'hidden' as const,
+      }
+    : null),
+});
+
 const wallBases: Record<WallPaper, Record<ColorScheme, WallBase>> = {
   gallery: {
     light: {
       wall: '#D6D3CE',
       backdrop: {
         color: '#D6D3CE',
-        layers: [{ image: 'linear-gradient(to bottom, rgba(255,255,255,0.18) 0%, transparent 40%)' }],
+        layers: [
+          { image: 'linear-gradient(to bottom, rgba(255,255,255,0.18) 0%, transparent 40%)' },
+        ],
       },
       light: 'rgba(255,248,232,0.75)',
       shadow: 'rgba(30,25,20,0.28)',
@@ -222,6 +272,14 @@ const wallBases: Record<WallPaper, Record<ColorScheme, WallBase>> = {
       muted: '#D8C4C0', // 벽 11
     },
   },
+  none: {
+    light: { ...bareWall('light'), light: 'transparent' },
+    dark: { ...bareWall('dark'), light: 'transparent' },
+  },
+  photo: {
+    light: { ...photoWall('light'), light: 'transparent' },
+    dark: { ...photoWall('dark'), light: 'transparent' },
+  },
 };
 
 const frameLooks: Record<FrameStyle, Record<ColorScheme, FrameLook>> = {
@@ -258,14 +316,12 @@ const frameLooks: Record<FrameStyle, Record<ColorScheme, FrameLook>> = {
   metal: {
     light: {
       frame: '#A9ACB0',
-      frameImage:
-        'linear-gradient(135deg, #E2E4E7 0%, #9EA1A6 35%, #E8EAEC 55%, #8E9196 100%)',
+      frameImage: 'linear-gradient(135deg, #E2E4E7 0%, #9EA1A6 35%, #E8EAEC 55%, #8E9196 100%)',
       frameEdge: 'rgba(0,0,0,0.25)',
     },
     dark: {
       frame: '#85888D',
-      frameImage:
-        'linear-gradient(135deg, #B9BCC0 0%, #74777C 35%, #C2C5C9 55%, #66696E 100%)',
+      frameImage: 'linear-gradient(135deg, #B9BCC0 0%, #74777C 35%, #C2C5C9 55%, #66696E 100%)',
       frameEdge: 'rgba(0,0,0,0.5)',
     },
   },
@@ -308,6 +364,7 @@ export type ShelfPalette = {
   ribbon: string;
   /** 벽 위 보조 글자 (권수 · 끝 문구) */
   muted: string;
+  labelBack?: string;
   /** 소품 — 화분 · 조명 (꾸미기 21) */
   prop: PropColors;
 };
@@ -345,7 +402,10 @@ const propColors: Record<ColorScheme, PropColors> = {
   },
 };
 
-type ShelfWall = Pick<ShelfPalette, 'wall' | 'backdrop' | 'shadow' | 'plaque' | 'onPlaque' | 'muted'>;
+type ShelfWall = Pick<
+  ShelfPalette,
+  'wall' | 'backdrop' | 'shadow' | 'plaque' | 'onPlaque' | 'muted'
+>;
 type Material = Pick<ShelfPalette, 'boardTop' | 'boardFront' | 'boardImage' | 'bookend'>;
 
 const plain = (color: string): Backdrop => ({ color, layers: [] });
@@ -356,7 +416,10 @@ const linenLayers = (thread: string) => [
 ];
 
 const panelLayers = (line: string) => [
-  { image: `linear-gradient(to right, ${line} 0%, ${line} 0.6%, transparent 0.6%)`, size: '160px 100%' },
+  {
+    image: `linear-gradient(to right, ${line} 0%, ${line} 0.6%, transparent 0.6%)`,
+    size: '160px 100%',
+  },
 ];
 
 const shelfWalls: Record<ShelfPaper, Record<ColorScheme, ShelfWall>> = {
@@ -451,6 +514,8 @@ const shelfWalls: Record<ShelfPaper, Record<ColorScheme, ShelfWall>> = {
       muted: '#B5AB9C', // 벽 6.9
     },
   },
+  none: { light: bareWall('light'), dark: bareWall('dark') },
+  photo: { light: photoWall('light'), dark: photoWall('dark') },
 };
 
 const OAK_GRAIN = (hi: string, lo: string) =>

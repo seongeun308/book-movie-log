@@ -14,8 +14,8 @@ import { roundBadge } from '@/domain/stats';
 import { statusLabel } from '@/domain/status';
 import type { WorkListItem } from '@/domain/workList';
 import { useTheme } from '@/theme/ThemeProvider';
-import { DEFAULT_SHELF_DECOR, type ShelfDecor } from '@/domain/decor';
-import { shelfPalette } from '@/theme/decor';
+import { DEFAULT_SHELF_DECOR, type ShelfDecor, wallPhoto } from '@/domain/decor';
+import { shelfPalette, wallLabel } from '@/theme/decor';
 import { duration, easing } from '@/theme/motion';
 import { fonts, radius, spacing } from '@/theme/tokens';
 
@@ -69,6 +69,8 @@ export function BookshelfWeb({
 }: Props) {
   const { scheme, colors } = useTheme();
   const shelf = shelfPalette(decor.wallpaper, decor.material, scheme);
+  // 벽지가 없으면 다른 화면과 같은 바탕 (연말 눈도 비침)
+  const bare = decor.wallpaper === 'none';
   const { rows, books, total, done, more, reset } = useShelf(
     items,
     sort,
@@ -133,8 +135,14 @@ export function BookshelfWeb({
   };
 
   return (
-    <View style={[styles.root, { backgroundColor: shelf.wall }]}>
-      <WallBackdrop backdrop={shelf.backdrop} />
+    <View style={[styles.root, { backgroundColor: bare ? colors.page : shelf.wall }]}>
+      {bare ? null : (
+        <WallBackdrop
+          backdrop={shelf.backdrop}
+          photo={wallPhoto(decor)}
+          photoPos={decor.photoPos}
+        />
+      )}
       <FlatList
         key={resetKey}
         data={rows}
@@ -142,13 +150,15 @@ export function BookshelfWeb({
         renderItem={renderItem}
         extraData={selected}
         ListHeaderComponent={
-          // 머리는 화면 바탕 위, 벽지는 그 아래부터
-          <View style={[styles.head, { backgroundColor: colors.background }]}>{header}</View>
+          // 머리는 화면 바탕 위, 벽지는 그 아래부터 — 어두운 벽지에서도 글자가 읽히게
+          <View style={[styles.head, { backgroundColor: bare ? colors.page : colors.background }]}>
+            {header}
+          </View>
         }
         ListFooterComponent={
           total > 0 ? (
             <View style={[styles.band, styles.footer]}>
-              <RNText style={[styles.count, { color: shelf.muted }]}>
+              <RNText style={[styles.count, wallLabel(shelf)]}>
                 {shelfCountLabel(books, total)}
               </RNText>
             </View>
@@ -249,7 +259,7 @@ const styles = StyleSheet.create({
   // 요약 카드가 위 선반에 걸치면 그 줄을 위로 (뒤 줄이 카드를 덮지 않게)
   raised: { zIndex: 2 },
   footer: { paddingTop: spacing.lg, paddingBottom: 80 },
-  count: { fontFamily: fonts.sans, fontSize: 14, lineHeight: 20, textAlign: 'center' },
+  count: { fontFamily: fonts.sans, fontSize: 14, lineHeight: 20, alignSelf: 'center' },
   fade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: FADE },
   card: {
     position: 'absolute',

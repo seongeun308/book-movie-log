@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { shelfPropSide, type ShelfBook, type ShelfRow } from '@/domain/shelf';
 import type { WorkListItem } from '@/domain/workList';
-import type { ShelfPalette } from '@/theme/decor';
+import { wallLabel, type ShelfPalette } from '@/theme/decor';
 import { fonts, radius, spacing, typography } from '@/theme/tokens';
 
 import { Reveal } from '@/components/motion/Reveal';
@@ -60,9 +60,7 @@ export const ShelfRowView = memo(function ShelfRowView({
             {row.label}
           </Text>
         </View>
-        <Text style={[styles.plaqueCount, { color: shelf.muted }]}>
-          {row.count.toLocaleString()}권
-        </Text>
+        <Text style={[styles.plaqueCount, wallLabel(shelf)]}>{row.count.toLocaleString()}권</Text>
       </View>
     );
   }

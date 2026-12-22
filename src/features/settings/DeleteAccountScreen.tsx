@@ -75,7 +75,7 @@ export function DeleteAccountScreen() {
       <View style={[styles.card, { backgroundColor: colors.card }]}>
         <Item text={counts} />
         <Item text="회차별 상태·날짜·평점, 직접 등록한 작품" />
-        <Item text="직접 찍거나 고른 표지 사진, 설정" />
+        <Item text="직접 찍거나 고른 표지 · 벽지 사진, 설정" />
         <Item text="삭제는 바로 진행되고 되돌릴 수 없어요. 같은 계정으로 다시 로그인하면 빈 계정으로 새로 시작해요." />
         {notes.map((n) => (
           <Item key={n} text={n} />

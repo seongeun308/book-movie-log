@@ -4,6 +4,8 @@ export const queryKeys = {
   profile: ['profile'] as const,
   /** 18 설정 (profiles.settings) */
   settings: ['profile', 'settings'] as const,
+  /** 21 내 사진 벽지의 서명 주소 */
+  wallPhoto: (path: string) => ['wall-photo', path] as const,
   /** 18 알림 설정 — 기기에만 저장 (AsyncStorage) */
   reminderPrefs: ['device', 'reminder-prefs'] as const,
   /** 03 검색 — 서버엔 늘 '전체'로 묻고 범위는 화면에서 거르므로 검색어만 키 */

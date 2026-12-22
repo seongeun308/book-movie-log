@@ -53,7 +53,11 @@ export const WallRowView = memo(function WallRowView({
           </Text>
         </View>
         {/* 웹은 명패 줄이 위에 붙어 액자 위로 지나가므로 개수에도 벽색 바탕 — 붙지 않을 땐 벽과 같아 안 보임 */}
-        <Text style={[styles.plaqueCount, { color: wall.muted, backgroundColor: wall.wall }]}>
+        <Text
+          style={[
+            styles.plaqueCount,
+            { color: wall.muted, backgroundColor: wall.labelBack ?? wall.wall },
+          ]}>
           {row.count.toLocaleString()}편
         </Text>
       </View>

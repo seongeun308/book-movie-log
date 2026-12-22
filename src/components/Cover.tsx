@@ -1,12 +1,16 @@
 import { Image } from 'expo-image';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { PixelRatio, StyleSheet, View } from 'react-native';
 
+import { sharpCoverUrl } from '@/domain/cover';
 import type { WorkType } from '@/domain/types';
 import { useTheme } from '@/theme/ThemeProvider';
 import { fonts, radius, spacing } from '@/theme/tokens';
 
 import { Text } from './Text';
+
+/** 포스터·표지 비율 (세로/가로) — 포스터 2:3, 국판 책과 비슷 */
+export const COVER_ASPECT = 1.48;
 
 type Props = {
   uri: string | null | undefined;
@@ -30,7 +34,7 @@ export function Cover({
   title,
   type,
   width,
-  aspect = 1.48,
+  aspect = COVER_ASPECT,
   fallbackColor,
   dimmed,
 }: Props) {
@@ -38,6 +42,10 @@ export function Cover({
   // 실패를 주소별로 기억 — 긴 목록(FlashList)에서 칸이 다른 작품으로 재사용돼도 남지 않게
   const [failedUri, setFailedUri] = useState<string | null>(null);
   const height = Math.round(width * aspect);
+  // 책 표지는 그릴 크기에 맞는 큰 주소로, 그 주소가 안 되면 저장된 주소로 한 번 더
+  const [failedSharp, setFailedSharp] = useState<string | null>(null);
+  const sharp = uri ? sharpCoverUrl(uri, width * PixelRatio.get()) : null;
+  const shown = sharp !== failedSharp ? sharp : uri;
   const showFallback = !uri || failedUri === uri;
   const bg = fallbackColor ?? colors[type];
 
@@ -68,13 +76,13 @@ export function Cover({
             </Text>
           </View>
           <Image
-            source={{ uri, cacheKey }}
+            source={{ uri: shown ?? uri, cacheKey }}
             recyclingKey={cacheKey ?? uri}
             style={StyleSheet.absoluteFill}
             contentFit="cover"
             transition={150}
             cachePolicy="disk"
-            onError={() => setFailedUri(uri ?? null)}
+            onError={() => (shown === uri ? setFailedUri(uri) : setFailedSharp(shown ?? null))}
           />
         </>
       )}

@@ -1,7 +1,8 @@
 import { useLocalSearchParams } from 'expo-router';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
-import { Cover } from '@/components/Cover';
+import { Cover, COVER_ASPECT } from '@/components/Cover';
+import { Rail } from '@/components/Rail';
 import { StatusBadge } from '@/components/StatusBadge';
 import { SymbolView } from '@/components/Symbol';
 import { Text } from '@/components/Text';
@@ -79,12 +80,13 @@ export function RelatedBookList({ related, layout }: { related: RelatedBooks; la
   const width = layout === 'web' ? 112 : 92;
   return (
     <View style={styles.wrap}>
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={layout === 'web'}
-        contentContainerStyle={[styles.list, layout === 'web' && styles.listWeb]}
-        style={[styles.scroller, layout === 'web' && styles.scrollerWeb]}
-        accessibilityLabel={related.title}>
+      {/* 카드 안쪽 여백까지 가로로 넘기게 (앱 카드 padding lg · 웹 xl) */}
+      <Rail
+        label={related.title}
+        itemWidth={width}
+        gap={layout === 'web' ? spacing.lg : spacing.md}
+        coverHeight={width * COVER_ASPECT}
+        bleed={layout === 'web' ? spacing.xl : spacing.lg}>
         {related.items.map((item) => {
           const busy = add.importingId === item.sourceId;
           const year = item.date?.slice(0, 4);
@@ -135,7 +137,7 @@ export function RelatedBookList({ related, layout }: { related: RelatedBooks; la
                   styles.add,
                   {
                     left: width - 34,
-                    top: Math.round(width * 1.48) - 34,
+                    top: Math.round(width * COVER_ASPECT) - 34,
                     backgroundColor: hovered || pressed ? colors.border : colors.card,
                     borderColor: colors.border,
                   },
@@ -153,7 +155,7 @@ export function RelatedBookList({ related, layout }: { related: RelatedBooks; la
             </View>
           );
         })}
-      </ScrollView>
+      </Rail>
       {related.more ? (
         <Pressable
           accessibilityRole="link"
@@ -174,12 +176,6 @@ export function RelatedBookList({ related, layout }: { related: RelatedBooks; la
 
 const styles = StyleSheet.create({
   wrap: { gap: spacing.sm },
-  // 카드 안쪽 여백까지 가로로 넘기게 (앱 카드 padding lg)
-  scroller: { marginHorizontal: -spacing.lg },
-  list: { paddingHorizontal: spacing.lg, gap: spacing.md },
-  // 웹 카드 padding xl
-  scrollerWeb: { marginHorizontal: -spacing.xl },
-  listWeb: { paddingHorizontal: spacing.xl, gap: spacing.lg },
   card: { position: 'relative' },
   cardBody: { gap: spacing.xs },
   title: { marginTop: spacing.xxs },

@@ -15,9 +15,9 @@ import {
 import type { WorkListItem } from '@/domain/workList';
 import { showActions } from '@/lib/actionSheet';
 import { useTheme } from '@/theme/ThemeProvider';
-import { DEFAULT_WALL_DECOR, FRAME_BORDER, type WallDecor } from '@/domain/decor';
+import { DEFAULT_WALL_DECOR, FRAME_BORDER, type WallDecor, wallPhoto } from '@/domain/decor';
 import type { BandMetrics } from '@/domain/wallLayout';
-import { wallPalette } from '@/theme/decor';
+import { wallPalette, wallLabel } from '@/theme/decor';
 import { fonts, spacing } from '@/theme/tokens';
 
 import { WallBackdrop } from '../WallBackdrop';
@@ -127,13 +127,13 @@ export function PosterWall({
 
   const footer =
     total > 0 ? (
-      <Text style={[styles.count, { color: wall.muted }]}>{wallCountLabel(shown, total)}</Text>
+      <Text style={[styles.count, wallLabel(wall)]}>{wallCountLabel(shown, total)}</Text>
     ) : null;
 
   return (
     <GestureDetector gesture={pinch}>
       <View collapsable={false} style={[styles.root, { backgroundColor: wall.wall }]}>
-        <WallBackdrop backdrop={wall.backdrop} />
+        <WallBackdrop backdrop={wall.backdrop} photo={wallPhoto(decor)} photoPos={decor.photoPos} />
         <FlashList
           key={`${resetKey}:${columns}:${layout}:${bigFrames}`}
           data={rows}
@@ -141,7 +141,6 @@ export function PosterWall({
           getItemType={(r) => r.kind}
           renderItem={renderItem}
           ListHeaderComponent={
-            // 머리(제목 · 탭)는 화면 바탕 위 — 어두운 벽지에서도 글자가 읽히게
             <View style={[styles.head, { backgroundColor: colors.background }]}>{header}</View>
           }
           ListFooterComponent={footer}
@@ -176,8 +175,8 @@ const styles = StyleSheet.create({
     fontFamily: fonts.sans,
     fontSize: 13,
     lineHeight: 18,
-    textAlign: 'center',
-    paddingVertical: spacing.lg,
+    alignSelf: 'center',
+    marginVertical: spacing.lg,
   },
   fade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: FADE },
 });

@@ -7,8 +7,8 @@ import { SHELF_SCALE_MOBILE, shelfCountLabel, type ShelfRow, type ShelfSort } fr
 import type { WorkListItem } from '@/domain/workList';
 import { showActions } from '@/lib/actionSheet';
 import { useTheme } from '@/theme/ThemeProvider';
-import { DEFAULT_SHELF_DECOR, type ShelfDecor } from '@/domain/decor';
-import { shelfPalette } from '@/theme/decor';
+import { DEFAULT_SHELF_DECOR, type ShelfDecor, wallPhoto } from '@/domain/decor';
+import { shelfPalette, wallLabel } from '@/theme/decor';
 import { fonts, spacing } from '@/theme/tokens';
 
 import { chooseSpinePhoto } from '../spinePhoto';
@@ -113,12 +113,12 @@ export function Bookshelf({
 
   const footer =
     total > 0 ? (
-      <Text style={[styles.count, { color: shelf.muted }]}>{shelfCountLabel(books, total)}</Text>
+      <Text style={[styles.count, wallLabel(shelf)]}>{shelfCountLabel(books, total)}</Text>
     ) : null;
 
   return (
     <View style={[styles.root, { backgroundColor: shelf.wall }]}>
-      <WallBackdrop backdrop={shelf.backdrop} />
+      <WallBackdrop backdrop={shelf.backdrop} photo={wallPhoto(decor)} photoPos={decor.photoPos} />
       <FlashList
         key={resetKey}
         data={rows}
@@ -126,7 +126,7 @@ export function Bookshelf({
         getItemType={(r) => r.kind}
         renderItem={renderItem}
         ListHeaderComponent={
-          // 머리(제목 · 탭)는 화면 바탕 위 — 어두운 벽지에서도 글자가 읽히게
+          // 머리는 화면 바탕 위, 벽지는 그 아래부터 — 어두운 벽지에서도 글자가 읽히게
           <View style={[styles.head, { backgroundColor: colors.background }]}>{header}</View>
         }
         ListFooterComponent={footer}
@@ -161,8 +161,8 @@ const styles = StyleSheet.create({
     fontFamily: fonts.sans,
     fontSize: 13,
     lineHeight: 18,
-    textAlign: 'center',
-    paddingVertical: spacing.lg,
+    alignSelf: 'center',
+    marginVertical: spacing.lg,
   },
   fade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: FADE },
 });

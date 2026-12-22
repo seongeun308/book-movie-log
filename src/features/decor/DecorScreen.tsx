@@ -9,7 +9,8 @@ import { useAndroidBack } from '@/lib/useAndroidBack';
 import { useTheme } from '@/theme/ThemeProvider';
 import { fonts, spacing } from '@/theme/tokens';
 
-import { DECOR_TABS, DecorOptions, DecorPreview } from './DecorParts';
+import { DECOR_TABS, DecorOptions } from './DecorParts';
+import { DecorStage } from './DecorStage';
 import { useDecorDraft } from './useDecorDraft';
 
 const GUTTER = spacing.lg;
@@ -55,16 +56,16 @@ export function DecorScreen() {
             <Pressable
               accessibilityRole="button"
               accessibilityHint="저장하고 서재로 돌아가요"
-              accessibilityState={{ disabled: !m.ready }}
-              disabled={!m.ready}
+              accessibilityState={{ disabled: !m.ready || m.uploading }}
+              disabled={!m.ready || m.uploading}
               hitSlop={8}
               onPress={m.apply}
               style={styles.headerButton}>
               <Text
                 variant="bodyMedium"
-                color={m.ready ? 'text' : 'textDisabled'}
+                color={m.ready && !m.uploading ? 'text' : 'textDisabled'}
                 style={{ fontFamily: fonts.sansBold }}>
-                적용
+                {m.uploading ? '올리는 중…' : '적용'}
               </Text>
             </Pressable>
           ),
@@ -72,7 +73,7 @@ export function DecorScreen() {
       />
       <View style={[styles.top, { borderBottomColor: colors.border }]}>
         <Segmented options={DECOR_TABS} value={m.tab} onChange={m.setTab} />
-        <DecorPreview tab={m.tab} decor={m.draft} samples={m.samples} width={inner} />
+        <DecorStage draft={m} width={inner} />
       </View>
       <ScrollView contentContainerStyle={styles.content}>
         <DecorOptions
@@ -81,6 +82,8 @@ export function DecorScreen() {
           width={inner}
           setWall={m.setWall}
           setShelf={m.setShelf}
+          pickPhoto={m.pickPhoto}
+          clearPhoto={m.clearPhoto}
         />
       </ScrollView>
     </View>

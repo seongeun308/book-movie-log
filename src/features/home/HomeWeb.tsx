@@ -15,7 +15,8 @@ import { Button } from '@/components/Button';
 import { Skeleton } from '@/components/Skeleton';
 import { EmptyHint } from '@/components/EmptyHint';
 import { CardGrid } from '@/components/CardGrid';
-import { Cover } from '@/components/Cover';
+import { Cover, COVER_ASPECT } from '@/components/Cover';
+import { Rail } from '@/components/Rail';
 import { Reveal } from '@/components/motion/Reveal';
 import { PageContainer } from '@/components/PageContainer';
 import { Text } from '@/components/Text';
@@ -29,7 +30,6 @@ import type { WorkListItem } from '@/domain/workList';
 import { openGoals } from '@/features/goals/openGoals';
 import { ProgressBar } from '@/features/progress/ProgressBar';
 import { openProgress } from '@/features/progress/openProgress';
-import { HomeSearch } from '@/features/search/HomeSearch';
 import { openRecords } from '@/features/records/openRecords';
 import { today as todayIso } from '@/lib/date';
 import type { WebPressState } from '@/lib/responsive';
@@ -40,7 +40,6 @@ import { hitSize, numeric, radius, shadow, spacing } from '@/theme/tokens';
 
 import { HomeEmpty } from './HomeEmpty';
 import { CoverShelf } from './CoverShelf';
-import { GlassPanel } from './GlassPanel';
 import { SectionHeader } from './SectionHeader';
 import { DayRecords } from './DayRecords';
 import { SoftCalendar } from './SoftCalendar';
@@ -56,11 +55,13 @@ const TWO_COLUMN = 960;
 /** 최근 본 것 카드 최소 폭 · 표지 폭 */
 const RECENT_CARD = 150;
 const RECENT_COVER = 96;
-/** 진행 중 카드는 두 줄(3열 × 2)까지 — 나머지는 "전체 보기" (모바일은 가로 슬라이드로 전부) */
-const IN_PROGRESS_MAX = 6;
+/** 최근 본 것은 옆으로 넘겨 이만큼까지 — 나머지는 "서재 보기" */
+const RECENT_MAX = 20;
+/** 표지 뒤 번짐이 퍼지는 폭 */
+const GLOW = 48;
 
 /**
- * W1 홈 (웹) — 검색바 → 달마다 다른 머리 문구 + "이번 달 책 N권, 영화 N편"
+ * W1 홈 (웹) — 달마다 다른 머리 문구 + "이번 달 책 N권, 영화 N편"
  * → 이번 달 책 · 영화 카드(기록 목록 + 다 읽은/본 막대) · 올해 목표
  * → 지금 읽는 중·보는 중 → 이번 달 기록(개수 · 날짜 원 달력 | 고른 날의 기록)
  * → 최근에 본 것·읽은 것 → 최근 리뷰 → 오늘의 문장. 기록이 없으면 23 빈 상태.
@@ -95,9 +96,6 @@ export function HomeWeb() {
 
   return (
     <ScrollView style={{ backgroundColor: colors.page }} contentContainerStyle={styles.scroll}>
-      <PageContainer style={styles.search}>
-        <HomeSearch />
-      </PageContainer>
       {body}
     </ScrollView>
   );
@@ -227,54 +225,37 @@ function TypeCard({
   const word = TYPE_WORD[type];
   const { items, total, done } = monthByType(entries, type);
   const rest = total - TYPE_ROWS;
-  const ink = type === 'book' ? colors.bookSoftText : colors.movieSoftText;
   return (
-    // 리퀴드 글래스 — 이번 달 맨 앞 작품 표지를 흐려 깔고 서리 판. 표지가 없으면 갈래 색이 비침
-    <GlassPanel
-      coverUri={items[0]?.coverUrl}
-      color={type === 'book' ? colors.book : colors.movie}
-      style={styles.typeGlass}>
-      <View style={styles.typeCard}>
-        <View style={styles.typeHead}>
-          <Text variant="bodyMedium" accessibilityRole="header" style={{ color: ink }}>
-            {word.name}
+    <View style={[styles.typeCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+      <Text variant="bodyMedium" accessibilityRole="header">
+        {word.name}
+      </Text>
+      <View style={styles.typeList}>
+        {!loaded ? null : total ? (
+          items
+            .slice(0, TYPE_ROWS)
+            .map((r) => (
+              <WorkLine
+                key={r.recordId}
+                workId={r.workId}
+                title={r.title}
+                creators={r.creators}
+                tag={r.status === 'in_progress' ? word.doing : undefined}
+              />
+            ))
+        ) : (
+          <Text variant="caption" color="textSecondary">
+            {word.none}
           </Text>
-          {loaded ? (
-            <Text variant="figure" style={[numeric, { color: ink }]}>
-              {total}
-              <Text variant="body" style={{ color: ink }}>
-                {word.unit}
-              </Text>
-            </Text>
-          ) : null}
-        </View>
-        <View style={styles.typeList}>
-          {!loaded ? null : total ? (
-            items
-              .slice(0, TYPE_ROWS)
-              .map((r) => (
-                <WorkLine
-                  key={r.recordId}
-                  workId={r.workId}
-                  title={r.title}
-                  creators={r.creators}
-                  tag={r.status === 'in_progress' ? word.doing : undefined}
-                />
-              ))
-          ) : (
-            <Text variant="caption" color="textSecondary">
-              {word.none}
-            </Text>
-          )}
-          {rest > 0 ? (
-            <Text variant="caption" color="textSecondary">
-              {`외 ${rest}${word.unit}`}
-            </Text>
-          ) : null}
-        </View>
-        <GoalBarRow type={type} goal={goal} recorded={total} done={done} />
+        )}
+        {rest > 0 ? (
+          <Text variant="caption" color="textSecondary">
+            {`외 ${rest}${word.unit}`}
+          </Text>
+        ) : null}
       </View>
-    </GlassPanel>
+      <GoalBarRow type={type} goal={goal} recorded={total} done={done} />
+    </View>
   );
 }
 
@@ -315,7 +296,7 @@ function GoalBarRow({
       <Text variant="caption" color="textSecondary">
         {hasGoal ? '목표' : word.finished}
       </Text>
-      <View style={[styles.track, { backgroundColor: colors.card }]}>
+      <View style={[styles.track, { backgroundColor: colors.surface }]}>
         <View
           style={[
             styles.fill,
@@ -397,7 +378,8 @@ function InProgressSection({ items, today }: { items: WorkListItem[]; today: str
     <View style={styles.section}>
       {header}
       <CoverShelf
-        items={items.slice(0, IN_PROGRESS_MAX)}
+        items={items}
+        label="지금 읽는 중 · 보는 중"
         minCover={150}
         caption={(it) => <InProgressCaption item={it} today={today} />}
       />
@@ -505,13 +487,13 @@ function MonthPanel({
   );
 }
 
-/** 최근 완료 표지 한 줄 — 폭에 들어가는 만큼만 (SCREENS W1 "최근 서재에 걸린 포스터 한 줄"의 MVP) */
+/** 최근 완료 표지 한 줄 — 더 있으면 옆으로 넘김 (SCREENS W1 "최근 서재에 걸린 포스터 한 줄") */
 function RecentShelf({ items }: { items: WorkListItem[] }) {
   const [width, setWidth] = useState(0);
   const onLayout = (e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width);
   const columns = gridColumns(width, RECENT_CARD, spacing.md, 6);
-  const shown = recentDone(items, columns);
-  if (!recentDone(items, 1).length) return null;
+  const shown = recentDone(items, RECENT_MAX);
+  if (!shown.length) return null;
   const cardWidth = width > 0 ? (width - spacing.md * (columns - 1)) / columns : RECENT_CARD;
 
   return (
@@ -523,8 +505,13 @@ function RecentShelf({ items }: { items: WorkListItem[] }) {
       />
       {/* 상자 없이 — 표지 뒤로 그 표지 색만 은은하게 번짐 */}
       <View onLayout={onLayout} style={styles.recentRow}>
-        {width > 0
-          ? shown.map((it, i) => (
+        {width > 0 ? (
+          <Rail
+            label="최근에 본 것 · 읽은 것"
+            itemWidth={cardWidth}
+            coverHeight={RECENT_COVER * COVER_ASPECT + spacing.xl * 2}
+            spill={spacing.xl}>
+            {shown.map((it, i) => (
               <Reveal key={it.workId} index={i}>
                 <Pressable
                   accessibilityRole="link"
@@ -536,11 +523,11 @@ function RecentShelf({ items }: { items: WorkListItem[] }) {
                   ]}>
                   <View style={styles.recentCoverWrap}>
                     {it.coverUrl ? (
-                      // 흐림은 바깥 층에 — 이미지 안에서 흐리면 제 상자에 잘려 납작한 사각형이 됨
+                      // 흐림은 번질 자리까지 품은 바깥 층에 — 상자에 딱 맞으면 번짐이 잘려 네모난 자국이 남음
                       <View pointerEvents="none" style={styles.recentGlow}>
                         <Image
                           source={{ uri: it.coverUrl }}
-                          style={StyleSheet.absoluteFill}
+                          style={styles.recentGlowImage}
                           contentFit="cover"
                           cachePolicy="disk"
                         />
@@ -573,8 +560,9 @@ function RecentShelf({ items }: { items: WorkListItem[] }) {
                   </View>
                 </Pressable>
               </Reveal>
-            ))
-          : null}
+            ))}
+          </Rail>
+        ) : null}
       </View>
     </View>
   );
@@ -598,8 +586,6 @@ const MONTH_NAMES_KO = [
 
 const styles = StyleSheet.create({
   scroll: { paddingTop: spacing.xxl, paddingBottom: 80 },
-  // 검색 미리보기 패널이 아래 섹션 위로 뜨게
-  search: { zIndex: 1, marginBottom: spacing.xxl },
   error: { gap: spacing.md },
   empty: { gap: spacing.sm },
   center: { textAlign: 'center' },
@@ -623,7 +609,7 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.md,
     borderBottomWidth: 2,
   },
-  recentRow: { flexDirection: 'row', gap: spacing.md, width: '100%' },
+  recentRow: { width: '100%' },
   recentCard: {
     alignItems: 'center',
     gap: spacing.md,
@@ -634,22 +620,22 @@ const styles = StyleSheet.create({
   // 표지보다 조금 크게 흐려 깐 같은 표지 — 상자가 없으니 제목 · 글자까지 번지지 않게 작고 옅게
   recentGlow: {
     position: 'absolute',
-    width: RECENT_COVER * 1.15,
-    height: RECENT_COVER * 1.55,
+    padding: GLOW,
     opacity: 0.5,
     filter: 'blur(20px) saturate(160%)',
   } as ViewStyle,
+  recentGlowImage: { width: RECENT_COVER * 1.15, height: RECENT_COVER * 1.55 },
   recentCover: { borderRadius: radius.cover },
   recentText: { alignSelf: 'stretch', gap: spacing.xxs },
   caption: { gap: spacing.xxs },
   progress: { minHeight: hitSize, marginTop: -spacing.sm, justifyContent: 'center' },
   addPage: { textDecorationLine: 'underline' },
-  typeGlass: { flex: 1 },
-  typeCard: { flex: 1, padding: spacing.xl, gap: spacing.md },
-  typeHead: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'baseline',
+  typeCard: {
+    flex: 1,
+    padding: spacing.xl,
+    gap: spacing.md,
+    borderRadius: radius.card,
+    borderWidth: StyleSheet.hairlineWidth,
   },
   typeList: { flex: 1, gap: spacing.xs, minHeight: 22 * TYPE_ROWS + spacing.xs * 2 },
   workText: { flexShrink: 1, minWidth: 0 },

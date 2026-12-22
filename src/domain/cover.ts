@@ -16,6 +16,19 @@ export function tmdbPosterUrl(
   return isTmdbPosterPath(path) ? `${TMDB_IMAGE_BASE}/${size}${path}` : null;
 }
 
+/** 카카오 책 표지 축소본 주소 — 검색 API 는 늘 120×174 를 줌 */
+const KAKAO_THUMB = /^(https:\/\/search1\.kakaocdn\.net\/thumb\/)R120x174\.q85(\/\?fname=.+)$/;
+
+/**
+ * 화면에 그릴 크기(실제 픽셀 폭)에 맞는 표지 주소.
+ * 카카오 표지는 주소의 크기 값만 바꾸면 더 큰 그림이 옴(정해진 값만 되고, 원본보다 키우지는 않음 — 원본 폭 약 460).
+ * 저장된 주소는 그대로 두고 그릴 때만 바꿈. 그 밖의 주소(TMDB · 국립중앙도서관 · 사용자 사진)는 그대로.
+ */
+export function sharpCoverUrl(url: string, pixelWidth: number): string {
+  if (pixelWidth <= 120) return url;
+  return url.replace(KAKAO_THUMB, `$1${pixelWidth <= 300 ? 'R300x0' : 'R600x0'}.q85$2`);
+}
+
 export type CoverOverride = {
   id: string;
   workId: string | null;

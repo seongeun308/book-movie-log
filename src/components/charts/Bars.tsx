@@ -81,8 +81,8 @@ export function Bars({ data, height = 140, onPress, accessibilityHint }: Props) 
               color={d.highlight ? 'text' : 'textSecondary'}
               numberOfLines={1}
               style={[styles.label, d.highlight && styles.bold]}>
-              {/* 라벨이 없는 칸(반 별 등)도 줄 높이를 지켜 막대 바닥이 한 줄에 맞게 */}
-              {d.label || ' '}
+              {/* 라벨이 없는 칸도 줄 높이를 지켜 막대 바닥이 한 줄에 맞게 — 보통 빈칸은 웹에서 접혀 높이가 0 */}
+              {d.label || '\u00A0'}
             </Text>
           </>
         );

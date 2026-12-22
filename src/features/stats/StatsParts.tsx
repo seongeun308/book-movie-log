@@ -6,7 +6,6 @@ import { useState, type ReactNode } from 'react';
 import {
   Platform,
   Pressable,
-  ScrollView,
   StyleSheet,
   View,
   type StyleProp,
@@ -17,7 +16,8 @@ import { Bars, RatioBar } from '@/components/charts/Bars';
 import { Donut } from '@/components/charts/Donut';
 import { LineChart } from '@/components/charts/LineChart';
 import { CardGrid } from '@/components/CardGrid';
-import { Cover } from '@/components/Cover';
+import { Cover, COVER_ASPECT } from '@/components/Cover';
+import { Rail } from '@/components/Rail';
 import { RollingNumber } from '@/components/motion/RollingNumber';
 import { Text } from '@/components/Text';
 import { periodShortLabel } from '@/domain/calendar';
@@ -614,7 +614,7 @@ export function RatingPanel({ m, style }: { m: StatsModel; style?: StyleProp<Vie
             height={110}
             data={h.bins.map((b) => ({
               key: String(b.rating),
-              label: Number.isInteger(b.rating) ? String(b.rating) : '',
+              label: String(b.rating),
               segments: [{ key: 'n', value: b.n, color: colors.star }],
               topLabel: b.n && b.n === h.max ? String(b.n) : undefined,
               accessibilityLabel: `${b.rating}점 ${b.n}개`,
@@ -633,20 +633,21 @@ export function RatingPanel({ m, style }: { m: StatsModel; style?: StyleProp<Vie
 
 // ───────────────────────── 작품 줄 (★5.0 · 여러 번 찾은 작품) ─────────────────────────
 
+const STRIP_COVER = 84;
+
 function WorkStrip({
+  label,
   works,
   onOpen,
   meta,
 }: {
+  label: string;
   works: readonly StatWork[];
   onOpen: (id: string) => void;
   meta?: (w: StatWork) => string | null;
 }) {
   return (
-    <ScrollView
-      horizontal
-      showsHorizontalScrollIndicator={false}
-      contentContainerStyle={styles.strip}>
+    <Rail label={label} itemWidth={STRIP_COVER} coverHeight={STRIP_COVER * COVER_ASPECT}>
       {works.map((w) => (
         <Pressable
           key={w.workId}
@@ -662,7 +663,7 @@ function WorkStrip({
             cacheKey={w.coverCacheKey}
             title={w.title}
             type={w.type}
-            width={84}
+            width={STRIP_COVER}
           />
           <Text variant="caption" numberOfLines={2}>
             {w.title}
@@ -672,7 +673,7 @@ function WorkStrip({
           </Text>
         </Pressable>
       ))}
-    </ScrollView>
+    </Rail>
   );
 }
 
@@ -690,7 +691,7 @@ export function FiveStarPanel({ m, style }: { m: StatsModel; style?: StyleProp<V
   return (
     <Panel title={title} note={works.length ? `${works.length}개` : undefined} style={style}>
       {works.length ? (
-        <WorkStrip works={works} onOpen={m.openWork} />
+        <WorkStrip label={title} works={works} onOpen={m.openWork} />
       ) : (
         <Empty text="★5.0 준 작품이 없어요." />
       )}
@@ -714,6 +715,7 @@ export function RevisitedPanel({
     <Panel title="여러 번 찾은 작품" style={style} plain={plain}>
       {works.length ? (
         <WorkStrip
+          label="여러 번 찾은 작품"
           works={works}
           onOpen={m.openWork}
           meta={(w) => (w.rounds ? `${w.rounds}회차` : null)}
@@ -763,6 +765,10 @@ export function YearBarsPanel({ m, wide }: { m: StatsModel; wide?: boolean }) {
   );
 }
 
+const MOMENT_WIDTH = 168;
+/** 카드 높이 어림 — 넘김 버튼을 가운데쯤에 */
+const MOMENT_HEIGHT = 100;
+
 /** 기록의 순간들 — 카드 줄 */
 export function MomentsPanel({ m, wide }: { m: StatsModel; wide?: boolean }) {
   const { colors } = useTheme();
@@ -801,12 +807,9 @@ export function MomentsPanel({ m, wide }: { m: StatsModel; wide?: boolean }) {
           {cards}
         </CardGrid>
       ) : (
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.strip}>
+        <Rail label="기록의 순간들" itemWidth={MOMENT_WIDTH} coverHeight={MOMENT_HEIGHT}>
           {cards}
-        </ScrollView>
+        </Rail>
       )}
     </Panel>
   );
@@ -874,10 +877,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.xs,
   },
-  strip: { gap: spacing.md, paddingRight: spacing.xs },
-  stripItem: { width: 84, gap: 2 },
+  stripItem: { width: STRIP_COVER, gap: 2 },
   moment: {
-    width: 168,
+    width: MOMENT_WIDTH,
     borderRadius: radius.card,
     borderWidth: 1,
     padding: spacing.md,

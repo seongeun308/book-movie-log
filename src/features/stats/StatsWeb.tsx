@@ -124,8 +124,9 @@ export function StatsWeb() {
                 <GenrePanels m={m} wide={wide} />
                 <TastePanels m={m} wide={wide} />
                 <View style={[styles.row, !wide && styles.column]}>
-                  <RatingPanel m={m} style={wide && styles.flex} />
-                  <FiveStarPanel m={m} style={wide && styles.flex} />
+                  {/* 분포는 0.5점 칸 열 개라 넓게, ★5.0 은 옆으로 넘겨 보므로 좁게 */}
+                  <RatingPanel m={m} style={wide && styles.rating} />
+                  <FiveStarPanel m={m} style={wide && styles.fiveStar} />
                 </View>
                 <View style={styles.more}>
                   <Button
@@ -162,5 +163,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: spacing.lg, alignItems: 'stretch' },
   column: { flexDirection: 'column' },
   flex: { flex: 1 },
+  rating: { flex: 2, minWidth: 0 },
+  fiveStar: { flex: 1, minWidth: 0 },
   more: { alignItems: 'flex-start' },
 });

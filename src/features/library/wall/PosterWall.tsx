@@ -21,7 +21,6 @@ import { wallPalette, wallLabel } from '@/theme/decor';
 import { fonts, spacing } from '@/theme/tokens';
 
 import { WallBackdrop } from '../WallBackdrop';
-import { WallHead } from '../WallHead';
 import { useWall } from './useWall';
 import { WallRowView } from './WallRowView';
 
@@ -71,7 +70,7 @@ export function PosterWall({
   resetKey,
   decor = DEFAULT_WALL_DECOR,
 }: Props) {
-  const { scheme } = useTheme();
+  const { scheme, colors } = useTheme();
   const { wallpaper, frame, layout, bigFrames } = decor;
   const wall = wallPalette(wallpaper, frame, scheme);
   const border = FRAME_BORDER[frame];
@@ -142,9 +141,7 @@ export function PosterWall({
           getItemType={(r) => r.kind}
           renderItem={renderItem}
           ListHeaderComponent={
-            <WallHead bare={wallpaper === 'none'} outerStyle={styles.headOuter} style={styles.head}>
-              {header}
-            </WallHead>
+            <View style={[styles.head, { backgroundColor: colors.background }]}>{header}</View>
           }
           ListFooterComponent={footer}
           onEndReached={more}
@@ -172,8 +169,7 @@ export function PosterWall({
 const styles = StyleSheet.create({
   root: { flex: 1 },
   list: { backgroundColor: 'transparent' },
-  headOuter: { marginHorizontal: -spacing.lg },
-  head: { paddingHorizontal: spacing.lg },
+  head: { marginHorizontal: -spacing.lg, paddingHorizontal: spacing.lg, marginBottom: spacing.sm },
   content: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xxl },
   count: {
     fontFamily: fonts.sans,

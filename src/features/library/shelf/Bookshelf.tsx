@@ -13,7 +13,6 @@ import { fonts, spacing } from '@/theme/tokens';
 
 import { chooseSpinePhoto } from '../spinePhoto';
 import { WallBackdrop } from '../WallBackdrop';
-import { WallHead } from '../WallHead';
 
 import { ShelfRowView, type Book, type ShelfDims } from './ShelfRowView';
 import { useShelf } from './useShelf';
@@ -57,7 +56,7 @@ export function Bookshelf({
   resetKey,
   decor = DEFAULT_SHELF_DECOR,
 }: Props) {
-  const { scheme } = useTheme();
+  const { scheme, colors } = useTheme();
   const shelf = shelfPalette(decor.wallpaper, decor.material, scheme);
   const { rows, books, total, done, more } = useShelf(
     items,
@@ -127,12 +126,8 @@ export function Bookshelf({
         getItemType={(r) => r.kind}
         renderItem={renderItem}
         ListHeaderComponent={
-          <WallHead
-            bare={decor.wallpaper === 'none'}
-            outerStyle={styles.headOuter}
-            style={styles.head}>
-            {header}
-          </WallHead>
+          // 머리는 화면 바탕 위, 벽지는 그 아래부터 — 어두운 벽지에서도 글자가 읽히게
+          <View style={[styles.head, { backgroundColor: colors.background }]}>{header}</View>
         }
         ListFooterComponent={footer}
         onEndReached={more}
@@ -160,8 +155,7 @@ export function Bookshelf({
 const styles = StyleSheet.create({
   root: { flex: 1 },
   list: { backgroundColor: 'transparent' },
-  headOuter: { marginHorizontal: -spacing.lg },
-  head: { paddingHorizontal: spacing.lg },
+  head: { marginHorizontal: -spacing.lg, paddingHorizontal: spacing.lg },
   content: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xxl },
   count: {
     fontFamily: fonts.sans,

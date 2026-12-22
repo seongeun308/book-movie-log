@@ -13,7 +13,6 @@ import { fonts, spacing } from '@/theme/tokens';
 import { Reveal } from '@/components/motion/Reveal';
 import { RevealSeen, useFirstReveal } from '../useFirstReveal';
 import { WallBackdrop } from '../WallBackdrop';
-import { WallHead, WallTopFade } from '../WallHead';
 
 import { LAYER_GAP, openPile, PileCaption, PileView, RIBBON_OUT, type BookPile } from './PileView';
 
@@ -136,21 +135,17 @@ export function BookStackWeb({
 
   return (
     <View style={[styles.root, { backgroundColor: bare ? colors.page : shelf.wall }]}>
-      {bare ? null : (
-        <>
-          <WallBackdrop backdrop={shelf.backdrop} photo={wallPhoto(decor)} />
-          <WallTopFade />
-        </>
-      )}
+      {bare ? null : <WallBackdrop backdrop={shelf.backdrop} photo={wallPhoto(decor)} />}
       <FlatList
         data={rows}
         keyExtractor={(r) => r.key}
         renderItem={renderItem}
         ListHeaderComponent={
           <View>
-            <WallHead bare={bare} style={styles.head}>
+            <View
+              style={[styles.head, { backgroundColor: bare ? colors.page : colors.background }]}>
               {header}
-            </WallHead>
+            </View>
             <PageContainer style={styles.summaryWrap}>
               <Text style={[styles.summary, wallLabel(shelf)]}>{stackSummary(piles)}</Text>
             </PageContainer>

@@ -31,7 +31,6 @@ import { radius, spacing, typography } from '@/theme/tokens';
 import { Reveal } from '@/components/motion/Reveal';
 import { RevealSeen, useFirstReveal } from '../useFirstReveal';
 import { WallBackdrop } from '../WallBackdrop';
-import { WallHead, WallTopFade } from '../WallHead';
 import { useWall } from './useWall';
 import { WallRowView } from './WallRowView';
 
@@ -148,12 +147,7 @@ export function PosterWallWeb({
 
   return (
     <View style={[styles.root, { backgroundColor: bare ? colors.page : wall.wall }]}>
-      {bare ? null : (
-        <>
-          <WallBackdrop backdrop={wall.backdrop} photo={wallPhoto(decor)} />
-          <WallTopFade />
-        </>
-      )}
+      {bare ? null : <WallBackdrop backdrop={wall.backdrop} photo={wallPhoto(decor)} />}
       <FlatList
         key={listKey}
         data={rows}
@@ -162,9 +156,10 @@ export function PosterWallWeb({
         renderItem={renderItem}
         extraData={`${selected}:${metrics.cell}:${layout}`}
         ListHeaderComponent={
-          <WallHead bare={bare} style={styles.head}>
+          // 머리는 화면 바탕 위, 벽지는 그 아래부터 — 어두운 벽지에서도 글자가 읽히게
+          <View style={[styles.head, { backgroundColor: bare ? colors.page : colors.background }]}>
             {header}
-          </WallHead>
+          </View>
         }
         ListFooterComponent={
           total > 0 ? (

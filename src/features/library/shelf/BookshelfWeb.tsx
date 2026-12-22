@@ -22,7 +22,6 @@ import { fonts, radius, spacing } from '@/theme/tokens';
 import { Reveal } from '@/components/motion/Reveal';
 import { RevealSeen, useFirstReveal } from '../useFirstReveal';
 import { WallBackdrop } from '../WallBackdrop';
-import { WallHead, WallTopFade } from '../WallHead';
 import { openSpineSheet } from './Bookshelf';
 import { ShelfRowView, type Book, type ShelfDims } from './ShelfRowView';
 import { useShelf } from './useShelf';
@@ -137,12 +136,7 @@ export function BookshelfWeb({
 
   return (
     <View style={[styles.root, { backgroundColor: bare ? colors.page : shelf.wall }]}>
-      {bare ? null : (
-        <>
-          <WallBackdrop backdrop={shelf.backdrop} photo={wallPhoto(decor)} />
-          <WallTopFade />
-        </>
-      )}
+      {bare ? null : <WallBackdrop backdrop={shelf.backdrop} photo={wallPhoto(decor)} />}
       <FlatList
         key={resetKey}
         data={rows}
@@ -150,9 +144,10 @@ export function BookshelfWeb({
         renderItem={renderItem}
         extraData={selected}
         ListHeaderComponent={
-          <WallHead bare={bare} style={styles.head}>
+          // 머리는 화면 바탕 위, 벽지는 그 아래부터 — 어두운 벽지에서도 글자가 읽히게
+          <View style={[styles.head, { backgroundColor: bare ? colors.page : colors.background }]}>
             {header}
-          </WallHead>
+          </View>
         }
         ListFooterComponent={
           total > 0 ? (

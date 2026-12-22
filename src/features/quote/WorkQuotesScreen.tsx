@@ -50,7 +50,7 @@ export function WorkQuotesScreen() {
     router.push({ pathname: '/quote/new', params: { workId: id, quoteId: q.id } });
 
   return (
-    <View style={[styles.root, { backgroundColor: colors.background }]}>
+    <View style={[styles.root, { backgroundColor: colors.page }]}>
       <Stack.Screen
         options={{
           title: detail.data

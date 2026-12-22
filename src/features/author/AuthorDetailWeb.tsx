@@ -27,9 +27,7 @@ export function AuthorDetailWeb({ model }: { model: AuthorModel }) {
   return (
     <>
       <Stack.Screen options={{ headerShown: false, title: author.name }} />
-      <ScrollView
-        style={{ backgroundColor: colors.background }}
-        contentContainerStyle={styles.scroll}>
+      <ScrollView style={{ backgroundColor: colors.page }} contentContainerStyle={styles.scroll}>
         <FullBleed style={[styles.hero, { backgroundColor: colors.book }]}>
           {author.photoUrl ? (
             <Image

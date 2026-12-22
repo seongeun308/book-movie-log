@@ -47,14 +47,14 @@ export function QuoteScanScreen() {
 
   if (detail.isPending) {
     return (
-      <View style={[styles.center, { backgroundColor: colors.background }]}>
+      <View style={[styles.center, { backgroundColor: colors.page }]}>
         <ActivityIndicator color={colors.textSecondary} />
       </View>
     );
   }
   if (!detail.data) {
     return (
-      <View style={[styles.center, { backgroundColor: colors.background }]}>
+      <View style={[styles.center, { backgroundColor: colors.page }]}>
         <Text color="textSecondary">{detail.error?.message ?? '작품을 찾을 수 없어요.'}</Text>
         <Button label="닫기" variant="secondary" onPress={() => router.back()} />
       </View>
@@ -66,7 +66,7 @@ export function QuoteScanScreen() {
     null;
   if (ocrAvailability() === 'unsupported') {
     return (
-      <View style={[styles.center, { backgroundColor: colors.background }]}>
+      <View style={[styles.center, { backgroundColor: colors.page }]}>
         <Stack.Screen options={{ title: '문장 발췌' }} />
         <Text variant="heading">이 기기에서는 글자 인식을 쓸 수 없어요</Text>
         <Text color="textSecondary" style={styles.centerText}>
@@ -105,7 +105,7 @@ function Scanner({
   const workId = detail.work.id;
 
   return (
-    <View style={[styles.root, { backgroundColor: colors.background }]}>
+    <View style={[styles.root, { backgroundColor: colors.page }]}>
       <Stack.Screen
         options={{
           title: '문장 발췌',

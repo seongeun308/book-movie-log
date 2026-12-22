@@ -49,7 +49,7 @@ export function QuoteScanWeb() {
   const detail = useWorkDetail(workId);
   if (!detail.data) {
     return (
-      <View style={[styles.center, { backgroundColor: colors.background }]}>
+      <View style={[styles.center, { backgroundColor: colors.page }]}>
         {detail.isPending ? (
           <ActivityIndicator color={colors.textSecondary} />
         ) : (
@@ -280,7 +280,7 @@ function Page({ detail, initialRecordId }: { detail: WorkDetail; initialRecordId
   );
 
   return (
-    <View style={[styles.root, { backgroundColor: colors.background }]}>
+    <View style={[styles.root, { backgroundColor: colors.page }]}>
       <Stack.Screen options={{ headerShown: false, title: `문장 남기기 · ${work.title}` }} />
       <View style={[styles.top, { backgroundColor: colors.card, borderColor: colors.border }]}>
         <PageContainer style={styles.topInner}>

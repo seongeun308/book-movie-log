@@ -77,7 +77,7 @@ export function LoginScreen() {
   const pending = signIn.isPending ? signIn.variables : null;
 
   return (
-    <SafeAreaView style={[styles.root, { backgroundColor: colors.background }]}>
+    <SafeAreaView style={[styles.root, { backgroundColor: colors.page }]}>
       <ScrollView
         horizontal
         pagingEnabled

@@ -94,7 +94,7 @@ export function HomeWeb() {
   }
 
   return (
-    <ScrollView style={{ backgroundColor: colors.background }} contentContainerStyle={styles.scroll}>
+    <ScrollView style={{ backgroundColor: colors.page }} contentContainerStyle={styles.scroll}>
       <PageContainer style={styles.search}>
         <HomeSearch />
       </PageContainer>

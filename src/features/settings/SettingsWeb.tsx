@@ -60,9 +60,7 @@ export function SettingsWeb() {
   const version = Constants.expoConfig?.version ?? '-';
 
   return (
-    <ScrollView
-      style={{ backgroundColor: colors.background }}
-      contentContainerStyle={styles.scroll}>
+    <ScrollView style={{ backgroundColor: colors.page }} contentContainerStyle={styles.scroll}>
       <Stack.Screen options={{ headerShown: false, title: '설정' }} />
       <PageContainer maxWidth={MAX_WIDTH} style={styles.page}>
         <View style={styles.head}>

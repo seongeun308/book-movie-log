@@ -26,7 +26,7 @@ export function Screen({
 }: Props) {
   const { colors } = useTheme();
   return (
-    <SafeAreaView edges={edges} style={[styles.root, { backgroundColor: colors.background }]}>
+    <SafeAreaView edges={edges} style={[styles.root, { backgroundColor: colors.page }]}>
       {/* 26 오프라인 — 스크롤과 상관없이 맨 위에 고정 */}
       <View style={styles.banner}>
         <OfflineBanner />

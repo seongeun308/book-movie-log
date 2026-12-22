@@ -112,7 +112,7 @@ export function SearchResultsPage() {
         scrollEventThrottle={200}
         onLayout={(e) => setViewport(e.nativeEvent.layout.height)}
         onContentSizeChange={(_w, h) => reveal(scrollY.current, h)}
-        style={{ backgroundColor: colors.background }}
+        style={{ backgroundColor: colors.page }}
         contentContainerStyle={styles.scroll}>
         <PageContainer style={styles.page}>
           {query ? (

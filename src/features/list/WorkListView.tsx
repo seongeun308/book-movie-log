@@ -306,7 +306,7 @@ export function WorkListView({
         keyboardShouldPersistTaps="handled"
         onScrollBeginDrag={closeSwipe}
         contentContainerStyle={view === 'grid' ? styles.gridContent : undefined}
-        style={{ backgroundColor: colors.background }}
+        style={{ backgroundColor: colors.page }}
       />
       <FilterSheet
         visible={sheetOpen}

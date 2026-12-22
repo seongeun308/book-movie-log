@@ -151,7 +151,7 @@ export function WorkDetailWeb({
       };
 
   return (
-    <View style={[styles.flex, { backgroundColor: colors.background }]}>
+    <View style={[styles.flex, { backgroundColor: colors.page }]}>
       <Stack.Screen options={{ headerShown: false, title: work.title }} />
       <WorkHeadBar
         work={work}

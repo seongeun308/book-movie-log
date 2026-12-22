@@ -55,7 +55,7 @@ export function LoginScreen() {
 
   return (
     <ScrollView
-      style={{ backgroundColor: colors.background }}
+      style={{ backgroundColor: colors.page }}
       contentContainerStyle={[styles.root, wide && styles.rootWide]}>
       <View style={[styles.hero, wide && styles.heroWide, heroBackground]}>
         <Text variant="heading" style={[styles.onHero, styles.heroPad]}>

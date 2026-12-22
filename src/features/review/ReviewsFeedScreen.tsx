@@ -50,7 +50,7 @@ function ReviewsFeedMobile() {
   );
 
   return (
-    <View style={[styles.root, { backgroundColor: colors.background }]}>
+    <View style={[styles.root, { backgroundColor: colors.page }]}>
       <Stack.Screen
         options={{
           title: '리뷰 모아보기',

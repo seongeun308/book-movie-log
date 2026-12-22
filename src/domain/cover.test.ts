@@ -6,6 +6,7 @@ import {
   fitWithin,
   isTmdbPosterPath,
   resolveCover,
+  sharpCoverUrl,
   tmdbPosterUrl,
   type CoverOverride,
 } from './cover';
@@ -31,6 +32,26 @@ describe('TMDB 포스터 경로', () => {
   it('크기를 붙여 URL 로 만든다', () => {
     expect(tmdbPosterUrl('/p.jpg', 'w185')).toBe('https://image.tmdb.org/t/p/w185/p.jpg');
     expect(tmdbPosterUrl('https://evil/p.jpg')).toBeNull();
+  });
+});
+
+describe('sharpCoverUrl', () => {
+  const kakao = (size: string) =>
+    `https://search1.kakaocdn.net/thumb/${size}.q85/?fname=http%3A%2F%2Ft1.daumcdn.net%2Flbook%2Fimage%2F1`;
+
+  it('카카오 표지는 그릴 폭에 맞춰 더 큰 주소로', () => {
+    expect(sharpCoverUrl(kakao('R120x174'), 104)).toBe(kakao('R120x174'));
+    expect(sharpCoverUrl(kakao('R120x174'), 184)).toBe(kakao('R300x0'));
+    expect(sharpCoverUrl(kakao('R120x174'), 301)).toBe(kakao('R600x0'));
+  });
+
+  it('다른 주소는 그대로', () => {
+    for (const url of [
+      'https://image.tmdb.org/t/p/w500/p.jpg',
+      'https://www.nl.go.kr/seoji/a.jpg',
+      kakao('C100x100'),
+    ])
+      expect(sharpCoverUrl(url, 600)).toBe(url);
   });
 });
 

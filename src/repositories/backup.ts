@@ -6,6 +6,7 @@ import type {
   BackupReview,
   BackupWork,
 } from '@/domain/backup';
+import { isMissingTable } from '@/domain/sync';
 import { getSupabase } from '@/lib/supabase';
 
 import { ApiError, isNetworkError, offlineOnlyError } from './errors';
@@ -14,12 +15,12 @@ import { fetchAllPages } from './workList';
 const FAIL = '백업할 기록을 불러오지 못했어요.';
 
 /**
- * 백업 · 내보내기 — 내 회차 · 리뷰 · 문장 카드 · 목표(삭제 제외)와 그에 걸린 작품 · 판본.
+ * 백업 · 내보내기 — 내 회차 · 리뷰 · 문장 카드 · 목표 · 찜(삭제 제외)과 그에 걸린 작품 · 판본.
  * 작품·판본은 공유 캐시라 내 기록이 가리키는 것만 id 로 받음.
  */
 export async function fetchBackupData(): Promise<BackupData> {
   const supabase = getSupabase();
-  const [records, reviews, quotes, goals] = await Promise.all([
+  const [records, reviews, quotes, goals, favorites] = await Promise.all([
     fetchAllPages<any>(
       (a, b) =>
         supabase
@@ -67,10 +68,24 @@ export async function fetchBackupData(): Promise<BackupData> {
           .range(a, b),
       FAIL,
     ),
+    fetchAllPages<any>(
+      (a, b) =>
+        supabase
+          .from('favorites')
+          .select('id, work_id, edition_id, favorited_at')
+          .is('deleted_at', null)
+          .order('id')
+          .range(a, b)
+          // 서버에 찜 테이블이 아직 없으면(마이그레이션 전) 찜 없이 백업
+          .then((r) => (isMissingTable(r.error) ? { data: [], error: null } : r)),
+      FAIL,
+    ),
   ]);
 
-  const workIds = [...new Set([...records.map((r) => r.work_id), ...quotes.map((q) => q.work_id)])];
-  const editionIds = [...new Set(records.map((r) => r.edition_id).filter(Boolean))] as string[];
+  const workIds = [...new Set([...records, ...quotes, ...favorites].map((r) => r.work_id))];
+  const editionIds = [
+    ...new Set([...records, ...favorites].map((r) => r.edition_id).filter(Boolean)),
+  ] as string[];
   const [works, editions] = await Promise.all([
     fetchByIds(
       'works',
@@ -152,6 +167,11 @@ export async function fetchBackupData(): Promise<BackupData> {
       month: g.month ?? null,
       type: g.type,
       target: g.target,
+    })),
+    favorites: favorites.map((f) => ({
+      workId: f.work_id,
+      editionId: f.edition_id,
+      favoritedAt: f.favorited_at,
     })),
   };
 }

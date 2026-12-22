@@ -83,7 +83,7 @@ function Row({
   const line = item.hasSpoiler ? '스포일러가 있는 리뷰예요.' : item.oneLiner;
   const go = () => router.push({ pathname: '/work/[id]', params: { id: work.id } });
   const label = (
-    <Text variant="small" style={{ color: open ? colors.accent : colors.textSecondary }}>
+    <Text variant="label" style={{ color: open ? colors.accent : colors.textSecondary }}>
       {kind}
     </Text>
   );
@@ -163,7 +163,7 @@ function Row({
                 {plainBody(item.body)}
               </Text>
             ) : null}
-            <Text variant="small" color="textSecondary">
+            <Text variant="label" color="textSecondary">
               {createdDate(item.createdAt)}
             </Text>
           </Animated.View>

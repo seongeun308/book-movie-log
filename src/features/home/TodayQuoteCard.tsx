@@ -10,7 +10,7 @@ import { quoteLocation } from '@/domain/quote';
 import type { WebPressState } from '@/lib/responsive';
 import type { QuoteFeedItem } from '@/queries/reviews';
 import { useTheme } from '@/theme/ThemeProvider';
-import { spacing, typography } from '@/theme/tokens';
+import { hitSize, spacing, typography } from '@/theme/tokens';
 
 /**
  * W1 오늘의 문장 — 이번 달 책 · 영화 상자 아래, 좌우 여백 없이 화면 폭 전체 띠.
@@ -55,10 +55,9 @@ export function TodayQuoteCard({
           <RNText style={[styles.label, soft]}>오늘의 문장</RNText>
           <Pressable
             accessibilityRole="link"
-            hitSlop={10}
             onPress={() => router.push('/quotes')}
-            style={({ hovered }: WebPressState) => ({ opacity: hovered ? 0.7 : 1 })}>
-            <RNText style={[styles.label, soft]}>모아보기 ›</RNText>
+            style={({ hovered }: WebPressState) => [styles.link, { opacity: hovered ? 0.7 : 1 }]}>
+            <RNText style={[styles.linkText, soft]}>모아보기 ›</RNText>
           </Pressable>
         </View>
         <Pressable
@@ -110,5 +109,8 @@ const styles = StyleSheet.create({
   text: { ...typography.quoteLarge, fontSize: 22, lineHeight: 36 },
   flex: { flex: 1 },
   footer: { ...typography.bodyMedium },
-  label: { ...typography.small },
+  label: { ...typography.label },
+  // 누르는 영역 44 — 늘어난 만큼 바깥 여백을 당겨 띠 높이는 그대로
+  link: { minHeight: hitSize, marginVertical: -spacing.md, justifyContent: 'center' },
+  linkText: { ...typography.caption },
 });

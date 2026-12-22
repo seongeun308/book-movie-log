@@ -7,17 +7,38 @@
  * 책장 소품(북엔드 · 화분 · 조명). 배치 계산은 wallLayout.ts, 소품 자리는 shelf.ts.
  */
 
-export const WALL_PAPERS = ['concrete', 'gallery', 'brick', 'wood', 'cinema'] as const;
+/** none: 벽지 없이 화면 바탕 그대로 · photo: 내가 올린 사진 (WallDecor.photo) */
+export const WALL_PAPERS = [
+  'concrete',
+  'gallery',
+  'brick',
+  'wood',
+  'cinema',
+  'none',
+  'photo',
+] as const;
 export type WallPaper = (typeof WALL_PAPERS)[number];
 
 /** 흰 액자(지금까지의 기본)에 SCREENS 21 의 블랙 · 우드 · 메탈 · 없음을 더함 */
 export const FRAME_STYLES = ['white', 'black', 'wood', 'metal', 'none'] as const;
 export type FrameStyle = (typeof FRAME_STYLES)[number];
 
+/** 벽지 사진 업로드 크기 — 화면을 채울 만큼, 버킷 한도(1MB) 안에서 */
+export const WALL_PHOTO_MAX_SIDE = 2000;
+export const WALL_PHOTO_MAX_BYTES = 1024 * 1024;
+
 export const WALL_LAYOUTS = ['grid', 'salon'] as const;
 export type WallLayout = (typeof WALL_LAYOUTS)[number];
 
-export const SHELF_PAPERS = ['light', 'white', 'sage', 'charcoal', 'linen'] as const;
+export const SHELF_PAPERS = [
+  'light',
+  'white',
+  'sage',
+  'charcoal',
+  'linen',
+  'none',
+  'photo',
+] as const;
 export type ShelfPaper = (typeof SHELF_PAPERS)[number];
 
 export const SHELF_MATERIALS = ['oak', 'white', 'steel'] as const;
@@ -25,6 +46,8 @@ export type ShelfMaterial = (typeof SHELF_MATERIALS)[number];
 
 export type WallDecor = {
   wallpaper: WallPaper;
+  /** 올린 벽지 사진 경로(covers/{user_id}/…). 다른 벽지로 바꿔도 남겨 두어 다시 고를 수 있음 */
+  photo: string | null;
   frame: FrameStyle;
   /** 정렬 그리드 · 살롱 스타일(크기 · 높이가 섞인 벽, wallLayout.ts) */
   layout: WallLayout;
@@ -39,6 +62,7 @@ export type ShelfProps = Record<ShelfProp, boolean>;
 
 export type ShelfDecor = {
   wallpaper: ShelfPaper;
+  photo: string | null;
   material: ShelfMaterial;
   props: ShelfProps;
 };
@@ -47,6 +71,7 @@ export type LibraryDecor = { wall: WallDecor; shelf: ShelfDecor };
 
 export const DEFAULT_WALL_DECOR: WallDecor = {
   wallpaper: 'gallery',
+  photo: null,
   frame: 'white',
   layout: 'grid',
   bigFrames: false,
@@ -57,6 +82,7 @@ export const DEFAULT_SHELF_PROPS: ShelfProps = { bookend: true, plant: false, la
 
 export const DEFAULT_SHELF_DECOR: ShelfDecor = {
   wallpaper: 'light',
+  photo: null,
   material: 'oak',
   props: DEFAULT_SHELF_PROPS,
 };
@@ -72,6 +98,8 @@ export const WALL_PAPER_LABEL: Record<WallPaper, string> = {
   brick: '벽돌',
   wood: '우드',
   cinema: '시네마',
+  none: '없음',
+  photo: '내 사진',
 };
 
 export const FRAME_STYLE_LABEL: Record<FrameStyle, string> = {
@@ -93,6 +121,8 @@ export const SHELF_PAPER_LABEL: Record<ShelfPaper, string> = {
   sage: '세이지',
   charcoal: '차콜',
   linen: '린넨',
+  none: '없음',
+  photo: '내 사진',
 };
 
 export const SHELF_PROP_LABEL: Record<ShelfProp, string> = {
@@ -127,21 +157,43 @@ const bool = (v: unknown, fallback: boolean) => (typeof v === 'boolean' ? v : fa
 const record = (v: unknown): Record<string, unknown> =>
   v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : {};
 
+/** 지금 벽에 걸 사진 — '내 사진'을 골랐을 때만 */
+export const wallPhoto = (d: WallDecor | ShelfDecor): string | null =>
+  d.wallpaper === 'photo' ? d.photo : null;
+
+const PHOTO_PATH = /^[0-9a-f-]{36}\/[0-9a-f-]{36}\.jpg$/;
+
+/** 저장된 벽지 사진 경로 — "{user_id}/{id}.jpg" 모양만 */
+const photoPath = (v: unknown): string | null =>
+  typeof v === 'string' && PHOTO_PATH.test(v) ? v : null;
+
+/** '내 사진'인데 사진이 없으면 기본 벽지 */
+const paper = <T extends string>(
+  list: readonly T[],
+  v: unknown,
+  photo: string | null,
+  fallback: T,
+): T => (v === 'photo' && !photo ? fallback : pick(list, v, fallback));
+
 /** settings.libraryDecor 읽기 — 키가 없거나 모르는 값이면 항목마다 기본값 */
 export function parseLibraryDecor(raw: unknown): LibraryDecor {
   const o = record(raw);
   const w = record(o.wall);
   const s = record(o.shelf);
   const p = record(s.props);
+  const wallPhoto = photoPath(w.photo);
+  const shelfPhoto = photoPath(s.photo);
   return {
     wall: {
-      wallpaper: pick(WALL_PAPERS, w.wallpaper, DEFAULT_WALL_DECOR.wallpaper),
+      wallpaper: paper(WALL_PAPERS, w.wallpaper, wallPhoto, DEFAULT_WALL_DECOR.wallpaper),
+      photo: wallPhoto,
       frame: pick(FRAME_STYLES, w.frame, DEFAULT_WALL_DECOR.frame),
       layout: pick(WALL_LAYOUTS, w.layout, DEFAULT_WALL_DECOR.layout),
       bigFrames: bool(w.bigFrames, DEFAULT_WALL_DECOR.bigFrames),
     },
     shelf: {
-      wallpaper: pick(SHELF_PAPERS, s.wallpaper, DEFAULT_SHELF_DECOR.wallpaper),
+      wallpaper: paper(SHELF_PAPERS, s.wallpaper, shelfPhoto, DEFAULT_SHELF_DECOR.wallpaper),
+      photo: shelfPhoto,
       material: pick(SHELF_MATERIALS, s.material, DEFAULT_SHELF_DECOR.material),
       // 소품 이전에 저장한 값(props 없음)은 기본 — 북엔드만
       props: {
@@ -157,12 +209,22 @@ export function parseLibraryDecor(raw: unknown): LibraryDecor {
 export function decorChanged(a: LibraryDecor, b: LibraryDecor): boolean {
   return (
     a.wall.wallpaper !== b.wall.wallpaper ||
+    a.wall.photo !== b.wall.photo ||
     a.wall.frame !== b.wall.frame ||
     a.wall.layout !== b.wall.layout ||
     a.wall.bigFrames !== b.wall.bigFrames ||
     a.shelf.wallpaper !== b.shelf.wallpaper ||
+    a.shelf.photo !== b.shelf.photo ||
     a.shelf.material !== b.shelf.material ||
     SHELF_PROPS.some((p) => a.shelf.props[p] !== b.shelf.props[p])
+  );
+}
+
+/** 새 값에서 더는 쓰지 않는 벽지 사진 — 저장한 뒤 지울 파일 */
+export function droppedPhotos(before: LibraryDecor, after: LibraryDecor): string[] {
+  const kept = [after.wall.photo, after.shelf.photo];
+  return [...new Set([before.wall.photo, before.shelf.photo])].filter(
+    (p): p is string => !!p && !kept.includes(p),
   );
 }
 

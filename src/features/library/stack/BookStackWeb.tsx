@@ -6,13 +6,14 @@ import { SHELF_SCALE_WEB } from '@/domain/shelf';
 import { pileRows, stackPiles, stackSummary, type StackSort } from '@/domain/stack';
 import type { WorkListItem } from '@/domain/workList';
 import { useTheme } from '@/theme/ThemeProvider';
-import { DEFAULT_SHELF_DECOR, type ShelfDecor } from '@/domain/decor';
-import { shelfPalette } from '@/theme/decor';
+import { DEFAULT_SHELF_DECOR, type ShelfDecor, wallPhoto } from '@/domain/decor';
+import { shelfPalette, wallLabel } from '@/theme/decor';
 import { fonts, spacing } from '@/theme/tokens';
 
 import { Reveal } from '@/components/motion/Reveal';
 import { RevealSeen, useFirstReveal } from '../useFirstReveal';
 import { WallBackdrop } from '../WallBackdrop';
+import { WallHead, WallTopFade } from '../WallHead';
 
 import { LAYER_GAP, openPile, PileCaption, PileView, RIBBON_OUT, type BookPile } from './PileView';
 
@@ -55,6 +56,8 @@ export function BookStackWeb({
 }: Props) {
   const { scheme, colors } = useTheme();
   const shelf = shelfPalette(decor.wallpaper, decor.material, scheme);
+  // 벽지가 없으면 다른 화면과 같은 바탕 (연말 눈도 비침)
+  const bare = decor.wallpaper === 'none';
   const reveal = useFirstReveal(`${sort}:${byYear}`);
 
   const piles = useMemo(
@@ -132,18 +135,24 @@ export function BookStackWeb({
   };
 
   return (
-    <View style={[styles.root, { backgroundColor: shelf.wall }]}>
-      <WallBackdrop backdrop={shelf.backdrop} />
+    <View style={[styles.root, { backgroundColor: bare ? colors.page : shelf.wall }]}>
+      {bare ? null : (
+        <>
+          <WallBackdrop backdrop={shelf.backdrop} photo={wallPhoto(decor)} />
+          <WallTopFade />
+        </>
+      )}
       <FlatList
         data={rows}
         keyExtractor={(r) => r.key}
         renderItem={renderItem}
         ListHeaderComponent={
           <View>
-            {/* 머리는 화면 바탕 위, 벽지는 그 아래부터 */}
-            <View style={[styles.head, { backgroundColor: colors.background }]}>{header}</View>
+            <WallHead bare={bare} style={styles.head}>
+              {header}
+            </WallHead>
             <PageContainer style={styles.summaryWrap}>
-              <Text style={[styles.summary, { color: shelf.muted }]}>{stackSummary(piles)}</Text>
+              <Text style={[styles.summary, wallLabel(shelf)]}>{stackSummary(piles)}</Text>
             </PageContainer>
           </View>
         }
@@ -160,7 +169,7 @@ const styles = StyleSheet.create({
   head: { paddingTop: spacing.xxl },
   band: { width: '100%', paddingTop: BAND_TOP },
   summaryWrap: { paddingTop: spacing.lg, paddingBottom: spacing.md },
-  summary: { fontFamily: fonts.sans, fontSize: 14, lineHeight: 20 },
+  summary: { fontFamily: fonts.sans, fontSize: 14, lineHeight: 20, alignSelf: 'flex-start' },
   row: { flexDirection: 'row', alignItems: 'flex-start', gap: PILE_GAP },
   slot: { alignItems: 'center' },
   captionRow: { paddingTop: FLOOR + spacing.sm, paddingBottom: spacing.md },

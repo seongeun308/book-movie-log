@@ -8,9 +8,9 @@ import { ApiError, toApiError } from './errors';
 import { LOCAL_DB_ENABLED, readRows } from './local/db';
 import { requestSync } from './local/sync';
 
-const BUCKET = 'covers';
+export const COVER_BUCKET = 'covers';
 /** 서명 URL 유효 시간 — 상세를 다시 받으면 새로 발급 */
-const SIGNED_URL_SECONDS = 60 * 60 * 24;
+export const SIGNED_URL_SECONDS = 60 * 60 * 24;
 
 // DB 행 → 도메인 타입 (photoUrl 은 서명 후 채움)
 export function toOverride(r: any): CoverOverride {
@@ -76,7 +76,7 @@ export async function signCoverPhotos(overrides: CoverOverride[]): Promise<Cover
     .filter((p): p is string => !!p);
   if (paths.length) {
     const signed = await getSupabase()
-      .storage.from(BUCKET)
+      .storage.from(COVER_BUCKET)
       .createSignedUrls(paths, SIGNED_URL_SECONDS);
     // 서명에 실패해도 화면은 보여 줌 — 원래 표지 · 책등 색으로 대체 (resolveCover · toShelfBook)
     const byPath = new Map((signed.data ?? []).map((s) => [s.path, s.signedUrl]));
@@ -147,14 +147,14 @@ async function saveOverride(
   return existing;
 }
 
-async function removePhoto(path: string | null) {
+export async function removePhoto(path: string | null) {
   if (!path) return;
   // 지우지 못해도 표지는 이미 바뀜 — 남은 파일은 용량만 차지
-  await getSupabase().storage.from(BUCKET).remove([path]);
+  await getSupabase().storage.from(COVER_BUCKET).remove([path]);
 }
 
 /** 로컬 JPEG 를 covers/{user_id}/{id}.jpg 로 올리고 경로를 돌려줌 */
-async function uploadPhoto(jpegUri: string): Promise<string> {
+export async function uploadPhoto(jpegUri: string): Promise<string> {
   const supabase = getSupabase();
   const { data: auth } = await supabase.auth.getUser();
   const userId = auth.user?.id;
@@ -163,7 +163,7 @@ async function uploadPhoto(jpegUri: string): Promise<string> {
   const path = `${userId}/${newId()}.jpg`;
   const bytes = await readFileBytes(jpegUri);
   const upload = await supabase.storage
-    .from(BUCKET)
+    .from(COVER_BUCKET)
     .upload(path, bytes, { contentType: 'image/jpeg', upsert: false });
   if (upload.error) {
     throw new ApiError('internal', '사진을 올리지 못했어요. 잠시 후 다시 시도해 주세요.');

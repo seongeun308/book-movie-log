@@ -1,6 +1,7 @@
 import { useMemo, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { Button } from '@/components/Button';
 import { Toggle as Switch } from '@/components/Toggle';
 import { SymbolView } from '@/components/Symbol';
 import { Text } from '@/components/Text';
@@ -18,6 +19,7 @@ import {
   WALL_LAYOUTS,
   WALL_PAPER_LABEL,
   WALL_PAPERS,
+  wallPhoto,
   type ShelfProp as ShelfPropName,
   type WallLayout,
   type DecorTab,
@@ -75,8 +77,8 @@ export function DecorPreview({
   const props = SHELF_PROPS.filter((p) => decor.shelf.props[p]).map((p) => SHELF_PROP_LABEL[p]);
   const label =
     tab === 'wall'
-      ? `미리보기: ${WALL_PAPER_LABEL[decor.wall.wallpaper]} 벽, 액자 ${FRAME_STYLE_LABEL[decor.wall.frame]}, ${WALL_LAYOUT_LABEL[decor.wall.layout]}${decor.wall.bigFrames ? ', 큰 액자' : ''}`
-      : `미리보기: ${SHELF_PAPER_LABEL[decor.shelf.wallpaper]} 벽, ${SHELF_MATERIAL_LABEL[decor.shelf.material]} 책장${props.length ? `, 소품 ${props.join(' · ')}` : ''}`;
+      ? `미리보기: ${wallName(WALL_PAPER_LABEL, decor.wall.wallpaper)}, 액자 ${FRAME_STYLE_LABEL[decor.wall.frame]}, ${WALL_LAYOUT_LABEL[decor.wall.layout]}${decor.wall.bigFrames ? ', 큰 액자' : ''}`
+      : `미리보기: ${wallName(SHELF_PAPER_LABEL, decor.shelf.wallpaper)}, ${SHELF_MATERIAL_LABEL[decor.shelf.material]} 책장${props.length ? `, 소품 ${props.join(' · ')}` : ''}`;
   return (
     <View accessible accessibilityLabel={label} style={[styles.preview, { width }]}>
       <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
@@ -124,7 +126,7 @@ function WallPreview({
   const count = rows.reduce((n, r) => n + (r.kind === 'cells' ? r.items.length : 0), 0);
   return (
     <View style={[styles.stage, { backgroundColor: wall.wall }]}>
-      <WallBackdrop backdrop={wall.backdrop} />
+      <WallBackdrop backdrop={wall.backdrop} photo={wallPhoto(decor)} />
       <WallRowView
         row={{ kind: 'head', key: 'h', label: String(new Date().getFullYear()), count }}
         metrics={metrics}
@@ -198,7 +200,7 @@ function ShelfPreview({
   const count = rows.reduce((n, r) => n + (r.kind === 'shelf' ? r.books.length : 0), 0);
   return (
     <View style={[styles.stage, { backgroundColor: shelf.wall }]}>
-      <WallBackdrop backdrop={shelf.backdrop} />
+      <WallBackdrop backdrop={shelf.backdrop} photo={wallPhoto(decor)} />
       <ShelfRowView
         row={{ kind: 'plaque', key: 'p', label: String(new Date().getFullYear()), count }}
         shelf={shelf}
@@ -224,12 +226,16 @@ export function DecorOptions({
   width,
   setWall,
   setShelf,
+  pickPhoto,
+  clearPhoto,
 }: {
   tab: DecorTab;
   decor: LibraryDecor;
   width: number;
   setWall: (patch: Partial<WallDecor>) => void;
   setShelf: (patch: Partial<ShelfDecor>) => void;
+  pickPhoto: (tab: DecorTab) => void;
+  clearPhoto: (tab: DecorTab) => void;
 }) {
   const { scheme } = useTheme();
   const tile = tileWidth(width, 5);
@@ -244,11 +250,22 @@ export function DecorOptions({
               label={WALL_PAPER_LABEL[w]}
               width={tile}
               selected={decor.wall.wallpaper === w}
-              onPress={() => setWall({ wallpaper: w })}>
-              <WallBackdrop backdrop={wallSwatch(w, scheme)} scale={0.45} />
+              onPress={() =>
+                w === 'photo' && !decor.wall.photo ? pickPhoto('wall') : setWall({ wallpaper: w })
+              }>
+              {w === 'none' ? (
+                <NoneSample />
+              ) : w === 'photo' ? (
+                <PhotoSample photo={decor.wall.photo} />
+              ) : (
+                <WallBackdrop backdrop={wallSwatch(w, scheme)} scale={0.45} />
+              )}
             </Tile>
           ))}
         </Section>
+        {decor.wall.wallpaper === 'photo' ? (
+          <PhotoActions onChange={() => pickPhoto('wall')} onClear={() => clearPhoto('wall')} />
+        ) : null}
         <Section title="액자">
           {FRAME_STYLES.map((f) => {
             const look = frameSwatch(f, scheme);
@@ -312,11 +329,22 @@ export function DecorOptions({
             label={SHELF_PAPER_LABEL[w]}
             width={tile}
             selected={decor.shelf.wallpaper === w}
-            onPress={() => setShelf({ wallpaper: w })}>
-            <WallBackdrop backdrop={shelfSwatch(w, scheme)} scale={0.45} />
+            onPress={() =>
+              w === 'photo' && !decor.shelf.photo ? pickPhoto('shelf') : setShelf({ wallpaper: w })
+            }>
+            {w === 'none' ? (
+              <NoneSample />
+            ) : w === 'photo' ? (
+              <PhotoSample photo={decor.shelf.photo} />
+            ) : (
+              <WallBackdrop backdrop={shelfSwatch(w, scheme)} scale={0.45} />
+            )}
           </Tile>
         ))}
       </Section>
+      {decor.shelf.wallpaper === 'photo' ? (
+        <PhotoActions onChange={() => pickPhoto('shelf')} onClear={() => clearPhoto('shelf')} />
+      ) : null}
       <Section title="책장 재질">
         {SHELF_MATERIALS.map((m) => {
           const look = materialSwatch(m, scheme);
@@ -523,6 +551,53 @@ function LayoutSample({ layout }: { layout: WallLayout }) {
   );
 }
 
+/** 미리보기 설명의 벽 이름 — "갤러리 벽" · "벽지 없음" */
+function wallName<T extends string>(labels: Record<T | 'none', string>, paper: T | 'none') {
+  if (paper === 'photo') return '내 사진 벽지';
+  return paper === 'none' ? '벽지 없음' : `${labels[paper]} 벽`;
+}
+
+/** 벽지 없음 견본 — 화면 바탕에 빗금 하나 */
+function NoneSample() {
+  const { colors } = useTheme();
+  const line = colors.borderStrong;
+  return (
+    <View
+      style={[
+        StyleSheet.absoluteFill,
+        {
+          backgroundColor: colors.background,
+          backgroundImage: `linear-gradient(to top right, transparent 49.2%, ${line} 49.2%, ${line} 50.8%, transparent 50.8%)`,
+        },
+      ]}
+    />
+  );
+}
+
+/** 내 사진 견본 — 올린 사진, 없으면 더하기 */
+function PhotoSample({ photo }: { photo: string | null }) {
+  const { colors } = useTheme();
+  return (
+    <View style={[styles.photoSample, { backgroundColor: colors.surface }]}>
+      {photo ? (
+        <WallBackdrop backdrop={{ color: colors.surface, layers: [] }} photo={photo} />
+      ) : (
+        <SymbolView name="plus" tintColor={colors.textSecondary} size={22} />
+      )}
+    </View>
+  );
+}
+
+/** 내 사진 벽지를 골랐을 때 — 다른 사진으로 · 지우기 */
+function PhotoActions({ onChange, onClear }: { onChange: () => void; onClear: () => void }) {
+  return (
+    <View style={styles.photoActions}>
+      <Button label="사진 바꾸기" variant="secondary" onPress={onChange} />
+      <Button label="사진 지우기" variant="secondary" onPress={onClear} />
+    </View>
+  );
+}
+
 /** 소품 견본 — 고른 벽지 위에 소품 하나 (북엔드는 책 한 권에 기대 선 모습) */
 function PropSample({ prop, wallpaper }: { prop: ShelfPropName; wallpaper: ShelfDecor }) {
   const { scheme } = useTheme();
@@ -552,6 +627,8 @@ const styles = StyleSheet.create({
   stage: { paddingHorizontal: PAD, paddingBottom: spacing.md, overflow: 'hidden' },
   options: { gap: spacing.xl },
   section: { gap: spacing.md },
+  photoSample: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  photoActions: { flexDirection: 'row', gap: spacing.sm, marginTop: -spacing.sm },
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
   tile: { alignItems: 'center', gap: spacing.xs },
   tileLabel: { textAlign: 'center' },

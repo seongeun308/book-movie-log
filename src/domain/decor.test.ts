@@ -4,6 +4,7 @@ import {
   decorChanged,
   DEFAULT_LIBRARY_DECOR,
   FRAME_BORDER,
+  droppedPhotos,
   FRAME_STYLE_LABEL,
   FRAME_STYLES,
   parseDecorTab,
@@ -22,11 +23,19 @@ import {
 import { frameSize } from './posterWall';
 
 describe('선택지', () => {
-  it('SCREENS 21 — 벽지 5종 · 액자 · 배치 · 책장 벽지 5종 · 재질 3종', () => {
-    expect(WALL_PAPERS).toEqual(['concrete', 'gallery', 'brick', 'wood', 'cinema']);
+  it('SCREENS 21 — 벽지 5종 + 없음 · 내 사진 · 액자 · 배치 · 책장 벽지 5종 + 없음 · 재질 3종', () => {
+    expect(WALL_PAPERS).toEqual([
+      'concrete',
+      'gallery',
+      'brick',
+      'wood',
+      'cinema',
+      'none',
+      'photo',
+    ]);
     expect(FRAME_STYLES).toEqual(['white', 'black', 'wood', 'metal', 'none']);
     expect(WALL_LAYOUTS).toEqual(['grid', 'salon']);
-    expect(SHELF_PAPERS).toEqual(['light', 'white', 'sage', 'charcoal', 'linen']);
+    expect(SHELF_PAPERS).toEqual(['light', 'white', 'sage', 'charcoal', 'linen', 'none', 'photo']);
     expect(SHELF_MATERIALS).toEqual(['oak', 'white', 'steel']);
   });
 
@@ -42,9 +51,10 @@ describe('선택지', () => {
 
   it('기본값은 지금까지의 모습 — 갤러리 벽 · 흰 액자 · 정렬 그리드 · 라이트 벽 · 원목 · 북엔드만', () => {
     expect(DEFAULT_LIBRARY_DECOR).toEqual({
-      wall: { wallpaper: 'gallery', frame: 'white', layout: 'grid', bigFrames: false },
+      wall: { wallpaper: 'gallery', photo: null, frame: 'white', layout: 'grid', bigFrames: false },
       shelf: {
         wallpaper: 'light',
+        photo: null,
         material: 'oak',
         props: { bookend: true, plant: false, lamp: false },
       },
@@ -53,6 +63,34 @@ describe('선택지', () => {
 });
 
 describe('parseLibraryDecor', () => {
+  const photo = '11111111-1111-1111-1111-111111111111/22222222-2222-2222-2222-222222222222.jpg';
+
+  it('내 사진 벽지 — 경로 모양이 맞을 때만, 없으면 기본 벽지', () => {
+    const d = parseLibraryDecor({ wall: { wallpaper: 'photo', photo }, shelf: { photo } });
+    expect(d.wall).toMatchObject({ wallpaper: 'photo', photo });
+    // 다른 벽지를 골라도 올린 사진은 남음
+    expect(d.shelf).toMatchObject({ wallpaper: 'light', photo });
+    for (const bad of [undefined, 'https://evil.example/x.jpg', '../x.jpg']) {
+      const b = parseLibraryDecor({ wall: { wallpaper: 'photo', photo: bad } });
+      expect(b.wall).toMatchObject({ wallpaper: 'gallery', photo: null });
+    }
+  });
+
+  it('바꾸거나 지운 사진만 정리 대상 — 다른 쪽에서 쓰면 남김', () => {
+    const both = parseLibraryDecor({ wall: { photo }, shelf: { photo } });
+    const one = { ...both, wall: { ...both.wall, photo: null } };
+    expect(decorChanged(both, one)).toBe(true);
+    expect(droppedPhotos(both, one)).toEqual([]);
+    expect(droppedPhotos(both, DEFAULT_LIBRARY_DECOR)).toEqual([photo]);
+  });
+
+  it('벽지 없음을 저장하고 그대로 읽음', () => {
+    const d = parseLibraryDecor({ wall: { wallpaper: 'none' }, shelf: { wallpaper: 'none' } });
+    expect(d.wall.wallpaper).toBe('none');
+    expect(d.shelf.wallpaper).toBe('none');
+    expect(decorChanged(d, DEFAULT_LIBRARY_DECOR)).toBe(true);
+  });
+
   it('없거나 모양이 틀리면 기본값', () => {
     expect(parseLibraryDecor(undefined)).toEqual(DEFAULT_LIBRARY_DECOR);
     expect(parseLibraryDecor(null)).toEqual(DEFAULT_LIBRARY_DECOR);
@@ -68,9 +106,16 @@ describe('parseLibraryDecor', () => {
         shelf: { wallpaper: 'charcoal', material: 'glass' },
       }),
     ).toEqual({
-      wall: { wallpaper: 'gallery', frame: 'white', layout: 'salon', bigFrames: false },
+      wall: {
+        wallpaper: 'gallery',
+        photo: null,
+        frame: 'white',
+        layout: 'salon',
+        bigFrames: false,
+      },
       shelf: {
         wallpaper: 'charcoal',
+        photo: null,
         material: 'oak',
         props: { bookend: true, plant: false, lamp: false },
       },
@@ -80,6 +125,7 @@ describe('parseLibraryDecor', () => {
   it('소품 이전에 저장한 값(props 없음)은 북엔드만 — 하위 호환', () => {
     expect(parseLibraryDecor({ shelf: { wallpaper: 'sage', material: 'white' } }).shelf).toEqual({
       wallpaper: 'sage',
+      photo: null,
       material: 'white',
       props: { bookend: true, plant: false, lamp: false },
     });
@@ -94,14 +140,22 @@ describe('parseLibraryDecor', () => {
 
   it('저장된 값을 그대로 읽고 모르는 키는 버림', () => {
     const v = {
-      wall: { wallpaper: 'cinema', frame: 'none', layout: 'grid', bigFrames: true, x: 1 },
+      wall: {
+        wallpaper: 'cinema',
+        photo: null,
+        frame: 'none',
+        layout: 'grid',
+        bigFrames: true,
+        x: 1,
+      },
       shelf: { wallpaper: 'linen', material: 'steel', props: ['plant'] },
       extra: true,
     };
     expect(parseLibraryDecor(v)).toEqual({
-      wall: { wallpaper: 'cinema', frame: 'none', layout: 'grid', bigFrames: true },
+      wall: { wallpaper: 'cinema', photo: null, frame: 'none', layout: 'grid', bigFrames: true },
       shelf: {
         wallpaper: 'linen',
+        photo: null,
         material: 'steel',
         props: { bookend: true, plant: false, lamp: false },
       },

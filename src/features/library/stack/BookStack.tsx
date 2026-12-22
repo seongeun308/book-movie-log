@@ -14,11 +14,12 @@ import { SHELF_SCALE_MOBILE } from '@/domain/shelf';
 import { stackPiles, stackSummary, type StackSort } from '@/domain/stack';
 import type { WorkListItem } from '@/domain/workList';
 import { useTheme } from '@/theme/ThemeProvider';
-import { DEFAULT_SHELF_DECOR, type ShelfDecor } from '@/domain/decor';
-import { shelfPalette } from '@/theme/decor';
+import { DEFAULT_SHELF_DECOR, type ShelfDecor, wallPhoto } from '@/domain/decor';
+import { shelfPalette, wallLabel } from '@/theme/decor';
 import { fonts, spacing } from '@/theme/tokens';
 
 import { WallBackdrop } from '../WallBackdrop';
+import { WallHead } from '../WallHead';
 import { LAYER_GAP, openPile, PileCaption, PileView, RIBBON_OUT, type BookPile } from './PileView';
 
 /** 어긋남 최대 (px). 더미 사이 간격은 양옆 책갈피 여유(RIBBON_OUT × 2) */
@@ -48,7 +49,7 @@ type Props = {
  * 더미 높이는 화면 높이에 맞춰(최대 15권), 더미를 누르면 바텀시트로 그 더미의 책 목록.
  */
 export function BookStack({ items, sort, byYear, header, decor = DEFAULT_SHELF_DECOR }: Props) {
-  const { scheme, colors } = useTheme();
+  const { scheme } = useTheme();
   const shelf = shelfPalette(decor.wallpaper, decor.material, scheme);
   const { height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
@@ -88,53 +89,54 @@ export function BookStack({ items, sort, byYear, header, decor = DEFAULT_SHELF_D
 
   return (
     <View style={[styles.root, { backgroundColor: shelf.wall }]}>
-    <WallBackdrop backdrop={shelf.backdrop} />
-    <ScrollView
-      style={styles.list}
-      contentContainerStyle={styles.content}
-      contentInsetAdjustmentBehavior="automatic"
-      onLayout={onViewLayout}>
-      {/* 머리 + 요약 높이를 재서 더미 높이를 맞춤 */}
-      <View onLayout={onHeadLayout}>
-        {/* 머리(제목 · 탭)는 화면 바탕 위 — 어두운 벽지에서도 글자가 읽히게 */}
-        <View style={[styles.head, { backgroundColor: colors.background }]}>{header}</View>
-        <Text style={[styles.summary, { color: shelf.muted }]}>{stackSummary(piles)}</Text>
-      </View>
-      <View>
-        {/* 바닥 선 — 스크롤과 상관없이 화면 끝까지 이어짐 */}
-        <View
-          pointerEvents="none"
-          style={[
-            styles.floor,
-            {
-              top: area,
-              backgroundColor: shelf.boardFront,
-              backgroundImage: shelf.boardImage ?? undefined,
-            },
-          ]}
-        />
-        <View
-          pointerEvents="none"
-          style={[
-            styles.floorShadow,
-            {
-              top: area + FLOOR,
-              backgroundImage: `linear-gradient(to bottom, ${shelf.shadow} 0%, ${shelf.wall}00 100%)`,
-            },
-          ]}
-        />
-        <FlatList
-          horizontal
-          data={piles}
-          keyExtractor={(p) => p.key}
-          renderItem={renderItem}
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.row}
-          initialNumToRender={4}
-          windowSize={5}
-        />
-      </View>
-    </ScrollView>
+      <WallBackdrop backdrop={shelf.backdrop} photo={wallPhoto(decor)} />
+      <ScrollView
+        style={styles.list}
+        contentContainerStyle={styles.content}
+        contentInsetAdjustmentBehavior="automatic"
+        onLayout={onViewLayout}>
+        {/* 머리 + 요약 높이를 재서 더미 높이를 맞춤 */}
+        <View onLayout={onHeadLayout}>
+          <WallHead bare={decor.wallpaper === 'none'} style={styles.head}>
+            {header}
+          </WallHead>
+          <Text style={[styles.summary, wallLabel(shelf)]}>{stackSummary(piles)}</Text>
+        </View>
+        <View>
+          {/* 바닥 선 — 스크롤과 상관없이 화면 끝까지 이어짐 */}
+          <View
+            pointerEvents="none"
+            style={[
+              styles.floor,
+              {
+                top: area,
+                backgroundColor: shelf.boardFront,
+                backgroundImage: shelf.boardImage ?? undefined,
+              },
+            ]}
+          />
+          <View
+            pointerEvents="none"
+            style={[
+              styles.floorShadow,
+              {
+                top: area + FLOOR,
+                backgroundImage: `linear-gradient(to bottom, ${shelf.shadow} 0%, ${shelf.wall}00 100%)`,
+              },
+            ]}
+          />
+          <FlatList
+            horizontal
+            data={piles}
+            keyExtractor={(p) => p.key}
+            renderItem={renderItem}
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.row}
+            initialNumToRender={4}
+            windowSize={5}
+          />
+        </View>
+      </ScrollView>
     </View>
   );
 }
@@ -148,9 +150,10 @@ const styles = StyleSheet.create({
     fontFamily: fonts.sans,
     fontSize: 13,
     lineHeight: 18,
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.md,
-    paddingBottom: spacing.lg,
+    alignSelf: 'flex-start',
+    marginHorizontal: spacing.lg,
+    marginTop: spacing.md,
+    marginBottom: spacing.lg,
   },
   row: { paddingHorizontal: spacing.lg - RIBBON_OUT },
   slot: { alignItems: 'center' },

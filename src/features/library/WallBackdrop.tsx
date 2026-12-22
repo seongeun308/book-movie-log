@@ -1,10 +1,20 @@
+import { Image } from 'expo-image';
 import { memo, useState } from 'react';
-import { StyleSheet, View, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native';
+import {
+  StyleSheet,
+  View,
+  type LayoutChangeEvent,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
 
+import { isLocalPhoto, useWallPhotoUri } from '@/queries/wallPhoto';
 import type { Backdrop } from '@/theme/decor';
 
 type Props = {
   backdrop: Backdrop;
+  /** 내 사진 벽지 — 저장된 경로 또는 막 고른 사진 주소. 받기 전 · 실패하면 바탕색만 */
+  photo?: string | null;
   /** 기본은 부모를 꽉 채움 (absoluteFill) */
   style?: StyleProp<ViewStyle>;
   /** 벽돌 크기 배율 — 작은 미리보기 칸에서 줄임 */
@@ -19,7 +29,12 @@ const FALLBACK_HEIGHT = 1200;
  * 스크롤 목록 뒤에 깔아 두므로 질감은 화면에 고정되고 액자 · 책장만 움직임(iOS · 웹 같음).
  * 벽돌은 줄마다 반 장 어긋난 이음매가 필요해 줄 View 로 그림(화면 높이 / 줄 높이 개).
  */
-export const WallBackdrop = memo(function WallBackdrop({ backdrop, style, scale = 1 }: Props) {
+export const WallBackdrop = memo(function WallBackdrop({
+  backdrop,
+  photo,
+  style,
+  scale = 1,
+}: Props) {
   const [height, setHeight] = useState(0);
   const onLayout = (e: LayoutChangeEvent) => setHeight(e.nativeEvent.layout.height);
   const { color, layers, bricks } = backdrop;
@@ -41,6 +56,7 @@ export const WallBackdrop = memo(function WallBackdrop({ backdrop, style, scale 
         layerStyle,
         style,
       ]}>
+      {photo ? <PhotoLayer photo={photo} /> : null}
       {bricks ? (
         <Bricks
           color={color}
@@ -54,6 +70,21 @@ export const WallBackdrop = memo(function WallBackdrop({ backdrop, style, scale 
     </View>
   );
 });
+
+function PhotoLayer({ photo }: { photo: string }) {
+  const uri = useWallPhotoUri(photo);
+  if (!uri) return null;
+  return (
+    <Image
+      // 서명 주소가 바뀌어도 같은 사진이면 다시 받지 않게 경로로 저장
+      source={{ uri, cacheKey: isLocalPhoto(uri) ? undefined : photo }}
+      style={StyleSheet.absoluteFill}
+      contentFit="cover"
+      cachePolicy="disk"
+      transition={200}
+    />
+  );
+}
 
 function Bricks({
   color,

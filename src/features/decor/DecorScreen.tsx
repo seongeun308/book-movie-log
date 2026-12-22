@@ -55,16 +55,16 @@ export function DecorScreen() {
             <Pressable
               accessibilityRole="button"
               accessibilityHint="저장하고 서재로 돌아가요"
-              accessibilityState={{ disabled: !m.ready }}
-              disabled={!m.ready}
+              accessibilityState={{ disabled: !m.ready || m.uploading }}
+              disabled={!m.ready || m.uploading}
               hitSlop={8}
               onPress={m.apply}
               style={styles.headerButton}>
               <Text
                 variant="bodyMedium"
-                color={m.ready ? 'text' : 'textDisabled'}
+                color={m.ready && !m.uploading ? 'text' : 'textDisabled'}
                 style={{ fontFamily: fonts.sansBold }}>
-                적용
+                {m.uploading ? '올리는 중…' : '적용'}
               </Text>
             </Pressable>
           ),
@@ -81,6 +81,8 @@ export function DecorScreen() {
           width={inner}
           setWall={m.setWall}
           setShelf={m.setShelf}
+          pickPhoto={m.pickPhoto}
+          clearPhoto={m.clearPhoto}
         />
       </ScrollView>
     </View>

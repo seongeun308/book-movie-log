@@ -1,6 +1,13 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
+import {
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+  type LayoutChangeEvent,
+} from 'react-native';
 
 import { Button } from '@/components/Button';
 import { closeModal } from '@/components/ModalFrame';
@@ -18,6 +25,9 @@ import { useDecorDraft } from './useDecorDraft';
 
 const PAD = spacing.xl;
 
+/** 창이 이보다 낮으면 미리보기를 고정하지 않고 선택지와 함께 스크롤 — 고정하면 선택지 · 아래 버튼 자리가 없음 */
+const PINNED_PREVIEW_MIN_HEIGHT = 900;
+
 /**
  * 21 서재 꾸미기 (웹 가운데 모달) — W4 "벽 꾸미기" · W5 "책장 꾸미기" 칩, W7 MY 메뉴에서 열림.
  * iOS 와 같은 미리보기 · 선택지(DecorParts). 아래 "적용" = 저장 후 닫기.
@@ -27,6 +37,7 @@ export function DecorModal() {
   const { colors } = useTheme();
   const m = useDecorDraft(parseDecorTab(tabParam), closeModal);
   const [width, setWidth] = useState(0);
+  const pinned = useWindowDimensions().height >= PINNED_PREVIEW_MIN_HEIGHT;
   const onLayout = (e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width);
 
   const cancel = () => {
@@ -36,6 +47,11 @@ export function DecorModal() {
       { text: '버리기', style: 'destructive', onPress: closeModal },
     ]);
   };
+
+  const preview =
+    width > 0 ? (
+      <DecorPreview tab={m.tab} decor={m.draft} samples={m.samples} width={width} />
+    ) : null;
 
   return (
     <View style={[styles.root, { backgroundColor: colors.card }]}>
@@ -59,13 +75,13 @@ export function DecorModal() {
         <View style={styles.tabs}>
           <Segmented options={DECOR_TABS} value={m.tab} onChange={m.setTab} />
         </View>
-        <View onLayout={onLayout}>
-          {width > 0 ? (
-            <DecorPreview tab={m.tab} decor={m.draft} samples={m.samples} width={width} />
-          ) : null}
+        {/* 안쪽 폭 재기 — 미리보기가 어느 쪽에 있든 같은 폭 */}
+        <View onLayout={onLayout} style={pinned && styles.pinnedPreview}>
+          {pinned ? preview : null}
         </View>
       </View>
       <ScrollView style={styles.body} contentContainerStyle={styles.content}>
+        {pinned ? null : preview}
         {width > 0 ? (
           <DecorOptions
             tab={m.tab}
@@ -73,12 +89,18 @@ export function DecorModal() {
             width={width}
             setWall={m.setWall}
             setShelf={m.setShelf}
+            pickPhoto={m.pickPhoto}
+            clearPhoto={m.clearPhoto}
           />
         ) : null}
       </ScrollView>
       <View style={[styles.footer, { borderTopColor: colors.border }]}>
         <Button label="취소" variant="secondary" onPress={cancel} />
-        <Button label="적용" onPress={m.apply} disabled={!m.ready} />
+        <Button
+          label={m.uploading ? '사진 올리는 중…' : '적용'}
+          onPress={m.apply}
+          disabled={!m.ready || m.uploading}
+        />
       </View>
     </View>
   );
@@ -103,15 +125,15 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   top: {
-    gap: spacing.md,
     paddingHorizontal: PAD,
     paddingTop: spacing.lg,
     paddingBottom: spacing.lg,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
   tabs: { width: 240 },
+  pinnedPreview: { marginTop: spacing.md },
   body: { flexShrink: 1 },
-  content: { padding: PAD },
+  content: { padding: PAD, gap: spacing.xl },
   footer: {
     flexDirection: 'row',
     justifyContent: 'flex-end',

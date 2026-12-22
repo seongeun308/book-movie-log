@@ -15,12 +15,13 @@ import {
 import type { WorkListItem } from '@/domain/workList';
 import { showActions } from '@/lib/actionSheet';
 import { useTheme } from '@/theme/ThemeProvider';
-import { DEFAULT_WALL_DECOR, FRAME_BORDER, type WallDecor } from '@/domain/decor';
+import { DEFAULT_WALL_DECOR, FRAME_BORDER, type WallDecor, wallPhoto } from '@/domain/decor';
 import type { BandMetrics } from '@/domain/wallLayout';
-import { wallPalette } from '@/theme/decor';
+import { wallPalette, wallLabel } from '@/theme/decor';
 import { fonts, spacing } from '@/theme/tokens';
 
 import { WallBackdrop } from '../WallBackdrop';
+import { WallHead } from '../WallHead';
 import { useWall } from './useWall';
 import { WallRowView } from './WallRowView';
 
@@ -70,7 +71,7 @@ export function PosterWall({
   resetKey,
   decor = DEFAULT_WALL_DECOR,
 }: Props) {
-  const { scheme, colors } = useTheme();
+  const { scheme } = useTheme();
   const { wallpaper, frame, layout, bigFrames } = decor;
   const wall = wallPalette(wallpaper, frame, scheme);
   const border = FRAME_BORDER[frame];
@@ -127,13 +128,13 @@ export function PosterWall({
 
   const footer =
     total > 0 ? (
-      <Text style={[styles.count, { color: wall.muted }]}>{wallCountLabel(shown, total)}</Text>
+      <Text style={[styles.count, wallLabel(wall)]}>{wallCountLabel(shown, total)}</Text>
     ) : null;
 
   return (
     <GestureDetector gesture={pinch}>
       <View collapsable={false} style={[styles.root, { backgroundColor: wall.wall }]}>
-        <WallBackdrop backdrop={wall.backdrop} />
+        <WallBackdrop backdrop={wall.backdrop} photo={wallPhoto(decor)} />
         <FlashList
           key={`${resetKey}:${columns}:${layout}:${bigFrames}`}
           data={rows}
@@ -141,8 +142,9 @@ export function PosterWall({
           getItemType={(r) => r.kind}
           renderItem={renderItem}
           ListHeaderComponent={
-            // 머리(제목 · 탭)는 화면 바탕 위 — 어두운 벽지에서도 글자가 읽히게
-            <View style={[styles.head, { backgroundColor: colors.background }]}>{header}</View>
+            <WallHead bare={wallpaper === 'none'} outerStyle={styles.headOuter} style={styles.head}>
+              {header}
+            </WallHead>
           }
           ListFooterComponent={footer}
           onEndReached={more}
@@ -170,14 +172,15 @@ export function PosterWall({
 const styles = StyleSheet.create({
   root: { flex: 1 },
   list: { backgroundColor: 'transparent' },
-  head: { marginHorizontal: -spacing.lg, paddingHorizontal: spacing.lg, marginBottom: spacing.sm },
+  headOuter: { marginHorizontal: -spacing.lg },
+  head: { paddingHorizontal: spacing.lg },
   content: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xxl },
   count: {
     fontFamily: fonts.sans,
     fontSize: 13,
     lineHeight: 18,
-    textAlign: 'center',
-    paddingVertical: spacing.lg,
+    alignSelf: 'center',
+    marginVertical: spacing.lg,
   },
   fade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: FADE },
 });

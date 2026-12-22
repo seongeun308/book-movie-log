@@ -22,15 +22,16 @@ import {
 import { statusLabel } from '@/domain/status';
 import type { WorkListItem } from '@/domain/workList';
 import { useTheme } from '@/theme/ThemeProvider';
-import { DEFAULT_WALL_DECOR, FRAME_BORDER, type WallDecor } from '@/domain/decor';
+import { DEFAULT_WALL_DECOR, FRAME_BORDER, type WallDecor, wallPhoto } from '@/domain/decor';
 import type { BandMetrics } from '@/domain/wallLayout';
-import { wallPalette } from '@/theme/decor';
+import { wallPalette, wallLabel } from '@/theme/decor';
 import { duration, easing } from '@/theme/motion';
 import { radius, spacing, typography } from '@/theme/tokens';
 
 import { Reveal } from '@/components/motion/Reveal';
 import { RevealSeen, useFirstReveal } from '../useFirstReveal';
 import { WallBackdrop } from '../WallBackdrop';
+import { WallHead, WallTopFade } from '../WallHead';
 import { useWall } from './useWall';
 import { WallRowView } from './WallRowView';
 
@@ -72,6 +73,8 @@ export function PosterWallWeb({
   const { scheme, colors } = useTheme();
   const { wallpaper, frame, layout, bigFrames } = decor;
   const wall = wallPalette(wallpaper, frame, scheme);
+  // 벽지가 없으면 다른 화면과 같은 바탕 (연말 눈도 비침)
+  const bare = wallpaper === 'none';
   const border = FRAME_BORDER[frame];
   const columns = wallColumns(width);
   const metrics = useMemo<BandMetrics>(
@@ -144,8 +147,13 @@ export function PosterWallWeb({
   };
 
   return (
-    <View style={[styles.root, { backgroundColor: wall.wall }]}>
-      <WallBackdrop backdrop={wall.backdrop} />
+    <View style={[styles.root, { backgroundColor: bare ? colors.page : wall.wall }]}>
+      {bare ? null : (
+        <>
+          <WallBackdrop backdrop={wall.backdrop} photo={wallPhoto(decor)} />
+          <WallTopFade />
+        </>
+      )}
       <FlatList
         key={listKey}
         data={rows}
@@ -154,14 +162,15 @@ export function PosterWallWeb({
         renderItem={renderItem}
         extraData={`${selected}:${metrics.cell}:${layout}`}
         ListHeaderComponent={
-          // 머리는 화면 바탕 위, 벽지는 그 아래부터
-          <View style={[styles.head, { backgroundColor: colors.background }]}>{header}</View>
+          <WallHead bare={bare} style={styles.head}>
+            {header}
+          </WallHead>
         }
         ListFooterComponent={
           total > 0 ? (
             // 포스터 줄과 같은 왼쪽 선에 — 작품이 적을 때 빈 벽 가운데 떠 보이지 않게
             <PageContainer style={styles.footer}>
-              <RNText style={[styles.count, { color: wall.muted }]}>
+              <RNText style={[styles.count, wallLabel(wall)]}>
                 {wallCountLabel(shown, total)}
               </RNText>
             </PageContainer>
@@ -263,7 +272,7 @@ const styles = StyleSheet.create({
   // 요약 카드가 아래 줄에 걸치면 그 줄을 위로 (뒤 줄이 카드를 덮지 않게)
   raised: { zIndex: 2 },
   footer: { paddingTop: spacing.lg, paddingBottom: 80 },
-  count: typography.caption,
+  count: { ...typography.caption, alignSelf: 'flex-start' },
   fade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: FADE },
   card: {
     position: 'absolute',

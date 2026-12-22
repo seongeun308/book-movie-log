@@ -49,7 +49,7 @@ insert into auth.audit_log_entries (id, payload, created_at) values
 -- 2) 지금 돌리면: 묘비는 그대로, 오래된 감사 기록만
 select is(
   public.purge_expired(now()),
-  '{"records":0,"reviews":0,"quote_cards":0,"goals":0,"user_cover_overrides":0,"purged_rows":0,"auth_audit_log":1}'::jsonb,
+  '{"records":0,"reviews":0,"quote_cards":0,"goals":0,"user_cover_overrides":0,"favorites":0,"purged_rows":0,"auth_audit_log":1}'::jsonb,
   '지금: 묘비는 남기고 감사 기록 1 지움'
 );
 select ok(
@@ -70,7 +70,7 @@ select is(
 -- 4) 91일 뒤: 묘비와 지운 회차의 리뷰를 영구 삭제
 select is(
   public.purge_expired(now() + interval '91 days') - 'auth_audit_log',
-  '{"records":1,"reviews":2,"quote_cards":0,"goals":1,"user_cover_overrides":0,"purged_rows":0}'::jsonb,
+  '{"records":1,"reviews":2,"quote_cards":0,"goals":1,"user_cover_overrides":0,"favorites":0,"purged_rows":0}'::jsonb,
   '91일 뒤: 회차 1 · 리뷰 2(지운 것 + 지운 회차의 것) · 목표 1'
 );
 select ok(

@@ -14,7 +14,7 @@ import { calendarDate } from './calendar';
 import type { IsoDate, RecordStatus, WorkType } from './types';
 
 /** 기기에서 고칠 수 있는(큐로 올리는) 사용자 테이블 */
-export type PushTable = 'records' | 'reviews' | 'quote_cards' | 'goals';
+export type PushTable = 'records' | 'reviews' | 'quote_cards' | 'goals' | 'favorites';
 
 /** 받아 오는 테이블 — 사용자 데이터(본인 것) */
 export const PULL_USER_TABLES = [
@@ -24,8 +24,30 @@ export const PULL_USER_TABLES = [
   'goals',
   'user_cover_overrides',
   'profiles',
+  'favorites',
 ] as const;
 export type PullUserTable = (typeof PULL_USER_TABLES)[number];
+
+/**
+ * 동기화가 나온 뒤에 더해진 테이블 — 두 가지를 따로 챙김.
+ * - 서버에 아직 없으면(마이그레이션 전) 건너뜀: 이 테이블 때문에 나머지 동기화가 멈추지 않게
+ * - 이 기기가 처음 받을 때는 커서와 상관없이 전부: 앱을 올리기 전에 웹 · 다른 기기에서 만든 행을 놓치지 않게
+ */
+export const ADDED_TABLES: readonly PullUserTable[] = ['favorites'];
+
+/** 테이블이 서버에 없다는 오류 (PostgREST 스키마 캐시 · Postgres) */
+export function isMissingTable(e: { code?: string | null } | null | undefined): boolean {
+  return e?.code === 'PGRST205' || e?.code === '42P01';
+}
+
+/** 이 테이블을 받을 기준 시각 — 더해진 테이블을 처음 받으면 전부(null) */
+export function tableSince(
+  table: PullUserTable,
+  since: string | null,
+  pulledBefore: boolean,
+): string | null {
+  return ADDED_TABLES.includes(table) && !pulledBefore ? null : since;
+}
 
 /** 로컬 DB 에 두는 테이블 — 사용자 데이터 + 공유 캐시(읽기 전용) */
 export type LocalTable = PullUserTable | 'works' | 'editions';
@@ -69,6 +91,8 @@ export type PushOutcome =
   | 'round_conflict'
   /** 같은 해·종류·달 목표가 이미 있음 — 서버 행에 합침 */
   | 'goal_conflict'
+  /** 같은 작품을 다른 기기에서 이미 찜함(푼 행 포함) — 서버 행에 합침 */
+  | 'favorite_conflict'
   /** 같은 id 가 이미 있음 — 앞서 올린 요청이 응답만 못 받은 것 */
   | 'already_exists'
   /** 서버 규칙이 거절(리뷰는 완료 회차만 등) — 버리고 서버 값으로 되돌림 */
@@ -86,6 +110,7 @@ export function classifyPushError(e: PushError): PushOutcome {
     if (/records_user_id_work_id_round_key/.test(text)) return 'round_conflict';
     // 같은 해·종류·달(올해 목표는 달 없음) — 20261225 이전 이름도 받음
     if (/goals_user_id_year_type(_month)?_key/.test(text)) return 'goal_conflict';
+    if (/favorites_user_id_work_id_key/.test(text)) return 'favorite_conflict';
     return 'rejected';
   }
   const status = e.status ?? 0;

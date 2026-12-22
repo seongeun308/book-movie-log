@@ -2,14 +2,17 @@ import { AppState } from 'react-native';
 
 import { nextRoundNumber } from '@/domain/status';
 import {
+  ADDED_TABLES,
   advanceCursor,
   canDiscardLocal,
   classifyPushError,
+  isMissingTable,
   primaryKey,
   PULL_USER_TABLES,
   pullSince,
   pushPayload,
   retryDelayMs,
+  tableSince,
   type LocalTable,
   type OutboxOp,
   type SyncState,
@@ -51,7 +54,7 @@ import {
 /**
  * 동기화 엔진 — 올리기(큐 순서대로, 최근 수정 우선) → 받기(server_updated_at 커서 증분).
  * 서버는 소프트 삭제 묘비를 90일 뒤 영구 삭제(domain/retention) — 60일 넘게 받지 못한 기기는 전체 재동기화하고,
- * 로컬 묘비도 60일에 먼저 지움. 고치려던 행이 서버에서 사라졌으면 지워진 쪽을 따름(목표 되살리기만 새 id 로).
+ * 로컬 묘비도 60일에 먼저 지움. 고치려던 행이 서버에서 사라졌으면 지워진 쪽을 따름(목표 · 찜 되살리기만 새 id 로).
  * 연결 감지는 따로 두지 않고 "서버에 닿았는지"로 판단(Supabase 가 멈춰도 오프라인으로 봄).
  * 실패하면 2초부터 최대 1분 간격으로 다시 시도하고, 앱이 앞으로 나오거나 기기에서 고치면 바로 시도.
  */
@@ -167,6 +170,7 @@ export function startSync() {
 }
 
 class OfflineError extends Error {}
+class MissingTableError extends Error {}
 
 async function runOnce() {
   const userId = await localUserId();
@@ -228,6 +232,11 @@ async function pushAll(): Promise<boolean> {
       case 'goal_conflict':
         if (op.attempts >= 3) await reject(op);
         else await mergeGoal(op);
+        changed = true;
+        break;
+      case 'favorite_conflict':
+        if (op.attempts >= 3) await reject(op);
+        else await mergeFavorite(op);
         changed = true;
         break;
       case 'rejected':
@@ -323,6 +332,27 @@ async function mergeGoal(op: OutboxOp) {
   await writeLocal([{ tbl: 'goals', id: data.id, data: { ...data, ...op.patch, id: data.id } }]);
 }
 
+/**
+ * 같은 작품의 찜이 서버에 이미 있음(다른 기기에서 찜했거나 풀어 둔 행) → 그 행에 합침.
+ * 뒤이은 큐 항목(풀기 등)도 같은 행으로 옮기고, 어느 쪽이 남을지는 최근 수정 우선으로 정해짐
+ */
+async function mergeFavorite(op: OutboxOp) {
+  const local = await readRow<Record<string, any>>('favorites', op.rowId);
+  const { data, error } = await getSupabase()
+    .from('favorites')
+    .select('*')
+    .eq('work_id', op.patch.work_id ?? local?.work_id)
+    .maybeSingle();
+  if (error) throw new OfflineError();
+  await updateOutbox(op.seq, { attempts: op.attempts + 1 });
+  if (!data) return;
+  await retargetOutbox('favorites', op.rowId, data.id);
+  await deleteRow('favorites', op.rowId);
+  await writeLocal([
+    { tbl: 'favorites', id: data.id, data: { ...data, ...(local ?? op.patch), id: data.id } },
+  ]);
+}
+
 /** 서버가 거절한 변경 — 버리고 서버 값으로 되돌림 (서버에 없으면 로컬에서도 지움) */
 async function reject(op: OutboxOp) {
   await removeOutbox(op.seq);
@@ -332,6 +362,8 @@ async function reject(op: OutboxOp) {
     .select('*')
     .eq('id', op.rowId)
     .maybeSingle();
+  // 서버에 아직 없는 테이블(마이그레이션 전) — 받기로 되돌릴 수 없으므로 로컬에서 지움
+  if (isMissingTable(error)) return deleteRow(op.table, op.rowId);
   if (error) return; // 다음 받기에서 맞춰짐
   if (data) await applyPulled(op.table, [data], 'id', true);
   else await deleteRow(op.table, op.rowId);
@@ -346,6 +378,7 @@ async function pullPages(
   for (let from = 0; ; from += PAGE) {
     const { data, error } = await page(from, from + PAGE - 1);
     if (error) {
+      if (isMissingTable(error)) throw new MissingTableError();
       throw classifyPushError(error) === 'offline' ? new OfflineError() : new Error(error.message);
     }
     rows.push(...(data ?? []));
@@ -362,6 +395,9 @@ async function pullAll(): Promise<boolean> {
   const since = full ? null : pullSince(cursor);
   const seen: (string | null)[] = [];
   let changed = 0;
+  // 새 테이블을 처음 받아 행이 있으면, 그 행이 가리키는 오래된 작품 · 판본도 빠지지 않게 전부 받음
+  let cacheSince = since;
+  const firstPulled: LocalTable[] = [];
 
   const replaceMissing = async (tbl: LocalTable, rows: any[], pk: string) => {
     if (!full) return;
@@ -376,11 +412,25 @@ async function pullAll(): Promise<boolean> {
 
   for (const tbl of PULL_USER_TABLES) {
     const pk = primaryKey(tbl);
-    const rows = await pullPages((a, b) => {
-      let q = supabase.from(tbl).select('*');
-      if (since) q = q.gt('server_updated_at', since);
-      return q.order('server_updated_at').order(pk).range(a, b);
-    });
+    const added = ADDED_TABLES.includes(tbl);
+    const pulledBefore = !added || !!(await getMeta(`pulled:${tbl}`));
+    const from = tableSince(tbl, since, pulledBefore);
+    let rows: any[];
+    try {
+      rows = await pullPages((a, b) => {
+        let q = supabase.from(tbl).select('*');
+        if (from) q = q.gt('server_updated_at', from);
+        return q.order('server_updated_at').order(pk).range(a, b);
+      });
+    } catch (e) {
+      // 서버에 아직 없는 새 테이블 — 이 테이블만 건너뛰고 나머지는 계속
+      if (added && e instanceof MissingTableError) continue;
+      throw e;
+    }
+    if (!pulledBefore) {
+      firstPulled.push(tbl);
+      if (rows.length) cacheSince = null;
+    }
     changed += await applyPulled(tbl, rows, pk);
     await replaceMissing(tbl, rows, pk);
     for (const r of rows) seen.push(r.server_updated_at);
@@ -391,7 +441,7 @@ async function pullAll(): Promise<boolean> {
     ['editions', 'sync_pull_editions'],
   ] as const) {
     const rows = await pullPages((a, b) =>
-      supabase.rpc(fn, { p_since: since }).order('id').range(a, b),
+      supabase.rpc(fn, { p_since: cacheSince }).order('id').range(a, b),
     );
     changed += await applyPulled(tbl, rows);
     await replaceMissing(tbl, rows, 'id');
@@ -400,6 +450,7 @@ async function pullAll(): Promise<boolean> {
 
   changed += await pruneLocalTombstones(startedAt);
   await setMeta('cursor', advanceCursor(cursor, seen) ?? new Date(0).toISOString());
+  for (const tbl of firstPulled) await setMeta(`pulled:${tbl}`, startedAt.toISOString());
   await setMeta('pulled_at', startedAt.toISOString());
   return changed > 0;
 }
@@ -408,7 +459,13 @@ async function pullAll(): Promise<boolean> {
 async function pruneLocalTombstones(now: Date): Promise<number> {
   let n = 0;
   const records = expiredLocalTombstones(await readTombstones('records'), now);
-  for (const tbl of ['reviews', 'quote_cards', 'goals', 'user_cover_overrides'] as const) {
+  for (const tbl of [
+    'reviews',
+    'quote_cards',
+    'goals',
+    'user_cover_overrides',
+    'favorites',
+  ] as const) {
     const expired = expiredLocalTombstones(await readTombstones(tbl), now);
     if (tbl === 'reviews' && records.length) {
       expired.push(...reviewsOfRecords(await readRows('reviews'), new Set(records)));

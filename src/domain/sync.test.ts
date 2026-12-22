@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  isMissingTable,
+  tableSince,
   advanceCursor,
   applyLocalPatch,
   calendarRows,
@@ -57,6 +59,7 @@ describe('classifyPushError', () => {
     expect(dup('records_user_id_work_id_round_key')).toBe('round_conflict');
     expect(dup('goals_user_id_year_type_key')).toBe('goal_conflict');
     expect(dup('goals_user_id_year_type_month_key')).toBe('goal_conflict');
+    expect(dup('favorites_user_id_work_id_key')).toBe('favorite_conflict');
     expect(dup('user_cover_overrides_work_uq')).toBe('rejected');
   });
   it('규칙 위반은 거절', () => {
@@ -104,6 +107,22 @@ describe('받기 커서', () => {
   it('올리지 못한 변경이 있는 행은 받아 온 값으로 덮지 않음', () => {
     expect(shouldApplyPulled(true)).toBe(false);
     expect(shouldApplyPulled(false)).toBe(true);
+  });
+});
+
+describe('나중에 더해진 테이블 (favorites)', () => {
+  it('서버에 테이블이 없다는 오류만 가림', () => {
+    expect(isMissingTable({ code: 'PGRST205' })).toBe(true);
+    expect(isMissingTable({ code: '42P01' })).toBe(true);
+    expect(isMissingTable({ code: '42501' })).toBe(false);
+    expect(isMissingTable(null)).toBe(false);
+  });
+
+  it('처음 받을 때는 커서와 상관없이 전부, 그 뒤로는 증분', () => {
+    const since = '2026-12-20T00:00:00.000Z';
+    expect(tableSince('favorites', since, false)).toBeNull();
+    expect(tableSince('favorites', since, true)).toBe(since);
+    expect(tableSince('records', since, false)).toBe(since);
   });
 });
 

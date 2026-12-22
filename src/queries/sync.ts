@@ -35,6 +35,7 @@ export function useSyncLifecycle(userId: string | undefined) {
         queryKeys.reviews.all,
         queryKeys.quotes.all,
         queryKeys.goals.all,
+        queryKeys.favorites,
         queryKeys.profile,
         queryKeys.searchAll,
       ]) {

@@ -1,6 +1,6 @@
 /**
  * 보존 기간 · 파기 규칙 — 개인정보 처리방침 "보유 기간 · 파기" 절과 같은 값.
- * DB public.retention_days() (마지막 정의: 20261224000000_drop_web_ocr_quota.sql)가 같은 숫자를 씀
+ * DB public.retention_days() (마지막 정의: 20261224000000_drop_web_ocr_quota.sql, 정리 함수 purge_expired 는 20261227000000_favorites.sql)가 같은 숫자를 씀
  * (pgTAP retention.test.sql 이 같은 값을 확인) — 한쪽을 바꾸면 다른 쪽도.
  *
  * 소프트 삭제(deleted_at) 행은 오프라인 동기화의 "묘비"(다른 기기에 삭제를 알리는 표시)라
@@ -106,13 +106,13 @@ export function reviewsOfRecords(
 
 /**
  * 고치려던 행이 서버에 없음(영구 삭제됨) — 큐 항목을 어떻게 할지.
- * 목표만 되살리기(deleted_at: null)가 있어 새 id 로 다시 만들고, 나머지는 지워진 쪽을 따름.
+ * 목표 · 찜만 되살리기(deleted_at: null)가 있어 새 id 로 다시 만들고, 나머지는 지워진 쪽을 따름.
  */
 export function goneUpdateAction(
   table: string,
   patch: Record<string, unknown>,
   local: { deleted_at?: string | null } | null,
 ): 'reinsert' | 'drop' {
-  if (table !== 'goals' || !local || local.deleted_at) return 'drop';
+  if ((table !== 'goals' && table !== 'favorites') || !local || local.deleted_at) return 'drop';
   return 'deleted_at' in patch && patch.deleted_at === null ? 'reinsert' : 'drop';
 }

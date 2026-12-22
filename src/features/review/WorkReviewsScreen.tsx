@@ -39,7 +39,7 @@ export function WorkReviewsScreen() {
   const list = sortReviews(round === 'all' ? all : all.filter((r) => r.round === round), sort);
 
   return (
-    <View style={[styles.root, { backgroundColor: colors.background }]}>
+    <View style={[styles.root, { backgroundColor: colors.page }]}>
       <Stack.Screen
         options={{
           title: detail.data ? `${detail.data.work.title} 리뷰` : '리뷰',

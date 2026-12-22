@@ -44,7 +44,7 @@ export function AboutScreen() {
   const open = (url: string) => void WebBrowser.openBrowserAsync(url);
   return (
     <ScrollView
-      style={{ backgroundColor: colors.background }}
+      style={{ backgroundColor: colors.page }}
       contentInsetAdjustmentBehavior="automatic"
       contentContainerStyle={styles.content}>
       <Stack.Screen options={{ title: '정보 · 데이터 출처' }} />

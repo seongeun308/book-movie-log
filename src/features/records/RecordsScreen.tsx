@@ -102,7 +102,7 @@ export function RecordsScreen() {
   if (mode === 'list') {
     // 리스트는 1,000건 넘게 스크롤하므로 FlashList 하나가 화면 전체를 맡고, 제목·전환은 그 머리로
     return (
-      <SafeAreaView edges={['top']} style={[styles.root, { backgroundColor: colors.background }]}>
+      <SafeAreaView edges={['top']} style={[styles.root, { backgroundColor: colors.page }]}>
         <WorkListScreen
           key={listPreset.key}
           initial={listPreset.initial}

@@ -287,7 +287,7 @@ export function RecordsWeb() {
   return (
     <ScrollView
       ref={scrollRef}
-      style={{ backgroundColor: colors.background }}
+      style={{ backgroundColor: colors.page }}
       contentContainerStyle={styles.scroll}
       keyboardShouldPersistTaps="handled">
       <PageContainer style={styles.page}>

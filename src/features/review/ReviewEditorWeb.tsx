@@ -96,7 +96,7 @@ export function ReviewEditorWeb({
   };
 
   return (
-    <View style={[styles.root, { backgroundColor: colors.background }]}>
+    <View style={[styles.root, { backgroundColor: colors.page }]}>
       <Stack.Screen
         options={{
           headerShown: false,

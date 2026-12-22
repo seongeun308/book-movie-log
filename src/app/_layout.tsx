@@ -8,6 +8,7 @@ import { StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { SaveErrorToast } from '@/components/SaveErrorToast';
+import { Snowfall } from '@/components/Snowfall';
 import { SyncToast } from '@/components/SyncStatus';
 import { WebDialogHost } from '@/components/WebDialogHost';
 import { WebTopBar } from '@/components/WebTopBar';
@@ -109,7 +110,7 @@ function Navigation() {
     ...base,
     colors: {
       ...base.colors,
-      background: colors.background,
+      background: colors.page,
       card: colors.card,
       text: colors.text,
       border: colors.border,
@@ -384,8 +385,15 @@ function Navigation() {
 
 /** 웹만 메뉴+스택을 세로로 묶는 틀. 네이티브는 트리를 그대로 둠 */
 function WebShell({ children }: { children: ReactNode }) {
+  const { colors } = useTheme();
   if (!isWeb) return <Fragment>{children}</Fragment>;
-  return <View style={styles.fill}>{children}</View>;
+  return (
+    <View style={[styles.fill, { backgroundColor: colors.background }]}>
+      {/* 맨 먼저 그려 모든 화면 뒤에 깔림 */}
+      <Snowfall />
+      {children}
+    </View>
+  );
 }
 
 const styles = StyleSheet.create({ fill: { flex: 1 } });

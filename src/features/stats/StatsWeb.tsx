@@ -45,9 +45,7 @@ export function StatsWeb() {
   const all = period.view === 'all';
 
   return (
-    <ScrollView
-      style={{ backgroundColor: colors.background }}
-      contentContainerStyle={styles.scroll}>
+    <ScrollView style={{ backgroundColor: colors.page }} contentContainerStyle={styles.scroll}>
       <PageContainer style={styles.page}>
         <View style={styles.head}>
           <Text variant="title" accessibilityRole="header">

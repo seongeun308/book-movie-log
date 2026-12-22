@@ -7,6 +7,7 @@ export type ColorScheme = 'light' | 'dark';
 
 const light = {
   background: '#FFFFFF', // 순백 — 카드와 같은 색이라 카드 · 패널은 border 선으로 나눔
+  page: '#FFFFFF', // 페이지 맨 밑 바탕 — background 와 같은 색. 웹에 눈이 오는 동안만 투명 (ThemeProvider)
   card: '#FFFFFF',
   surface: '#EFEFEC', // 보조 면 — 카드 안 회색 버튼 · 입력 칸
   tint: '#F6F6F3', // 테두리 없이 구역을 나누는 아주 옅은 면 — 위 글자 대비는 background 와 거의 같음
@@ -38,6 +39,7 @@ const light = {
   onAccent: '#FFFFFF',
   pick: '#8E2F3C', // 이달의 색(12월 팥색) — 웹 홈 달 문구 · 굵은 선 · 달력 고른 날/오늘에만 (흰 바탕 8.0)
   onPick: '#FFFFFF',
+  snow: '#A9C1E0', // 연말 눈(웹) — 흰 바탕에서도 보이는 옅은 하늘빛
   danger: '#C23B4A', // 체리 (card 5.23)
   onDanger: '#FFFFFF',
   star: '#B9850F', // card 3.27 — 채운 별도 그래픽 3:1
@@ -57,6 +59,7 @@ export type Palette = { [K in keyof typeof light]: string };
  */
 const dark: Palette = {
   background: '#111212', // 순검정 대신 아주 옅게 밝힌 중성 먹
+  page: '#111212', // 페이지 맨 밑 바탕 — background 와 같은 색. 웹에 눈이 오는 동안만 투명 (ThemeProvider)
   card: '#1C1D1D',
   surface: '#272929', // card 대비 1.15
   tint: '#1A1B1B', // background 보다 한 단 밝은 면
@@ -86,6 +89,7 @@ const dark: Palette = {
   onAccent: '#111212',
   pick: '#E0929C', // background 7.8
   onPick: '#111212',
+  snow: '#C9D6E6',
   danger: '#EE7480', // card 5.87
   onDanger: '#111212', // 흰 글자는 대비 미달
   star: '#E8B455',

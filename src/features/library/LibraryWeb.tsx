@@ -314,7 +314,7 @@ export function LibraryWeb() {
 
   if (wallMode && width > 0 && items.length) {
     return (
-      <View style={[styles.root, { backgroundColor: colors.background }]}>
+      <View style={[styles.root, { backgroundColor: colors.page }]}>
         <PosterWallWeb
           items={items}
           sort={wallSort}
@@ -332,7 +332,7 @@ export function LibraryWeb() {
 
   if (shelfMode && width > 0 && items.length) {
     return (
-      <View style={[styles.root, { backgroundColor: colors.background }]}>
+      <View style={[styles.root, { backgroundColor: colors.page }]}>
         <BookshelfWeb
           items={items}
           sort={shelfSort}
@@ -348,7 +348,7 @@ export function LibraryWeb() {
 
   if (stackMode && width > 0 && items.length) {
     return (
-      <View style={[styles.root, { backgroundColor: colors.background }]}>
+      <View style={[styles.root, { backgroundColor: colors.page }]}>
         <BookStackWeb
           items={items}
           sort={stackSort}
@@ -363,7 +363,7 @@ export function LibraryWeb() {
   }
 
   return (
-    <View style={[styles.root, { backgroundColor: colors.background }]}>
+    <View style={[styles.root, { backgroundColor: colors.page }]}>
       <FlatList
         key={type}
         data={width > 0 ? rows : []}

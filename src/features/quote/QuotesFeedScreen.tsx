@@ -84,7 +84,7 @@ function QuotesFeedMobile() {
   );
 
   return (
-    <View style={[styles.root, { backgroundColor: colors.background }]}>
+    <View style={[styles.root, { backgroundColor: colors.page }]}>
       <Stack.Screen
         options={{
           title: '문장 카드 모아보기',

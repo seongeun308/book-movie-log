@@ -43,14 +43,14 @@ export function WorkDetailScreen() {
 
   if (detail.isPending) {
     return (
-      <View style={[styles.center, { backgroundColor: colors.background }]}>
+      <View style={[styles.center, { backgroundColor: colors.page }]}>
         <ActivityIndicator color={colors.textSecondary} />
       </View>
     );
   }
   if (!detail.data) {
     return (
-      <View style={[styles.center, { backgroundColor: colors.background }]}>
+      <View style={[styles.center, { backgroundColor: colors.page }]}>
         <Text color="textSecondary">{detail.error?.message ?? '작품을 찾을 수 없어요.'}</Text>
         <Button label="다시 시도" variant="secondary" onPress={() => detail.refetch()} />
       </View>
@@ -132,7 +132,7 @@ function Detail({ data, initialRecordId }: { data: WorkDetail; initialRecordId?:
         }}
       />
       <ScrollView
-        style={{ backgroundColor: colors.background }}
+        style={{ backgroundColor: colors.page }}
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={styles.content}>
         <View style={styles.top}>

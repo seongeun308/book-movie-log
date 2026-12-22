@@ -27,7 +27,7 @@ export function SettingsScreen() {
 
   return (
     <ScrollView
-      style={{ backgroundColor: colors.background }}
+      style={{ backgroundColor: colors.page }}
       contentInsetAdjustmentBehavior="automatic"
       contentContainerStyle={styles.content}>
       <Stack.Screen options={{ title: '설정' }} />

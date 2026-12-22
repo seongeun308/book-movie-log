@@ -26,9 +26,7 @@ export function PersonDetailWeb({ model }: { model: PersonModel }) {
   return (
     <>
       <Stack.Screen options={{ headerShown: false, title: person.name }} />
-      <ScrollView
-        style={{ backgroundColor: colors.background }}
-        contentContainerStyle={styles.scroll}>
+      <ScrollView style={{ backgroundColor: colors.page }} contentContainerStyle={styles.scroll}>
         <FullBleed style={[styles.hero, { backgroundColor: colors.movie }]}>
           {person.profileUrl ? (
             <Image

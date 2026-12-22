@@ -122,7 +122,7 @@ export function ReviewsFeedWeb() {
   );
 
   return (
-    <View style={[styles.root, { backgroundColor: colors.background }]}>
+    <View style={[styles.root, { backgroundColor: colors.page }]}>
       <Stack.Screen options={{ headerShown: false, title: '리뷰 모아보기' }} />
       {reviews.isPending ? (
         <ActivityIndicator style={styles.loading} color={colors.textSecondary} />

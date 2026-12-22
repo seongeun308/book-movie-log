@@ -127,7 +127,7 @@ export function QuotesFeedWeb() {
     );
 
   return (
-    <View style={[styles.root, { backgroundColor: colors.background }]}>
+    <View style={[styles.root, { backgroundColor: colors.page }]}>
       <Stack.Screen options={{ headerShown: false, title: '문장 카드 모아보기' }} />
       <ScrollView
         contentContainerStyle={styles.scroll}

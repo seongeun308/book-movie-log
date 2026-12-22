@@ -32,7 +32,7 @@ export function PersonFrame({ model, children }: { model: PersonModel; children:
   const { query } = model;
   if (model.tmdbId === null || (!query.isPending && !query.data)) {
     return (
-      <View style={[styles.center, { backgroundColor: colors.background }]}>
+      <View style={[styles.center, { backgroundColor: colors.page }]}>
         <Stack.Screen options={{ title: '' }} />
         <Text color="textSecondary">
           {model.tmdbId === null
@@ -47,7 +47,7 @@ export function PersonFrame({ model, children }: { model: PersonModel; children:
   }
   if (query.isPending) {
     return (
-      <View style={[styles.center, { backgroundColor: colors.background }]}>
+      <View style={[styles.center, { backgroundColor: colors.page }]}>
         <Stack.Screen options={{ title: '' }} />
         <ActivityIndicator color={colors.textSecondary} />
       </View>
@@ -84,7 +84,7 @@ export function PersonApp({ model }: { model: PersonModel }) {
         }}
       />
       <ScrollView
-        style={{ backgroundColor: colors.background }}
+        style={{ backgroundColor: colors.page }}
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={styles.content}>
         <View style={styles.top}>

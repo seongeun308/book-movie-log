@@ -35,7 +35,7 @@ export function LegalDocScreen({ doc, kind }: { doc: LegalDocument; kind: LegalK
 
   return (
     <ScrollView
-      style={{ backgroundColor: colors.background }}
+      style={{ backgroundColor: colors.page }}
       contentInsetAdjustmentBehavior="automatic"
       contentContainerStyle={isWeb ? styles.scrollWeb : styles.scroll}>
       <Stack.Screen options={{ title: doc.title, ...(isWeb && { headerShown: false }) }} />

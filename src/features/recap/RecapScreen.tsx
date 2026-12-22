@@ -72,9 +72,7 @@ export function RecapScreen() {
 
   if (isWeb) {
     return (
-      <ScrollView
-        style={{ backgroundColor: colors.background }}
-        contentContainerStyle={styles.webScroll}>
+      <ScrollView style={{ backgroundColor: colors.page }} contentContainerStyle={styles.webScroll}>
         <Stack.Screen options={{ title: `${m.year} 리캡` }} />
         <PageContainer maxWidth={WEB_WIDTH} style={styles.webPage}>
           <Pressable
@@ -97,7 +95,7 @@ export function RecapScreen() {
   }
 
   return (
-    <View style={[styles.fill, { backgroundColor: colors.background }]}>
+    <View style={[styles.fill, { backgroundColor: colors.page }]}>
       <Stack.Screen options={{ title: '기록 리캡', headerRight: () => yearMenu }} />
       {body}
     </View>

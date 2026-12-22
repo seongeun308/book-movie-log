@@ -197,7 +197,7 @@ export function LibraryScreen() {
 
   if (type === 'movie' && movieView === 'wall' && items.length) {
     return (
-      <SafeAreaView edges={['top']} style={[styles.root, { backgroundColor: colors.background }]}>
+      <SafeAreaView edges={['top']} style={[styles.root, { backgroundColor: colors.page }]}>
         <View style={styles.banner}>
           <OfflineBanner />
         </View>
@@ -216,7 +216,7 @@ export function LibraryScreen() {
 
   if (type === 'book' && bookView === 'shelf' && items.length) {
     return (
-      <SafeAreaView edges={['top']} style={[styles.root, { backgroundColor: colors.background }]}>
+      <SafeAreaView edges={['top']} style={[styles.root, { backgroundColor: colors.page }]}>
         <View style={styles.banner}>
           <OfflineBanner />
         </View>
@@ -234,7 +234,7 @@ export function LibraryScreen() {
 
   if (type === 'book' && bookView === 'stack' && items.length) {
     return (
-      <SafeAreaView edges={['top']} style={[styles.root, { backgroundColor: colors.background }]}>
+      <SafeAreaView edges={['top']} style={[styles.root, { backgroundColor: colors.page }]}>
         <View style={styles.banner}>
           <OfflineBanner />
         </View>
@@ -250,7 +250,7 @@ export function LibraryScreen() {
   }
 
   return (
-    <SafeAreaView edges={['top']} style={[styles.root, { backgroundColor: colors.background }]}>
+    <SafeAreaView edges={['top']} style={[styles.root, { backgroundColor: colors.page }]}>
       <View style={styles.banner}>
         <OfflineBanner />
       </View>
@@ -264,7 +264,7 @@ export function LibraryScreen() {
         ListEmptyComponent={empty}
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={styles.content}
-        style={{ backgroundColor: colors.background }}
+        style={{ backgroundColor: colors.page }}
       />
     </SafeAreaView>
   );

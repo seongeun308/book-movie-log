@@ -5,12 +5,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'reac
 import { Button } from '@/components/Button';
 import { SymbolView } from '@/components/Symbol';
 import { Text } from '@/components/Text';
-import {
-  Biography,
-  MineSummary,
-  PersonPhoto,
-  PersonWorkRow,
-} from '@/features/person/PersonParts';
+import { Biography, MineSummary, PersonPhoto, PersonWorkRow } from '@/features/person/PersonParts';
 import { useTheme } from '@/theme/ThemeProvider';
 import { hitSize, radius, spacing } from '@/theme/tokens';
 
@@ -36,7 +31,7 @@ export function AuthorFrame({ model, children }: { model: AuthorModel; children:
   const { query } = model;
   if (!model.ref || (!query.isPending && !query.data)) {
     return (
-      <View style={[styles.center, { backgroundColor: colors.background }]}>
+      <View style={[styles.center, { backgroundColor: colors.page }]}>
         <Stack.Screen options={{ title: '' }} />
         <Text color="textSecondary">
           {!model.ref
@@ -51,7 +46,7 @@ export function AuthorFrame({ model, children }: { model: AuthorModel; children:
   }
   if (query.isPending) {
     return (
-      <View style={[styles.center, { backgroundColor: colors.background }]}>
+      <View style={[styles.center, { backgroundColor: colors.page }]}>
         <Stack.Screen options={{ title: '' }} />
         <ActivityIndicator color={colors.textSecondary} />
       </View>
@@ -89,7 +84,7 @@ export function AuthorApp({ model }: { model: AuthorModel }) {
         }}
       />
       <ScrollView
-        style={{ backgroundColor: colors.background }}
+        style={{ backgroundColor: colors.page }}
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={styles.content}>
         <View style={styles.top}>

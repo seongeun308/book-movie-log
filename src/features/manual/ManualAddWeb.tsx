@@ -108,7 +108,7 @@ export function ManualAddWeb() {
   };
 
   return (
-    <View style={[styles.root, { backgroundColor: colors.background }]}>
+    <View style={[styles.root, { backgroundColor: colors.page }]}>
       <Stack.Screen options={{ headerShown: false, title: '직접 등록' }} />
       <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
         <PageContainer maxWidth={960} style={styles.page}>

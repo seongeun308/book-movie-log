@@ -134,7 +134,7 @@ function MobileSearch() {
   };
 
   return (
-    <View style={[styles.root, { backgroundColor: colors.background }]}>
+    <View style={[styles.root, { backgroundColor: colors.page }]}>
       <View style={styles.top}>
         <View style={[styles.inputBox, { backgroundColor: colors.surface }]}>
           <SymbolView

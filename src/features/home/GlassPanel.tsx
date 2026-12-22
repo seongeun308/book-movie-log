@@ -18,8 +18,8 @@ export function GlassPanel({
   style,
   children,
 }: {
-  /** 글자 막 색 — 기본은 glass.veil. 더 하얗게 하려면 glass.veilWhite */
-  veil?: string;
+  /** 글자 막 색 (glass.veilWhite) */
+  veil: string;
   /** 가장자리 음각(빛 · 그늘) — 리퀴드 글래스처럼 */
   edge?: boolean;
   /** 아래로 갈수록 투명하게 — 판 전체(표지 · 막 · 가장자리)가 바탕에 스며듦 */
@@ -53,7 +53,7 @@ export function GlassPanel({
         style={[
           StyleSheet.absoluteFill,
           styles.veil,
-          { backgroundColor: veil ?? g.veil },
+          { backgroundColor: veil },
           edge && ({ boxShadow: g.bevel } as ViewStyle),
         ]}
       />

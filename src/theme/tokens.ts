@@ -159,12 +159,11 @@ export const tint = { hover: 'rgba(127,127,127,0.18)' } as const;
 
 /**
  * 유리 느낌 — 테두리 상자 없이 빛 · 그림자만으로 면을 세움.
- * veil: 흐린 표지 위 글자 대비를 지키는 반투명 막 · bevel: 판 가장자리 음각(위는 빛, 아래는 그늘) ·
+ * veilWhite: 흐린 표지 위 글자 대비를 지키는 반투명 막 · bevel: 판 가장자리 음각(위는 빛, 아래는 그늘) ·
  * inset: 접힌 줄의 눌린 홈 · fade: 아래로 갈수록 투명 · lift: 평평한 면 위 작은 조작 요소만 얕게 띄움
  */
 export const glass = {
   light: {
-    veil: 'rgba(255,255,255,0.66)',
     veilWhite: 'rgba(255,255,255,0.94)', // 흰 바탕에 거의 가깝게 — 어두운 포스터도 옅은 기운만
     bevel:
       'inset 0 1px 0 rgba(255,255,255,0.95), inset 0 -1px 0 rgba(0,0,0,0.05), inset 0 0 0 1px rgba(0,0,0,0.04), inset 0 2px 10px rgba(0,0,0,0.05), 0 10px 28px rgba(0,0,0,0.06)',
@@ -177,7 +176,6 @@ export const glass = {
     fade: 'linear-gradient(to bottom, #000 0%, #000 45%, transparent 100%)',
   },
   dark: {
-    veil: 'rgba(28,29,29,0.62)',
     veilWhite: 'rgba(20,21,21,0.84)',
     bevel:
       'inset 0 1px 0 rgba(255,255,255,0.10), inset 0 -1px 0 rgba(0,0,0,0.4), inset 0 0 0 1px rgba(255,255,255,0.05), inset 0 2px 10px rgba(0,0,0,0.3), 0 10px 28px rgba(0,0,0,0.3)',

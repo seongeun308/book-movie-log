@@ -32,7 +32,7 @@ export function HomeHero({
     <View style={styles.hero}>
       <View style={styles.main}>
         <View>
-          <Text variant="title" color="textSecondary" style={styles.kicker}>
+          <Text variant="title" color="pick" style={styles.kicker}>
             {`${month.month}월,`}
           </Text>
           <Text
@@ -47,7 +47,7 @@ export function HomeHero({
           <Text variant="quote" style={styles.standfirst}>
             {month.loaded ? `${monthGreeting(month.counts)}을 기록했어요.` : ' '}
           </Text>
-          <View style={[styles.figures, { borderTopColor: colors.text }]}>
+          <View style={[styles.figures, { borderTopColor: colors.pick }]}>
             <Figure value={`${month.kinds.size}일`} label="기록한 날" first />
             <GoalFigures today={today} />
           </View>

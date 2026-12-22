@@ -31,7 +31,7 @@ export function ProgressBar({ progress, thick }: { progress: ReadingProgress; th
           />
         </View>
       ) : null}
-      <Text variant="small" color="textSecondary">
+      <Text variant="label" color="textSecondary">
         {label}
       </Text>
     </View>

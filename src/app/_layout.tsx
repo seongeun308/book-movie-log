@@ -197,12 +197,13 @@ function Navigation() {
                   ...(isWeb && WEB_FULL),
                 }}
               />
-              {/* 04-1 · 04-2 · 19 · 20 · 18 설정 · 계정 삭제 · 정보 */}
+              {/* 04-1 · 04-2 · 19 · 20 · 찜한 작품 · 18 설정 · 계정 삭제 · 정보 */}
               {[
                 'work/[id]/reviews',
                 'work/[id]/quotes',
                 'reviews',
                 'quotes',
+                'favorites',
                 'settings/index',
                 'settings/delete-account',
                 'settings/about',
@@ -215,7 +216,7 @@ function Navigation() {
                     headerBackButtonDisplayMode: 'minimal',
                     // 웹 W14 · W15 · W8: 화면이 PageContainer 로 폭을 정하고 스크롤 막대는 창 가장자리에
                     ...(isWeb &&
-                      (name === 'reviews' || name === 'quotes' || name === 'settings/index') &&
+                      ['reviews', 'quotes', 'favorites', 'settings/index'].includes(name) &&
                       WEB_FULL),
                   }}
                 />

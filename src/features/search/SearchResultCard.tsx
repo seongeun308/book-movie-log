@@ -1,6 +1,7 @@
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
 import { Cover } from '@/components/Cover';
+import { HeartButton } from '@/components/HeartButton';
 import { StatusBadge } from '@/components/StatusBadge';
 import { SymbolView } from '@/components/Symbol';
 import { Text } from '@/components/Text';
@@ -15,6 +16,8 @@ type Props = {
   /** 오른쪽 + 를 누르면 바로 기록 추가 */
   onAdd: () => void;
   busy?: boolean;
+  /** 찜 하트 */
+  favorite: { on: boolean; saving: boolean; ready: boolean; onToggle: () => void };
   disabled?: boolean;
   /** 묶음 안의 다른 판본 (들여쓰기) */
   nested?: boolean;
@@ -23,9 +26,17 @@ type Props = {
 /**
  * 03 검색 결과 카드 — 종류, 표지, 제목, 감독/저자·출판사·연도, 판본 표시, 내 기록 상태,
  * 인물로 찾았으면 "출연 송강호" 같은 표시.
- * 카드는 작품 상세, 오른쪽 + 는 바로 기록 추가.
+ * 카드는 작품 상세, 오른쪽 하트는 찜, + 는 바로 기록 추가.
  */
-export function SearchResultCard({ item, onPress, onAdd, busy, disabled, nested }: Props) {
+export function SearchResultCard({
+  item,
+  onPress,
+  onAdd,
+  busy,
+  favorite,
+  disabled,
+  nested,
+}: Props) {
   const { colors } = useTheme();
   const year = item.date?.slice(0, 4);
   const meta =
@@ -39,6 +50,11 @@ export function SearchResultCard({ item, onPress, onAdd, busy, disabled, nested 
       accessibilityRole="link"
       accessibilityLabel={`${item.type === 'movie' ? '영화' : '책'} ${item.title}${item.editionLabel ? ` ${item.editionLabel}` : ''}, 상세 보기`}
       accessibilityState={{ disabled: !!disabled, busy: !!busy }}
+      // 카드 전체가 한 요소로 읽혀 안쪽 하트에 닿지 못하므로 동작으로도
+      accessibilityActions={[{ name: 'favorite', label: favorite.on ? '찜 풀기' : '찜하기' }]}
+      onAccessibilityAction={(e) => {
+        if (e.nativeEvent.actionName === 'favorite') favorite.onToggle();
+      }}
       disabled={disabled}
       onPress={onPress}
       style={({ pressed }) => [
@@ -87,6 +103,14 @@ export function SearchResultCard({ item, onPress, onAdd, busy, disabled, nested 
           ) : null}
         </View>
       </View>
+      <HeartButton
+        title={item.title}
+        favorite={favorite.on}
+        busy={favorite.saving}
+        disabled={!favorite.ready}
+        onPress={favorite.onToggle}
+        style={styles.heart}
+      />
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`${item.title} 기록하기`}
@@ -134,6 +158,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.sm,
     paddingVertical: 1,
   },
+  // 표지 · 글 자리를 덜 빼앗게 카드 간격 안으로 (누르는 자리는 그대로)
+  heart: { marginHorizontal: -spacing.sm },
   add: {
     width: 36,
     height: 36,

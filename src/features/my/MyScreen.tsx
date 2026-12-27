@@ -79,6 +79,7 @@ export function MyScreen() {
       <GoalsCard />
 
       <SettingsSection>
+        <SettingsRow label="찜한 작품" icon="heart" onPress={() => router.push('/favorites')} />
         <SettingsRow
           label="리뷰 모아보기"
           icon="text.quote"

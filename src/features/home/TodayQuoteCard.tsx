@@ -15,7 +15,7 @@ import { hitSize, spacing, typography } from '@/theme/tokens';
 /**
  * W1 오늘의 문장 — 이번 달 책 · 영화 상자 아래, 좌우 여백 없이 화면 폭 전체 띠.
  * 안쪽 내용은 PageContainer 로 다른 구역과 같은 폭 · 여백. 넓으면 문장 | 원본 표지 2단.
- * 원본 표지를 흐리게(블러 + 투명도 45%) 깔고 어두운 오버레이(토큰 overlay)로 흰 글자 대비를 지킴 (02 와 같은 규칙).
+ * 원본 표지를 흐리게(블러 + 투명도 45%) 깔고 어두운 오버레이(토큰 overlayDeep)로 작은 보조 글자까지 대비를 지킴.
  * 문장을 누르면 다른 문장. 처음 보이는 문장만 단어 단위로 읽히듯 차오름 — 눌러서 바꾼 문장은 바로 보임.
  */
 export function TodayQuoteCard({
@@ -49,7 +49,7 @@ export function TodayQuoteCard({
           cachePolicy="disk"
         />
       ) : null}
-      <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.overlay }]} />
+      <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.overlayDeep }]} />
       <PageContainer style={styles.inner}>
         <View style={styles.top}>
           <RNText style={[styles.label, soft]}>오늘의 문장</RNText>

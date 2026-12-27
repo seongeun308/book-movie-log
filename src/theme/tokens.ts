@@ -44,6 +44,7 @@ const light = {
   star: '#B9850F', // card 3.27 — 채운 별도 그래픽 3:1
   starEmpty: '#BEC2BF', // card 1.8 + star 와 색상 차
   overlay: 'rgba(0,0,0,0.6)', // 흰 표지 최악 경우 흰 글자 5.74, 85% 흰 글자 4.69
+  overlayDeep: 'rgba(0,0,0,0.72)', // 작은 보조 글자까지 올라가는 표지 바탕 — 흰 표지에서도 onOverlaySoft 6 이상
   onOverlay: '#FFFFFF', // overlay · 어두운 장면(랜딩 히어로) 위 글자 · 로딩 표시
   onOverlaySoft: 'rgba(255,255,255,0.78)', // 같은 자리의 보조 글자
   scrim: 'rgba(255,255,255,0.8)', // 흐린 표지 히어로 위에 덮는 배경색 면 — 글자가 표지에 묻히지 않게
@@ -96,6 +97,7 @@ const dark: BasePalette = {
   star: '#E8B455',
   starEmpty: '#4E5753', // card 2.22 + star 와 색상 차
   overlay: 'rgba(0,0,0,0.55)', // 0.55가 textSecondary 4.5 를 지키는 하한
+  overlayDeep: 'rgba(0,0,0,0.72)',
   onOverlay: '#FFFFFF',
   onOverlaySoft: 'rgba(255,255,255,0.78)',
   scrim: 'rgba(17,18,18,0.78)',

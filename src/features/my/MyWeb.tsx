@@ -104,10 +104,11 @@ export function MyWeb() {
         <GoalsSection />
 
         <View style={[styles.split, !twoColumn && styles.stack]}>
-          <View style={styles.flex}>
+          {/* 세로로 쌓일 때는 내용 높이대로 — 반씩 나누면 긴 쪽이 아래 구역을 덮음 */}
+          <View style={twoColumn && styles.flex}>
             <RecentReviews />
           </View>
-          <View style={styles.flex}>
+          <View style={twoColumn && styles.flex}>
             <RecentQuotes />
           </View>
         </View>

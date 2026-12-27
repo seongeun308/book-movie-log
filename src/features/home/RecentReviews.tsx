@@ -24,7 +24,7 @@ import type { WebPressState } from '@/lib/responsive';
 import { useAllReviews, type ReviewFeedItem } from '@/queries/reviews';
 import { useTheme } from '@/theme/ThemeProvider';
 import { duration } from '@/theme/motion';
-import { hitSize, radius, shadow, spacing } from '@/theme/tokens';
+import { fonts, hitSize, radius, shadow, spacing } from '@/theme/tokens';
 
 import { SectionHeader } from './SectionHeader';
 
@@ -220,7 +220,7 @@ function ReviewCard({
       <View style={[StyleSheet.absoluteFill, styles.shade]} />
       <View style={styles.text}>
         {line ? (
-          <Text variant="title" color="onOverlay" numberOfLines={3}>
+          <Text variant="title" color="onOverlay" numberOfLines={3} style={styles.line}>
             {line}
           </Text>
         ) : null}
@@ -279,6 +279,8 @@ const styles = StyleSheet.create({
     bottom: spacing.xl,
     gap: spacing.sm,
   },
+  // 내가 쓴 글은 명조 — 표지 위라 가는 굵기 대신 굵은 명조
+  line: { fontFamily: fonts.serifBold },
   meta: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   work: { flexShrink: 1 },
   arrow: {

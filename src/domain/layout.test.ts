@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { balancedColumns, gridColumns, railEdges, railTarget } from './layout';
+import { carouselSlots, balancedColumns, gridColumns, railEdges, railTarget } from './layout';
 
 describe('gridColumns', () => {
   it('폭을 모르면 1열', () => {
@@ -77,5 +77,22 @@ describe('balancedColumns', () => {
     expect(sizes(10, 3)).toEqual([3, 3, 3, 1]);
     expect(sizes(4, 1)).toEqual([3, 1]);
     expect(balancedColumns([1, 2, 3, 4, 5], 3, 3)).toEqual([[1, 2], [3, 4], [5]]);
+  });
+});
+
+describe('carouselSlots', () => {
+  const idx = (pos: number, n: number) => carouselSlots(pos, n).map((s) => s.index);
+  it('셋 이상이면 끝에서 처음으로 돎 (음수 자리도)', () => {
+    expect(idx(0, 4)).toEqual([2, 3, 0, 1, 2]);
+    expect(idx(-1, 4)).toEqual([1, 2, 3, 0, 1]);
+    expect(carouselSlots(5, 3).map((s) => s.pos)).toEqual([3, 4, 5, 6, 7]);
+  });
+  it('둘 이하는 돌지 않고 있는 것만', () => {
+    expect(carouselSlots(0, 2).map((s) => [s.index, s.offset])).toEqual([
+      [0, 0],
+      [1, 1],
+    ]);
+    expect(idx(0, 1)).toEqual([0]);
+    expect(idx(0, 0)).toEqual([]);
   });
 });

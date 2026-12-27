@@ -142,7 +142,7 @@ function Dashboard({ items }: { items: WorkListItem[] }) {
       </PageContainer>
 
       <PageContainer>
-        <RecentReviews wide={twoColumn} />
+        <RecentReviews />
       </PageContainer>
     </View>
   );

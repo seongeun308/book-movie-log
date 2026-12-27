@@ -3,10 +3,11 @@ import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 import { Button } from '@/components/Button';
 import { CardGrid } from '@/components/CardGrid';
 import { PageContainer } from '@/components/PageContainer';
-import { Segmented } from '@/components/Segmented';
 import { Text } from '@/components/Text';
+import { TextButton } from '@/components/TextButton';
+import { TextTabs } from '@/components/TextTabs';
 import { periodLabel } from '@/domain/calendar';
-import { canGoNext } from '@/domain/stats';
+import { canGoNext, countFor } from '@/domain/stats';
 import { firstRecordLong } from '@/domain/statsCharts';
 import { useIsWideWeb } from '@/lib/responsive';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -43,6 +44,11 @@ export function StatsWeb() {
   const wide = useIsWideWeb();
   const { period } = m;
   const all = period.view === 'all';
+  // 종류 옆 개수 — 이 기간에 완료한 수
+  const scopes = SCOPES.map((s) => ({
+    ...s,
+    count: m.query.data ? countFor(m.current, s.value) : undefined,
+  }));
 
   return (
     <ScrollView style={{ backgroundColor: colors.page }} contentContainerStyle={styles.scroll}>
@@ -51,34 +57,30 @@ export function StatsWeb() {
           <Text variant="title" accessibilityRole="header">
             {all ? '통계 · 전체 기간' : '통계'}
           </Text>
-          <View style={styles.nav}>
-            {all ? (
-              <Text variant="heading">
-                {firstRecordLong(m.allTime.data?.firstDate ?? m.first, m.today)}
-              </Text>
-            ) : (
-              <>
-                <NavButton label="이전 기간" icon="chevron.left" onPress={() => m.shift(-1)} />
-                <Text variant="heading" style={styles.navLabel}>
-                  {periodLabel(period)}
+          <View style={styles.periodRow}>
+            <View style={styles.nav}>
+              {all ? (
+                <Text variant="heading">
+                  {firstRecordLong(m.allTime.data?.firstDate ?? m.first, m.today)}
                 </Text>
-                <NavButton
-                  label="다음 기간"
-                  icon="chevron.right"
-                  disabled={!canGoNext(period, m.today)}
-                  onPress={() => m.shift(1)}
-                />
-              </>
-            )}
-          </View>
-          <View style={styles.controls}>
-            <View style={styles.periods}>
-              <Segmented options={PERIODS} value={period.view} onChange={m.changeKind} />
+              ) : (
+                <>
+                  <NavButton label="이전 기간" icon="chevron.left" onPress={() => m.shift(-1)} />
+                  <Text variant="heading" style={styles.navLabel}>
+                    {periodLabel(period)}
+                  </Text>
+                  <NavButton
+                    label="다음 기간"
+                    icon="chevron.right"
+                    disabled={!canGoNext(period, m.today)}
+                    onPress={() => m.shift(1)}
+                  />
+                </>
+              )}
             </View>
-            <View style={styles.scopes}>
-              <Segmented options={SCOPES} value={m.scope} onChange={m.setScope} />
-            </View>
+            <TextTabs label="기간" options={PERIODS} value={period.view} onChange={m.changeKind} />
           </View>
+          <TextTabs label="종류" options={scopes} value={m.scope} onChange={m.setScope} />
         </View>
 
         {m.query.isPending ? (
@@ -129,11 +131,7 @@ export function StatsWeb() {
                   <FiveStarPanel m={m} style={wide && styles.fiveStar} />
                 </View>
                 <View style={styles.more}>
-                  <Button
-                    label="전체 기간 통계 보기"
-                    variant="secondary"
-                    onPress={() => m.changeKind('all')}
-                  />
+                  <TextButton label="전체 기간 통계 보기" onPress={() => m.changeKind('all')} />
                 </View>
               </>
             )}
@@ -155,9 +153,13 @@ const styles = StyleSheet.create({
   head: { gap: spacing.lg },
   nav: { flexDirection: 'row', alignItems: 'center', minHeight: 44 },
   navLabel: { minWidth: 160, textAlign: 'center' },
-  controls: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
-  periods: { width: 280 },
-  scopes: { width: 220 },
+  periodRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    columnGap: spacing.xxl,
+  },
   loading: { marginTop: spacing.xl },
   error: { gap: spacing.md, alignItems: 'flex-start' },
   row: { flexDirection: 'row', gap: spacing.lg, alignItems: 'stretch' },

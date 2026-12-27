@@ -3,10 +3,10 @@ import { memo, useCallback, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { CardGrid } from '@/components/CardGrid';
-import { Chip } from '@/components/Chip';
 import { Cover } from '@/components/Cover';
 import { StatusBadge } from '@/components/StatusBadge';
 import { Text } from '@/components/Text';
+import { TextButton } from '@/components/TextButton';
 import { TextTabs } from '@/components/TextTabs';
 import {
   countByType,
@@ -126,13 +126,19 @@ export function PeriodCardsWeb({
       {selected || chips.length ? (
         <View style={styles.chips}>
           {selected ? (
-            <Chip label={`${formatMonthDay(selected)} ✕`} selected onPress={onClearSelected} />
+            <TextButton
+              strong
+              label={`${formatMonthDay(selected)} ✕`}
+              accessibilityLabel={`${formatMonthDay(selected)} 고르기 풀기`}
+              onPress={onClearSelected}
+            />
           ) : null}
           {chips.map((c) => (
-            <Chip
+            <TextButton
               key={c.key}
+              strong
               label={`${c.label} ✕`}
-              selected
+              accessibilityLabel={`${c.label} 조건 지우기`}
               onPress={() => setFilter((f) => removeChip(f, c.key))}
             />
           ))}
@@ -231,7 +237,7 @@ const styles = StyleSheet.create({
   root: { gap: spacing.lg },
   head: { flexDirection: 'row', alignItems: 'center', columnGap: spacing.xl, flexWrap: 'wrap' },
   flex: { flex: 1 },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', columnGap: spacing.xl },
   card: {
     flexDirection: 'row',
     gap: spacing.md,

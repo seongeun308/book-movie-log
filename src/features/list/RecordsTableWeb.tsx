@@ -3,7 +3,6 @@ import { memo, useCallback, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/Button';
-import { Chip } from '@/components/Chip';
 import { Cover } from '@/components/Cover';
 import { MenuButton } from '@/components/MenuButton';
 import { SearchField } from '@/components/SearchField';
@@ -11,6 +10,7 @@ import { StatusBadge } from '@/components/StatusBadge';
 import { SymbolView } from '@/components/Symbol';
 import { Skeleton } from '@/components/Skeleton';
 import { Text } from '@/components/Text';
+import { TextButton } from '@/components/TextButton';
 import { TextTabs } from '@/components/TextTabs';
 import { genreName } from '@/domain/genre';
 import { formatRating } from '@/domain/rating';
@@ -201,10 +201,11 @@ export function RecordsTableWeb({ filter, onFilter, initialTabs }: Props) {
       {chips.length ? (
         <View style={styles.chips}>
           {chips.map((c) => (
-            <Chip
+            <TextButton
               key={c.key}
+              strong
               label={`${c.label} ✕`}
-              selected
+              accessibilityLabel={`${c.label} 조건 지우기`}
               onPress={() => onFilter(removeChip(filter, c.key))}
             />
           ))}
@@ -551,7 +552,7 @@ const styles = StyleSheet.create({
     columnGap: spacing.xl,
     rowGap: spacing.xs,
   },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', columnGap: spacing.xl },
   // 가로로 놓아야 검색칸 높이가 눌리지 않음 (검색칸이 flex 1)
   search: { flexDirection: 'row', flexGrow: 1, flexBasis: 220, minWidth: 200, maxWidth: 320 },
   loading: { marginTop: spacing.xxxl },

@@ -15,7 +15,7 @@ const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
 export type MenuOption<T> = { value: T; label: string };
 
-type Props<T> = {
+export type MenuButtonProps<T> = {
   /** 버튼 글자 ("전체 회차", "최신 등록순") */
   label: string;
   /** 접근성·메뉴 제목 ("회차", "정렬") */
@@ -27,8 +27,15 @@ type Props<T> = {
   plain?: boolean;
 };
 
-/** 04-1 · 04-2 · 19 · 20 의 회차·정렬 버튼 — 누르면 메뉴(iOS 액션 시트), 고른 항목에 ✓ */
-export function MenuButton<T>({ label, title, options, value, onChange, plain }: Props<T>) {
+/** 04-1 · 04-2 · 19 · 20 의 회차·정렬 버튼 — 누르면 메뉴(iOS 액션 시트, 웹은 MenuButton.web), 고른 항목에 ✓ */
+export function MenuButton<T>({
+  label,
+  title,
+  options,
+  value,
+  onChange,
+  plain,
+}: MenuButtonProps<T>) {
   const { colors } = useTheme();
   const press = usePressScale();
   const open = () =>

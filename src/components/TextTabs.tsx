@@ -45,7 +45,7 @@ export function TextTabs<T extends string>({
             key={o.value}
             accessibilityRole="tab"
             accessibilityLabel={o.count === undefined ? o.label : `${o.label} ${o.count}개`}
-            accessibilityState={{ selected }}
+            aria-selected={selected}
             onPress={() => onChange(o.value)}
             style={[
               styles.item,

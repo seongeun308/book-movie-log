@@ -325,7 +325,7 @@ function TypeCard({
   );
 }
 
-/** 작품 한 줄 "제목 · 저자/감독" (+ 아직이면 "읽는 중" 꼬리표) — 누르면 작품 상세 */
+/** 작품 한 줄 "제목 · 저자/감독" (+ 아직이면 오른쪽 끝에 "읽는 중") — 누르면 작품 상세 */
 function WorkLine({
   workId,
   title,
@@ -647,15 +647,13 @@ const styles = StyleSheet.create({
   },
   typeHead: { gap: spacing.xs },
   typeList: { flex: 1, gap: spacing.xs, minHeight: 22 * TYPE_ROWS + spacing.xs * 2 },
-  workText: { flexShrink: 1, minWidth: 0 },
+  workText: { flex: 1, minWidth: 0 },
   tag: { flexShrink: 0 },
   workLine: {
     flexDirection: 'row',
     gap: spacing.sm,
     alignItems: 'center',
     minHeight: 22,
-    alignSelf: 'flex-start',
-    maxWidth: '100%',
   },
   barRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 20 },
   track: { flex: 1, height: 6, borderRadius: radius.pill, overflow: 'hidden' },

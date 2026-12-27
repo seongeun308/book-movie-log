@@ -4,9 +4,9 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { CardGrid } from '@/components/CardGrid';
 import { Cover } from '@/components/Cover';
-import { Segmented } from '@/components/Segmented';
 import { SymbolView } from '@/components/Symbol';
 import { Text } from '@/components/Text';
+import { TextTabs } from '@/components/TextTabs';
 import {
   countByType,
   dayKinds,
@@ -77,7 +77,13 @@ export function YearWeb({
     const rating = new Map(workList.data.map((w) => [w.workId, w.rating]));
     return topRated(typed, (id) => rating.get(id));
   }, [typed, workList.data]);
-  const counts = countByType(typed.map((e) => e.record));
+  const types = useMemo(() => {
+    const c = countByType(entries.map((e) => e.record));
+    return TYPE_OPTIONS.map((o) => ({
+      ...o,
+      count: o.value === 'all' ? c.movie + c.book : c[o.value],
+    }));
+  }, [entries]);
   const topLabel = typeFilter === 'movie' ? '영화' : typeFilter === 'book' ? '책' : '영화/책';
 
   return (
@@ -85,13 +91,8 @@ export function YearWeb({
       <View style={styles.sectionHead}>
         <Text variant="heading" style={styles.flex}>
           기록한 날 · {recordedDayCount(typed)}일
-          <Text color="textSecondary">
-            {'  '}영화 {counts.movie} · 책 {counts.book}
-          </Text>
         </Text>
-        <View style={styles.types}>
-          <Segmented options={TYPE_OPTIONS} value={typeFilter} onChange={onTypeFilter} />
-        </View>
+        <TextTabs label="종류" options={types} value={typeFilter} onChange={onTypeFilter} />
       </View>
 
       <View style={[styles.months, { backgroundColor: colors.card, borderColor: colors.border }]}>
@@ -198,7 +199,6 @@ const styles = StyleSheet.create({
   root: { gap: spacing.xxl },
   flex: { flex: 1 },
   sectionHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, flexWrap: 'wrap' },
-  types: { width: 220 },
   months: { borderWidth: 1, borderRadius: radius.card, paddingVertical: spacing.sm },
   monthRow: {
     flexDirection: 'row',

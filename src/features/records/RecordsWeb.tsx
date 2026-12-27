@@ -363,6 +363,6 @@ export function RecordsWeb() {
 const styles = StyleSheet.create({
   scroll: { paddingTop: spacing.xxl, paddingBottom: spacing.xxxl },
   page: { gap: spacing.xxl },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.sm },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.lg },
   error: { gap: spacing.md, alignItems: 'flex-start', paddingVertical: spacing.lg },
 });

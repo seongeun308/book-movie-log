@@ -5,10 +5,15 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { CardGrid } from '@/components/CardGrid';
 import { Chip } from '@/components/Chip';
 import { Cover } from '@/components/Cover';
-import { Segmented } from '@/components/Segmented';
 import { StatusBadge } from '@/components/StatusBadge';
 import { Text } from '@/components/Text';
-import { type CalendarEntry, type CalendarItem, type TypeFilter } from '@/domain/calendar';
+import { TextTabs } from '@/components/TextTabs';
+import {
+  countByType,
+  type CalendarEntry,
+  type CalendarItem,
+  type TypeFilter,
+} from '@/domain/calendar';
 import { formatDotDate, formatMonthDay } from '@/domain/detail';
 import { genreName } from '@/domain/genre';
 import { formatRating } from '@/domain/rating';
@@ -71,26 +76,34 @@ export function PeriodCardsWeb({
   const workById = useMemo(() => new Map(works.map((w) => [w.workId, w])), [works]);
   const people = useMemo(() => collectPeople(works), [works]);
 
-  // 머리의 기간·날짜 칸·종류까지 거른 회차 → 여기에 필터만 더함
-  const base = useMemo(
-    () =>
-      entries.filter(
-        (e) =>
-          (!selected || e.date === selected) &&
-          (typeFilter === 'all' || e.record.type === typeFilter),
-      ),
-    [entries, selected, typeFilter],
+  // 머리의 기간·날짜 칸으로 거른 회차 → 종류 → 필터
+  const onDay = useMemo(
+    () => entries.filter((e) => !selected || e.date === selected),
+    [entries, selected],
   );
-  const apply = useCallback(
-    (f: ListFilter) => {
-      if (!activeFilterCount(f)) return base;
-      return base.filter((e) => {
+  const base = useMemo(
+    () => onDay.filter((e) => typeFilter === 'all' || e.record.type === typeFilter),
+    [onDay, typeFilter],
+  );
+  const applyTo = useCallback(
+    (list: typeof onDay, f: ListFilter) => {
+      if (!activeFilterCount(f)) return list;
+      return list.filter((e) => {
         const w = workById.get(e.record.workId);
         return !!w && matchesFilter(w, f);
       });
     },
-    [base, workById],
+    [workById],
   );
+  const apply = useCallback((f: ListFilter) => applyTo(base, f), [applyTo, base]);
+  // 종류 옆 개수 — 날짜 · 필터까지 거른 수
+  const types = useMemo(() => {
+    const c = countByType(applyTo(onDay, filter).map((e) => e.record));
+    return TYPE_OPTIONS.map((o) => ({
+      ...o,
+      count: o.value === 'all' ? c.movie + c.book : c[o.value],
+    }));
+  }, [applyTo, onDay, filter]);
   // 기간 목록은 최근 날짜가 위로
   const shown = useMemo(() => [...apply(filter)].reverse(), [apply, filter]);
   const countFor = useCallback((f: ListFilter) => apply(f).length, [apply]);
@@ -106,12 +119,9 @@ export function PeriodCardsWeb({
         <Text variant="heading" accessibilityRole="header">
           {title}
         </Text>
-        <Text color="textSecondary">{shown.length}개</Text>
         <View style={styles.flex} />
-        <View style={styles.types}>
-          <Segmented options={TYPE_OPTIONS} value={typeFilter} onChange={onTypeFilter} />
-        </View>
-        <FilterButton count={activeFilterCount(filter)} onPress={() => setFilterOpen(true)} />
+        <TextTabs label="종류" options={types} value={typeFilter} onChange={onTypeFilter} />
+        <FilterButton plain count={activeFilterCount(filter)} onPress={() => setFilterOpen(true)} />
       </View>
       {selected || chips.length ? (
         <View style={styles.chips}>
@@ -219,9 +229,8 @@ const EntryCard = memo(function EntryCard({ item, date }: { item: CalendarItem; 
 
 const styles = StyleSheet.create({
   root: { gap: spacing.lg },
-  head: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, flexWrap: 'wrap' },
+  head: { flexDirection: 'row', alignItems: 'center', columnGap: spacing.xl, flexWrap: 'wrap' },
   flex: { flex: 1 },
-  types: { width: 200 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   card: {
     flexDirection: 'row',

@@ -7,11 +7,11 @@ import { Chip } from '@/components/Chip';
 import { Cover } from '@/components/Cover';
 import { MenuButton } from '@/components/MenuButton';
 import { SearchField } from '@/components/SearchField';
-import { Segmented } from '@/components/Segmented';
 import { StatusBadge } from '@/components/StatusBadge';
 import { SymbolView } from '@/components/Symbol';
 import { Skeleton } from '@/components/Skeleton';
 import { Text } from '@/components/Text';
+import { TextTabs } from '@/components/TextTabs';
 import { genreName } from '@/domain/genre';
 import { formatRating } from '@/domain/rating';
 import type { SearchScope } from '@/domain/search';
@@ -120,6 +120,18 @@ export function RecordsTableWeb({ filter, onFilter, initialTabs }: Props) {
     () => applyListQuery(all, { tabs, filter, sort, dir, text, serverMatches }),
     [all, tabs, filter, sort, dir, text, serverMatches],
   );
+  // 종류 옆 개수 — 고른 상태 · 필터 · 검색까지 거른 수라, 눌렀을 때 나올 줄 수와 같음
+  const scopes = useMemo(
+    () =>
+      SCOPES.map((s) => ({
+        ...s,
+        count: list.data
+          ? filterWorks(all, { tabs: { ...tabs, scope: s.value }, filter, text, serverMatches })
+              .length
+          : undefined,
+      })),
+    [all, list.data, tabs, filter, text, serverMatches],
+  );
   const people = useMemo(() => collectPeople(all), [all]);
   const tags = useMemo(() => collectTags(all.map((i) => i.tags)), [all]);
   const countFor = useCallback(
@@ -152,43 +164,30 @@ export function RecordsTableWeb({ filter, onFilter, initialTabs }: Props) {
   return (
     <View style={styles.root}>
       <View style={styles.toolbar}>
-        <View style={styles.scope}>
-          <Segmented
-            options={SCOPES}
-            value={tabs.scope}
-            onChange={(scope) => setTabs((t) => ({ ...t, scope }))}
-          />
-        </View>
-        <View style={styles.status}>
-          <Segmented
-            options={STATUS_TABS.map((s) => ({ value: s, label: statusTabLabel(tabs.scope, s) }))}
-            value={tabs.status}
-            onChange={(status) => setTabs((t) => ({ ...t, status }))}
-          />
-        </View>
-        <View style={styles.search}>
-          <SearchField value={text} onChangeText={setText} placeholder="제목 · 리뷰 · 문장 검색" />
-        </View>
-      </View>
-
-      <View style={styles.toolbar}>
-        <FilterButton count={filterCount} onPress={() => setFilterOpen(true)} />
-        {chips.map((c) => (
-          <Chip
-            key={c.key}
-            label={`${c.label} ✕`}
-            selected
-            onPress={() => onFilter(removeChip(filter, c.key))}
-          />
-        ))}
-        <Text variant="caption" color="textSecondary" style={styles.count} aria-live="polite">
-          {list.isPending ? '' : `${rows.length.toLocaleString()}개`}
-        </Text>
+        <TextTabs
+          label="종류"
+          options={scopes}
+          value={tabs.scope}
+          onChange={(scope) => setTabs((t) => ({ ...t, scope }))}
+        />
+        <MenuButton
+          plain
+          title="상태"
+          label={tabs.status === 'all' ? '상태 전체' : statusTabLabel(tabs.scope, tabs.status)}
+          value={tabs.status}
+          onChange={(status) => setTabs((t) => ({ ...t, status }))}
+          options={STATUS_TABS.map((s) => ({ value: s, label: statusTabLabel(tabs.scope, s) }))}
+        />
+        <FilterButton plain count={filterCount} onPress={() => setFilterOpen(true)} />
         {fresh || !text.trim() ? null : (
           <ActivityIndicator size="small" color={colors.textSecondary} />
         )}
         <View style={styles.flex} />
+        <View style={styles.search}>
+          <SearchField value={text} onChangeText={setText} placeholder="제목 · 리뷰 · 문장 검색" />
+        </View>
         <MenuButton
+          plain
           title="정렬"
           label={`${LIST_SORT_LABEL[sort]}${dir === defaultSortDir(sort) ? '' : ' (반대로)'}`}
           value={sort}
@@ -199,6 +198,18 @@ export function RecordsTableWeb({ filter, onFilter, initialTabs }: Props) {
           options={LIST_SORTS.map((s) => ({ value: s, label: LIST_SORT_LABEL[s] }))}
         />
       </View>
+      {chips.length ? (
+        <View style={styles.chips}>
+          {chips.map((c) => (
+            <Chip
+              key={c.key}
+              label={`${c.label} ✕`}
+              selected
+              onPress={() => onFilter(removeChip(filter, c.key))}
+            />
+          ))}
+        </View>
+      ) : null}
 
       {list.isPending ? (
         <TableSkeleton />
@@ -537,12 +548,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     flexWrap: 'wrap',
-    gap: spacing.sm,
+    columnGap: spacing.xl,
+    rowGap: spacing.xs,
   },
-  scope: { width: 200 },
-  status: { width: 300 },
-  search: { flexGrow: 1, flexBasis: 220, minWidth: 200 },
-  count: { marginLeft: spacing.xs },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  // 가로로 놓아야 검색칸 높이가 눌리지 않음 (검색칸이 flex 1)
+  search: { flexDirection: 'row', flexGrow: 1, flexBasis: 220, minWidth: 200, maxWidth: 320 },
   loading: { marginTop: spacing.xxxl },
   center: { alignItems: 'center', gap: spacing.lg, paddingVertical: spacing.xxl },
   hscroll: { flexGrow: 1 },

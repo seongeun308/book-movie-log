@@ -127,7 +127,7 @@ export function PileCaption({
   width: number;
 }) {
   return (
-    <WallText tone={shelf} numberOfLines={2} style={{ width }} textStyle={styles.caption}>
+    <WallText tone={shelf} numberOfLines={2} style={[styles.caption, { width }]}>
       {pile.caption}
     </WallText>
   );

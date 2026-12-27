@@ -52,7 +52,7 @@ export const WallRowView = memo(function WallRowView({
           tone={wall}
           label={row.label}
           count={`${row.count.toLocaleString()}편`}
-          // 웹은 이 줄이 위에 붙어 액자 위로 지나가므로 벽색이 번지게 — 벽 위에서는 안 보임
+          // 웹은 이 줄이 위에 붙어 액자 위로 지나가므로 윤곽을 벽색으로 — 벽 위에서는 안 보임
           back={Platform.OS === 'web' ? rgbOf(wall.wall) : undefined}
         />
       </View>

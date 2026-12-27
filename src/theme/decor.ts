@@ -41,7 +41,7 @@ export type WallPalette = {
   onSticker: string;
   /** 벽 위 보조 글자 (편수 · 끝 문구) */
   muted: string;
-  /** 벽 위 글자 둘레 그늘 "r,g,b" — 어떤 사진 위에서도 읽히게 (내 사진 벽지만) */
+  /** 벽 위 글자 그림자 색 "r,g,b" — 어떤 사진 위에서도 읽히게 (내 사진 벽지만) */
   shade?: string;
 };
 
@@ -104,7 +104,7 @@ const bareWall = (scheme: ColorScheme) => {
   };
 };
 
-/** 내 사진 — 사진을 못 받아도 화면 바탕으로 보이게. 글자는 흰색 + 둘레 그늘(WallText)이라 사진 밝기와 상관없이 읽힘 */
+/** 내 사진 — 사진을 못 받아도 화면 바탕으로 보이게. 글자는 흰색 + 자막식 그림자(WallText)이라 사진 밝기와 상관없이 읽힘 */
 const photoWall = (scheme: ColorScheme) => ({
   ...bareWall(scheme),
   shadow: scheme === 'light' ? 'rgba(0,0,0,0.32)' : 'rgba(0,0,0,0.6)',
@@ -113,7 +113,7 @@ const photoWall = (scheme: ColorScheme) => ({
   shade: '0,0,0',
 });
 
-/** '#D6D3CE' → '214,211,206' — 투명도를 붙여 번지게 쓸 때 */
+/** '#D6D3CE' → '214,211,206' — 투명도를 붙여 쓸 때 */
 export const rgbOf = (hex: string) =>
   [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(',');
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { gridColumns, railEdges, railTarget } from './layout';
+import { columnChunks, gridColumns, railEdges, railTarget } from './layout';
 
 describe('gridColumns', () => {
   it('폭을 모르면 1열', () => {
@@ -46,5 +46,12 @@ describe('옆으로 넘기는 줄', () => {
     expect(railTarget({ ...base, x: 50, dir: 1 })).toBe(440);
     expect(railTarget({ ...base, x: 50, dir: -1 })).toBe(0);
     expect(railTarget({ ...base, view: 60, x: 0, dir: 1 })).toBe(110);
+  });
+});
+
+describe('columnChunks', () => {
+  it('세로로 rows 개씩, 마지막 열은 남은 만큼', () => {
+    expect(columnChunks([1, 2, 3, 4], 3)).toEqual([[1, 2, 3], [4]]);
+    expect(columnChunks([], 3)).toEqual([]);
   });
 });

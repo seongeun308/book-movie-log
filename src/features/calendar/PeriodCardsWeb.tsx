@@ -2,8 +2,8 @@ import { router } from 'expo-router';
 import { memo, useCallback, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { CardGrid } from '@/components/CardGrid';
-import { Cover } from '@/components/Cover';
+import { Cover, COVER_ASPECT } from '@/components/Cover';
+import { Rail } from '@/components/Rail';
 import { StatusBadge } from '@/components/StatusBadge';
 import { Text } from '@/components/Text';
 import { TextButton } from '@/components/TextButton';
@@ -16,6 +16,7 @@ import {
 } from '@/domain/calendar';
 import { formatDotDate, formatMonthDay } from '@/domain/detail';
 import { genreName } from '@/domain/genre';
+import { columnChunks, gridColumns } from '@/domain/layout';
 import { formatRating } from '@/domain/rating';
 import type { IsoDate } from '@/domain/types';
 import {
@@ -35,6 +36,12 @@ import type { WebPressState } from '@/lib/responsive';
 import { useWorkList } from '@/queries/workList';
 import { useTheme } from '@/theme/ThemeProvider';
 import { radius, spacing } from '@/theme/tokens';
+
+/** 한 열에 놓는 작품 수 */
+const ROWS = 3;
+const COVER_WIDTH = 72;
+const COLUMN_MIN = 280;
+const COLUMN_GAP = spacing.xl;
 
 const TYPE_OPTIONS = [
   { value: 'all', label: '전체' },
@@ -56,9 +63,9 @@ type Props = {
 };
 
 /**
- * W2 아래 "N월에 본 것 · 읽은 것" — 전체/영화/책 · 필터(16, 기간 제외) · 날짜 칸 선택으로 거른 카드 그리드.
+ * W2 아래 "N월에 본 것 · 읽은 것" — 전체/영화/책 · 필터(16, 기간 제외) · 날짜 칸 선택으로 거른 목록(한 열에 셋씩, 옆으로 넘김).
  * 필터는 작품 단위 조건(08 과 같은 domain matchesFilter)을 그 작품의 회차들에 적용.
- * 카드의 상태 배지를 누르면 W11 (iOS 의 행 밀기 대신).
+ * 상태 배지를 누르면 W11 (iOS 의 행 밀기 대신).
  */
 export function PeriodCardsWeb({
   periodName,
@@ -146,11 +153,12 @@ export function PeriodCardsWeb({
       ) : null}
 
       {shown.length ? (
-        <CardGrid minItemWidth={250} gap={spacing.md}>
-          {shown.map((e) => (
-            <EntryCard key={e.record.recordId} item={e.record} date={e.date} />
-          ))}
-        </CardGrid>
+        // 기간 · 조건이 바뀌면 다시 첫 열부터
+        <EntryRail
+          key={JSON.stringify([periodName, selected, typeFilter, filter])}
+          label={title}
+          entries={shown}
+        />
       ) : (
         <View style={[styles.empty, { borderColor: colors.border }]}>
           <Text color="textSecondary">
@@ -179,10 +187,45 @@ export function PeriodCardsWeb({
   );
 }
 
+/** 상자 없이 표지와 글만 — 한 열에 세 작품씩 위에서 아래로 채우고, 넘치면 옆으로 넘김 */
+function EntryRail({
+  label,
+  entries,
+}: {
+  label: string;
+  entries: readonly CalendarEntry<CalendarItem>[];
+}) {
+  const [width, setWidth] = useState(0);
+  const columns = columnChunks(entries, ROWS);
+  const fit = gridColumns(width, COLUMN_MIN, COLUMN_GAP, 3);
+  // 한 열만 들어가는 좁은 창에서는 다음 열이 살짝 보이게
+  const peek = fit === 1 && columns.length > 1 ? spacing.xxl : 0;
+  const columnWidth = (width - COLUMN_GAP * (fit - 1)) / fit - peek;
+  const rows = Math.min(entries.length, ROWS);
+  const height = rows * COVER_WIDTH * COVER_ASPECT + (rows - 1) * spacing.sm;
+  return (
+    <View
+      onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
+      style={{ width: '100%', minHeight: height }}>
+      {width > 0 ? (
+        <Rail label={label} itemWidth={columnWidth} gap={COLUMN_GAP} coverHeight={height}>
+          {columns.map((column) => (
+            <View key={column[0].record.recordId} style={[styles.column, { width: columnWidth }]}>
+              {column.map((e) => (
+                <EntryCard key={e.record.recordId} item={e.record} date={e.date} />
+              ))}
+            </View>
+          ))}
+        </Rail>
+      ) : null}
+    </View>
+  );
+}
+
 const EntryCard = memo(function EntryCard({ item, date }: { item: CalendarItem; date: IsoDate }) {
   const { colors } = useTheme();
   return (
-    <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
+    <View style={styles.card}>
       <Pressable
         accessibilityRole="link"
         accessibilityLabel={`${item.title} 상세`}
@@ -193,7 +236,7 @@ const EntryCard = memo(function EntryCard({ item, date }: { item: CalendarItem; 
           cacheKey={item.coverCacheKey}
           title={item.title}
           type={item.type}
-          width={56}
+          width={COVER_WIDTH}
           fallbackColor={item.palette?.[0]}
         />
       </Pressable>
@@ -202,7 +245,7 @@ const EntryCard = memo(function EntryCard({ item, date }: { item: CalendarItem; 
           accessibilityRole="link"
           onPress={() => router.push(`/work/${item.workId}`)}
           style={({ hovered }: WebPressState) => ({ opacity: hovered ? 0.7 : 1 })}>
-          <Text variant="bodyMedium" numberOfLines={2}>
+          <Text variant="bodyMedium" numberOfLines={1}>
             {item.title}
           </Text>
         </Pressable>
@@ -238,21 +281,14 @@ const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', columnGap: spacing.xl, flexWrap: 'wrap' },
   flex: { flex: 1 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', columnGap: spacing.xl },
-  card: {
-    flexDirection: 'row',
-    gap: spacing.md,
-    padding: spacing.md,
-    borderRadius: radius.card,
-    borderWidth: 1,
-    height: '100%',
-  },
-  cardBody: { flex: 1, minWidth: 0, gap: 2 },
+  column: { gap: spacing.sm },
+  card: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg },
+  cardBody: { flex: 1, minWidth: 0, gap: spacing.xs },
   meta: {
     flexDirection: 'row',
     alignItems: 'center',
     flexWrap: 'wrap',
     gap: spacing.sm,
-    marginTop: spacing.xs,
   },
   empty: {
     alignItems: 'center',

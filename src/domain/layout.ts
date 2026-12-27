@@ -13,6 +13,13 @@ export function gridColumns(
   return Math.max(1, Math.min(fit, maxColumns));
 }
 
+/** 위에서 아래로 rows 개씩 채운 열들 — [1,2,3,4], 3 → [[1,2,3],[4]] */
+export function columnChunks<T>(items: readonly T[], rows: number): T[][] {
+  const out: T[][] = [];
+  for (let i = 0; i < items.length; i += rows) out.push(items.slice(i, i + rows));
+  return out;
+}
+
 // ───────────────────────── 옆으로 넘기는 줄 (components/Rail) ─────────────────────────
 
 /** 앞 · 뒤에 더 있는지 — 소수점 오차 1px 은 끝으로 봄 */

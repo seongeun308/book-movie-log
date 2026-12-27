@@ -6,6 +6,7 @@ import { SymbolView } from '@/components/Symbol';
 import { Text } from '@/components/Text';
 import type { WebPressState } from '@/lib/responsive';
 import { useTheme } from '@/theme/ThemeProvider';
+import { plainButton } from '@/theme/buttons';
 import { hitSize, radius, spacing } from '@/theme/tokens';
 
 /**
@@ -39,10 +40,7 @@ export function ModalLayout({
           accessibilityRole="button"
           accessibilityLabel="닫기"
           onPress={closeModal}
-          style={({ hovered }: WebPressState) => [
-            styles.close,
-            { backgroundColor: hovered ? colors.surface : 'transparent' },
-          ]}>
+          style={({ hovered }: WebPressState) => [styles.close, plainButton(hovered)]}>
           <SymbolView name="xmark" tintColor={colors.textSecondary} size={18} />
         </Pressable>
       </View>

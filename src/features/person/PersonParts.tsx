@@ -15,6 +15,7 @@ import { statusLabel } from '@/domain/status';
 import type { WebPressState } from '@/lib/responsive';
 import type { PersonWork } from '@/queries/people';
 import { useTheme } from '@/theme/ThemeProvider';
+import { outlineButton } from '@/theme/buttons';
 import { radius, spacing } from '@/theme/tokens';
 
 type Layout = 'app' | 'web';
@@ -227,7 +228,7 @@ export function PersonWorkRow({
         hitSlop={4}
         style={({ hovered, pressed }: WebPressState) => [
           styles.add,
-          { backgroundColor: hovered || pressed ? colors.border : colors.surface },
+          outlineButton(colors, hovered || pressed),
         ]}>
         {busy ? (
           <ActivityIndicator color={colors.text} />

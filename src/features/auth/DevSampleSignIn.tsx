@@ -6,6 +6,7 @@ import type { WebPressState } from '@/lib/responsive';
 import { devLogin, useDevSampleSignIn } from '@/queries/auth';
 import { devLoginCaption } from '@/domain/devLogin';
 import { useTheme } from '@/theme/ThemeProvider';
+import { plainButton } from '@/theme/buttons';
 import { radius, spacing } from '@/theme/tokens';
 
 /**
@@ -33,7 +34,7 @@ export function DevSampleSignIn() {
       style={({ pressed, hovered }: WebPressState) => [
         styles.button,
         { borderColor: colors.borderStrong },
-        (hovered || pressed) && { backgroundColor: colors.surface },
+        plainButton(hovered || pressed),
       ]}>
       <Text variant="bodyMedium">
         {signIn.isPending

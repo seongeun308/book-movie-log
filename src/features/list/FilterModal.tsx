@@ -9,6 +9,7 @@ import type { ListFilter, PersonOption } from '@/domain/workList';
 import type { WebPressState } from '@/lib/responsive';
 import { isDialogOpen } from '@/lib/webDialog';
 import { useTheme } from '@/theme/ThemeProvider';
+import { plainButton } from '@/theme/buttons';
 import { hitSize, radius, spacing } from '@/theme/tokens';
 
 import { FilterFields, useFilterDraft } from './FilterFields';
@@ -90,10 +91,7 @@ function Body({
         <Pressable
           accessibilityRole="button"
           onPress={state.reset}
-          style={({ hovered }: WebPressState) => [
-            styles.reset,
-            { backgroundColor: hovered ? colors.surface : 'transparent' },
-          ]}>
+          style={({ hovered }: WebPressState) => [styles.reset, plainButton(hovered)]}>
           <Text variant="bodyMedium" color="textSecondary">
             초기화
           </Text>
@@ -102,10 +100,7 @@ function Body({
           accessibilityRole="button"
           accessibilityLabel="닫기"
           onPress={onClose}
-          style={({ hovered }: WebPressState) => [
-            styles.close,
-            { backgroundColor: hovered ? colors.surface : 'transparent' },
-          ]}>
+          style={({ hovered }: WebPressState) => [styles.close, plainButton(hovered)]}>
           <SymbolView name="xmark" tintColor={colors.textSecondary} size={18} />
         </Pressable>
       </View>

@@ -108,8 +108,8 @@ function Dialog({ entry }: { entry: DialogEntry }) {
                   stacked && styles.buttonStacked,
                   primary
                     ? { backgroundColor: destructive ? colors.danger : colors.primary }
-                    : { backgroundColor: hovered ? colors.surface : 'transparent' },
-                  { opacity: pressed ? 0.75 : 1 },
+                    : { backgroundColor: hovered && stacked ? colors.surface : 'transparent' },
+                  { opacity: pressed || (hovered && !stacked) ? 0.75 : 1 },
                 ]}>
                 <Text
                   variant="bodyMedium"

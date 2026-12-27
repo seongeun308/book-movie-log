@@ -18,7 +18,8 @@ import { Text } from '@/components/Text';
 import type { DefaultDate } from '@/domain/settings';
 import type { WebPressState } from '@/lib/responsive';
 import { useTheme, type ThemePreference } from '@/theme/ThemeProvider';
-import { radius, spacing } from '@/theme/tokens';
+import { outlineButton } from '@/theme/buttons';
+import { fonts, radius, spacing } from '@/theme/tokens';
 
 import { FORMAT_DESC, useBackupExport } from '@/features/backup/useBackupExport';
 
@@ -89,13 +90,15 @@ export function SettingsWeb() {
                       setActive(s.id);
                       scrollToSection(s.id);
                     }}
-                    style={({ hovered }: WebPressState) => [
-                      styles.tocItem,
-                      { backgroundColor: on || hovered ? colors.surface : 'transparent' },
-                    ]}>
-                    <Text variant="bodyMedium" color={on ? 'text' : 'textSecondary'}>
-                      {s.label}
-                    </Text>
+                    style={styles.tocItem}>
+                    {({ hovered }: WebPressState) => (
+                      <Text
+                        variant="bodyMedium"
+                        color={on || hovered ? 'text' : 'textSecondary'}
+                        style={on && styles.tocOn}>
+                        {s.label}
+                      </Text>
+                    )}
                   </Pressable>
                 );
               })}
@@ -307,14 +310,8 @@ function ActionButton({
       style={({ hovered }: WebPressState) => [
         styles.action,
         danger
-          ? {
-              borderColor: colors.danger,
-              backgroundColor: hovered ? colors.surface : 'transparent',
-            }
-          : {
-              borderColor: 'transparent',
-              backgroundColor: hovered ? colors.border : colors.surface,
-            },
+          ? { borderColor: colors.danger, opacity: hovered ? 0.7 : 1 }
+          : outlineButton(colors, hovered),
       ]}>
       <Text variant="bodyMedium" color={danger ? 'danger' : 'text'}>
         {label}
@@ -344,6 +341,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     borderRadius: radius.button,
   },
+  tocOn: { fontFamily: fonts.sansBold },
   cards: { flex: 1, gap: spacing.xxl },
   group: { gap: spacing.md, scrollMarginTop: spacing.xl } as ViewStyle,
   card: {

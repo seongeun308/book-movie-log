@@ -24,6 +24,7 @@ import { showSaveError } from '@/lib/saveError';
 import { useSetRecordMeta } from '@/queries/records';
 import { useWorkList } from '@/queries/workList';
 import { useTheme } from '@/theme/ThemeProvider';
+import { outlineButton } from '@/theme/buttons';
 import { fonts, radius, spacing } from '@/theme/tokens';
 
 export type RecordMetaDraft = { medium: Medium | null; tags: string[] };
@@ -119,10 +120,7 @@ function TagsField({ value, onChange }: { value: string[]; onChange: (t: string[
               onPress={() => onChange(removeTag(value, t))}
               style={({ pressed, hovered }: WebPressState) => [
                 styles.tag,
-                {
-                  backgroundColor: colors.surface,
-                  opacity: pressed || hovered ? 0.7 : 1,
-                },
+                outlineButton(colors, pressed || hovered),
               ]}>
               <Text variant="caption">{tagLabel(t)}</Text>
               <Text variant="caption" color="textSecondary">

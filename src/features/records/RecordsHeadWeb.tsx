@@ -7,6 +7,7 @@ import { Text } from '@/components/Text';
 import type { CalendarView } from '@/domain/calendar';
 import type { WebPressState } from '@/lib/responsive';
 import { useTheme } from '@/theme/ThemeProvider';
+import { outlineButton, plainButton } from '@/theme/buttons';
 import { fonts, radius, spacing } from '@/theme/tokens';
 
 export type RecordsMode = 'calendar' | 'list';
@@ -98,10 +99,7 @@ export function RecordsHeadWeb({
         <Pressable
           accessibilityRole="button"
           onPress={onToday}
-          style={({ hovered }: WebPressState) => [
-            styles.today,
-            { borderColor: colors.border, backgroundColor: hovered ? colors.surface : colors.card },
-          ]}>
+          style={({ hovered }: WebPressState) => [styles.today, outlineButton(colors, hovered)]}>
           <Text variant="caption">오늘</Text>
         </Pressable>
         <View style={mode === 'list' ? styles.viewsWide : styles.views}>
@@ -138,10 +136,7 @@ function ArrowButton({
       accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={onPress}
-      style={({ hovered }: WebPressState) => [
-        styles.arrow,
-        { backgroundColor: hovered && !disabled ? colors.surface : 'transparent' },
-      ]}>
+      style={({ hovered }: WebPressState) => [styles.arrow, plainButton(hovered && !disabled)]}>
       <SymbolView name={icon} size={20} tintColor={disabled ? colors.textDisabled : colors.text} />
     </Pressable>
   );

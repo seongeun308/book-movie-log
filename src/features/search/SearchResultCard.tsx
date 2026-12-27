@@ -7,6 +7,7 @@ import { SymbolView } from '@/components/Symbol';
 import { Text } from '@/components/Text';
 import { matchedPersonLabel, type SearchItem } from '@/domain/search';
 import { useTheme } from '@/theme/ThemeProvider';
+import { outlineButton } from '@/theme/buttons';
 import { radius, spacing } from '@/theme/tokens';
 
 type Props = {
@@ -117,10 +118,7 @@ export function SearchResultCard({
         disabled={disabled}
         onPress={onAdd}
         hitSlop={4}
-        style={({ pressed }) => [
-          styles.add,
-          { backgroundColor: pressed ? colors.border : colors.surface },
-        ]}>
+        style={({ pressed }) => [styles.add, outlineButton(colors, pressed)]}>
         {busy ? (
           <ActivityIndicator color={colors.text} />
         ) : (

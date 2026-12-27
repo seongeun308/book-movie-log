@@ -4,6 +4,7 @@ import { SymbolView } from '@/components/Symbol';
 import { Text } from '@/components/Text';
 import type { WebPressState } from '@/lib/responsive';
 import { useTheme } from '@/theme/ThemeProvider';
+import { outlineButton } from '@/theme/buttons';
 import { radius, spacing } from '@/theme/tokens';
 
 /** 필터 버튼 (웹 W17 · W2 아래 목록) — 적용한 조건 수를 함께 표시 */
@@ -16,9 +17,11 @@ export function FilterButton({ count, onPress }: { count: number; onPress: () =>
       onPress={onPress}
       style={({ hovered }: WebPressState) => [
         styles.button,
-        {
-          backgroundColor: count ? colors.primary : hovered ? colors.border : colors.surface,
-          opacity: count && hovered ? 0.85 : 1,
+        outlineButton(colors, hovered),
+        count > 0 && {
+          backgroundColor: colors.primary,
+          borderColor: colors.primary,
+          opacity: hovered ? 0.85 : 1,
         },
       ]}>
       <SymbolView

@@ -5,6 +5,7 @@ import { GOAL_LABEL, GOAL_MAX, GOAL_TYPES, GOAL_UNIT } from '@/domain/goal';
 import type { WorkType } from '@/domain/types';
 import type { WebPressState } from '@/lib/responsive';
 import { useTheme } from '@/theme/ThemeProvider';
+import { outlineButton } from '@/theme/buttons';
 import { field, hitSize, radius, spacing } from '@/theme/tokens';
 
 import { GoalWarning } from './GoalWarning';
@@ -126,7 +127,7 @@ function StepButton({
       onPress={onPress}
       style={({ pressed, hovered }: WebPressState) => [
         styles.step,
-        { backgroundColor: pressed || hovered ? colors.border : colors.surface },
+        outlineButton(colors, pressed || hovered),
       ]}>
       <Text variant="heading">{label}</Text>
     </Pressable>

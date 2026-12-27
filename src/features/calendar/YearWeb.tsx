@@ -20,6 +20,7 @@ import { formatRating } from '@/domain/rating';
 import { useIsWideWeb, type WebPressState } from '@/lib/responsive';
 import { useWorkList } from '@/queries/workList';
 import { useTheme } from '@/theme/ThemeProvider';
+import { outlineButton } from '@/theme/buttons';
 import { radius, spacing } from '@/theme/tokens';
 
 import { kindFill } from './kindStyle';
@@ -185,13 +186,7 @@ export function YearWeb({
       <Pressable
         accessibilityRole="link"
         onPress={onOpenList}
-        style={({ hovered }: WebPressState) => [
-          styles.listLink,
-          {
-            backgroundColor: hovered ? colors.surface : colors.card,
-            borderColor: colors.border,
-          },
-        ]}>
+        style={({ hovered }: WebPressState) => [styles.listLink, outlineButton(colors, hovered)]}>
         <Text variant="bodyMedium">{year}년 기록 전체 보기</Text>
         <SymbolView name="chevron.right" size={18} tintColor={colors.text} />
       </Pressable>

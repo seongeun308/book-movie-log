@@ -24,6 +24,7 @@ import { useProfile } from '@/queries/profile';
 import { useAllQuotes, useAllReviews } from '@/queries/reviews';
 import { useWorkList } from '@/queries/workList';
 import { useTheme } from '@/theme/ThemeProvider';
+import { outlineButton } from '@/theme/buttons';
 import { numeric, radius, spacing } from '@/theme/tokens';
 
 import { EditNicknameButton } from './EditNicknameButton';
@@ -69,10 +70,7 @@ export function MyWeb() {
               accessibilityRole="link"
               accessibilityLabel="설정"
               onPress={() => router.push('/settings')}
-              style={({ hovered }: WebPressState) => [
-                styles.gear,
-                { backgroundColor: hovered ? colors.border : colors.surface },
-              ]}>
+              style={({ hovered }: WebPressState) => [styles.gear, outlineButton(colors, hovered)]}>
               <SymbolView name="gearshape" tintColor={colors.text} size={20} />
               <Text variant="bodyMedium">설정</Text>
             </Pressable>
@@ -268,10 +266,8 @@ function BackupRow() {
           onPress={() => backup.run(f)}
           style={({ hovered }: WebPressState) => [
             styles.fileButton,
-            {
-              backgroundColor: hovered ? colors.border : colors.surface,
-              opacity: backup.pending ? 0.5 : 1,
-            },
+            outlineButton(colors, hovered),
+            { opacity: backup.pending ? 0.5 : 1 },
           ]}>
           <Text variant="caption">{f.toUpperCase()}</Text>
         </Pressable>

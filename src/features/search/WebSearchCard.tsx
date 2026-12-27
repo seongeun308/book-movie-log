@@ -176,8 +176,12 @@ export function WebSearchCard({
                       style={({ hovered }: WebPressState) => [
                         styles.editionChip,
                         {
-                          borderColor: selected ? colors.text : colors.border,
-                          backgroundColor: hovered ? colors.surface : colors.card,
+                          borderColor: selected
+                            ? colors.text
+                            : hovered
+                              ? colors.borderStrong
+                              : colors.border,
+                          backgroundColor: colors.card,
                         },
                       ]}>
                       <Text variant="small" color={selected ? 'text' : 'textSecondary'}>

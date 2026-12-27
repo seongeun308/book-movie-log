@@ -53,6 +53,7 @@ import { useSetRating, type RoundRecord, type WorkDetail, type WorkInfo } from '
 import { useWorkQuotes, useWorkReviews } from '@/queries/reviews';
 import { RoundProgress } from '@/features/progress/RoundProgress';
 import { useTheme } from '@/theme/ThemeProvider';
+import { outlineButton } from '@/theme/buttons';
 import { radius, spacing } from '@/theme/tokens';
 
 import { RoundMeta } from './RoundMeta';
@@ -225,10 +226,7 @@ export function WorkDetailWeb({
                   onPress={openMenu}
                   style={({ hovered }: WebPressState) => [
                     styles.more,
-                    {
-                      backgroundColor: hovered ? colors.surface : colors.card,
-                      borderColor: colors.border,
-                    },
+                    outlineButton(colors, hovered),
                   ]}>
                   <SymbolView name="ellipsis" tintColor={colors.text} size={20} />
                 </Pressable>

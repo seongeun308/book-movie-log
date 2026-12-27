@@ -6,6 +6,7 @@ import { usePressScale } from '@/components/motion/usePressScale';
 import { SymbolView } from '@/components/Symbol';
 import { showActions } from '@/lib/actionSheet';
 import { useTheme } from '@/theme/ThemeProvider';
+import { outlineButton } from '@/theme/buttons';
 import { radius, spacing } from '@/theme/tokens';
 
 import { Text } from './Text';
@@ -45,7 +46,7 @@ export function MenuButton<T>({ label, title, options, value, onChange }: Props<
       onPressIn={press.onPressIn}
       onPressOut={press.onPressOut}
       hitSlop={6}
-      style={[styles.button, { backgroundColor: colors.surface }, press.style]}>
+      style={[styles.button, outlineButton(colors), press.style]}>
       <Text variant="caption">{label}</Text>
       <SymbolView name="chevron.down" tintColor={colors.textSecondary} size={10} />
     </AnimatedPressable>

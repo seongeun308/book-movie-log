@@ -5,6 +5,7 @@ import { Text } from '@/components/Text';
 import { searchedPeople, type SearchItem } from '@/domain/search';
 import type { WebPressState } from '@/lib/responsive';
 import { useTheme } from '@/theme/ThemeProvider';
+import { outlineButton } from '@/theme/buttons';
 import { radius, spacing } from '@/theme/tokens';
 
 import { openAuthor } from '@/features/author/openAuthor';
@@ -50,11 +51,9 @@ export function SearchedPeople({
             else openPerson(p.tmdbId, from);
           }}
           style={({ hovered, pressed }: WebPressState) => [
-            compact ? styles.rowCompact : [styles.chip, { borderColor: colors.border }],
-            {
-              backgroundColor:
-                hovered || pressed ? colors.surface : compact ? 'transparent' : colors.card,
-            },
+            compact
+              ? [styles.rowCompact, (hovered || pressed) && { backgroundColor: colors.surface }]
+              : [styles.chip, outlineButton(colors, hovered || pressed)],
           ]}>
           <View style={[styles.icon, { backgroundColor: colors.surface }]}>
             <SymbolView

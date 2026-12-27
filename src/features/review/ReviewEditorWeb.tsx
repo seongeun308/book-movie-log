@@ -18,6 +18,7 @@ import { canWriteReview, statusLabel } from '@/domain/status';
 import type { WebPressState } from '@/lib/responsive';
 import type { RoundRecord, WorkDetail } from '@/queries/records';
 import { useTheme } from '@/theme/ThemeProvider';
+import { outlineButton } from '@/theme/buttons';
 import { field, fonts, radius, spacing } from '@/theme/tokens';
 
 import { useReviewEditor } from './useReviewEditor';
@@ -171,9 +172,12 @@ export function ReviewEditorWeb({
                         style={({ hovered }: WebPressState) => [
                           styles.round,
                           {
-                            borderColor: selected ? colors.text : colors.border,
+                            borderColor: selected
+                              ? colors.text
+                              : hovered && writable
+                                ? colors.borderStrong
+                                : colors.border,
                             borderWidth: selected ? 2 : 1,
-                            backgroundColor: hovered && writable ? colors.surface : 'transparent',
                             opacity: writable || selected ? 1 : 0.55,
                           },
                         ]}>
@@ -300,10 +304,7 @@ export function ReviewEditorWeb({
                   onPress={ed.bold}
                   style={({ hovered }: WebPressState) => [
                     styles.toolButton,
-                    {
-                      borderColor: colors.border,
-                      backgroundColor: hovered ? colors.surface : colors.card,
-                    },
+                    outlineButton(colors, hovered),
                   ]}>
                   <Text variant="bodyMedium" style={{ fontFamily: fonts.sansBold }}>
                     B

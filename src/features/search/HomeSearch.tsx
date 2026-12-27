@@ -24,6 +24,7 @@ import { isWeb, type WebPressState } from '@/lib/responsive';
 import { useSearchQuery } from '@/lib/useSearchQuery';
 import { useWarmUpSearch, useWorkSearch } from '@/queries/works';
 import { useTheme } from '@/theme/ThemeProvider';
+import { plainButton } from '@/theme/buttons';
 import { field, hitSize, radius, shadow, spacing } from '@/theme/tokens';
 
 import { goManual, useAddFromSearch } from './useAddFromSearch';
@@ -336,14 +337,13 @@ function FooterButton({
   onPress: () => void;
   secondary?: boolean;
 }) {
-  const { colors } = useTheme();
   return (
     <Pressable
       accessibilityRole={secondary ? 'button' : 'link'}
       onPress={onPress}
       style={({ hovered, pressed }: WebPressState) => [
         styles.footerBtn,
-        (hovered || pressed) && { backgroundColor: colors.surface },
+        plainButton(hovered || pressed),
       ]}>
       <Text variant="caption" color={secondary ? 'textSecondary' : 'text'} numberOfLines={1}>
         {label}

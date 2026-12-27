@@ -5,6 +5,7 @@ import { useReducedMotion } from 'react-native-reanimated';
 import { railEdges, railTarget } from '@/domain/layout';
 import { isWeb, type WebPressState } from '@/lib/responsive';
 import { useTheme } from '@/theme/ThemeProvider';
+import { outlineButton } from '@/theme/buttons';
 import { hitSize, radius, spacing } from '@/theme/tokens';
 
 import { SymbolView } from './Symbol';
@@ -109,14 +110,7 @@ function RailButton({
         dir > 0 ? { right: -spacing.md } : { left: -spacing.md },
       ]}>
       {({ hovered, pressed }: WebPressState) => (
-        <View
-          style={[
-            styles.button,
-            {
-              backgroundColor: hovered || pressed ? colors.surface : colors.card,
-              borderColor: colors.border,
-            },
-          ]}>
+        <View style={[styles.button, outlineButton(colors, hovered || pressed)]}>
           <SymbolView
             name={dir > 0 ? 'chevron.right' : 'chevron.left'}
             tintColor={colors.text}

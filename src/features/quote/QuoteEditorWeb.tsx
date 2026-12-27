@@ -30,6 +30,7 @@ import { useWorkQuotes } from '@/queries/reviews';
 import { useWorkList } from '@/queries/workList';
 import { quoteThemeColors } from '@/theme/quoteThemes';
 import { useTheme } from '@/theme/ThemeProvider';
+import { plainButton } from '@/theme/buttons';
 import { field, hitSize, radius, spacing } from '@/theme/tokens';
 
 import type { QuoteEditorParams } from './QuoteEditorScreen';
@@ -335,10 +336,7 @@ function Shell({
           accessibilityRole="button"
           accessibilityLabel="닫기"
           onPress={onClose}
-          style={({ hovered }: WebPressState) => [
-            styles.close,
-            { backgroundColor: hovered ? colors.surface : 'transparent' },
-          ]}>
+          style={({ hovered }: WebPressState) => [styles.close, plainButton(hovered)]}>
           <SymbolView name="xmark" tintColor={colors.textSecondary} size={18} />
         </Pressable>
       </View>

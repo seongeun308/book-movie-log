@@ -21,6 +21,7 @@ import {
 } from '@/domain/decor';
 import { WallBackdrop } from '@/features/library/WallBackdrop';
 import { useTheme } from '@/theme/ThemeProvider';
+import { outlineButton } from '@/theme/buttons';
 import { hitSize, numeric, radius, spacing } from '@/theme/tokens';
 
 /** 서재 화면에서 벽이 아닌 높이 — 웹은 상단 메뉴, 앱은 상태 줄 + 탭 바 */
@@ -178,7 +179,7 @@ function ZoomButton({
       accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={onPress}
-      style={[styles.zoom, { backgroundColor: colors.surface, opacity: disabled ? 0.45 : 1 }]}>
+      style={[styles.zoom, outlineButton(colors), { opacity: disabled ? 0.45 : 1 }]}>
       <SymbolView name={icon} tintColor={colors.text} size={18} />
     </Pressable>
   );

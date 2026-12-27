@@ -46,6 +46,19 @@ export function editionLine(
   return seen.map((id) => editionShortLabel(byId.get(id)!)).join(' · ');
 }
 
+/**
+ * 상세에 보일 판본 — 회차를 골랐으면 그 회차의 판본.
+ * 아직 기록이 없으면 표지가 있는 첫 판본, 없으면 첫 판본: 책 표지는 판본에만 있어 고르지 않으면 표지가 비고,
+ * 여기서 시작하는 첫 기록도 같은 판본으로 저장해 보던 표지가 바뀌지 않게 함.
+ */
+export function detailEdition<T extends { id: string; coverUrl: string | null }>(
+  selected: { editionId: string | null } | null | undefined,
+  editions: readonly T[],
+): T | null {
+  if (selected) return editions.find((e) => e.id === selected.editionId) ?? null;
+  return editions.find((e) => e.coverUrl) ?? editions[0] ?? null;
+}
+
 export type TimelineEntry = { status: RecordStatus; label: string; date: IsoDate };
 
 /** 상태별 날짜 타임라인 — 날짜가 있는 것만, 예정 → 진행 중 → 완료 순 */

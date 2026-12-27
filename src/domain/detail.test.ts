@@ -6,6 +6,7 @@ import {
   isLongOverview,
   roundPeriod,
   defaultDateChoice,
+  detailEdition,
   editionLine,
   formatDotDate,
   formatMonthDay,
@@ -45,6 +46,25 @@ describe('editionLine', () => {
 
   it('판본 정보가 없는 회차(영화)는 건너뛴다', () => {
     expect(editionLine([{ round: 1, editionId: null }], [])).toBeNull();
+  });
+});
+
+describe('detailEdition', () => {
+  const plain = { id: 'a', coverUrl: null };
+  const covered = { id: 'b', coverUrl: 'https://covers/b.jpg' };
+
+  it('고른 회차가 있으면 그 회차의 판본 — 표지가 없어도 다른 판본으로 바꾸지 않는다', () => {
+    expect(detailEdition({ editionId: 'a' }, [plain, covered])).toBe(plain);
+    expect(detailEdition({ editionId: null }, [plain, covered])).toBeNull();
+  });
+
+  it('기록이 없으면 표지가 있는 첫 판본', () => {
+    expect(detailEdition(undefined, [plain, covered])).toBe(covered);
+  });
+
+  it('기록도 표지도 없으면 첫 판본, 판본이 없으면(영화) null', () => {
+    expect(detailEdition(null, [plain])).toBe(plain);
+    expect(detailEdition(null, [])).toBeNull();
   });
 });
 

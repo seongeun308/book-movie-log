@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 
 import { coverTarget, findOverride, resolveCover } from '@/domain/cover';
-import { countryName, editionLine } from '@/domain/detail';
+import { countryName, detailEdition, editionLine } from '@/domain/detail';
 import { latestRound } from '@/domain/status';
 import { Alert } from '@/lib/alert';
 import { isWeb } from '@/lib/responsive';
@@ -31,7 +31,7 @@ export function useDetailModel(data: WorkDetail, initialRecordId?: string) {
   const setPhoto = useSetCoverPhoto(work.id);
   const resetCover = useResetCover(work.id);
 
-  const edition = editions.find((e) => e.id === selected?.editionId) ?? null;
+  const edition = detailEdition(selected, editions);
   const target = coverTarget(work.type, work.id, edition?.id);
   const cover = resolveCover(findOverride(data.covers, target), edition?.coverUrl, work.coverUrl);
   const coverBusy = setPhoto.isPending || resetCover.isPending;

@@ -218,7 +218,7 @@ function Detail({ data, initialRecordId }: { data: WorkDetail; initialRecordId?:
                       pathname: '/sheets/status',
                       params: {
                         workId: work.id,
-                        editionId: data.editions[0]?.id ?? '',
+                        editionId: edition?.id ?? '',
                         type: work.type,
                         title: work.title,
                         mode: 'create',

@@ -11,7 +11,7 @@ import { openExport } from '@/features/export/openExport';
 import { createdDate } from '@/lib/date';
 import type { ReviewFeedItem } from '@/queries/reviews';
 import { useTheme } from '@/theme/ThemeProvider';
-import { radius, spacing } from '@/theme/tokens';
+import { hitSize, radius, spacing } from '@/theme/tokens';
 
 function RatingLine({ rating }: { rating: number | null }) {
   if (rating === null) return null;
@@ -64,7 +64,7 @@ export function ReviewFull({ review, onEdit }: { review: ReviewItem; onEdit: () 
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="이미지로 내보내기"
-            hitSlop={10}
+            style={styles.link}
             onPress={() => openExport(review.workId, 'review', { reviewId: review.id })}>
             <Text variant="caption" color="textSecondary">
               내보내기
@@ -73,7 +73,7 @@ export function ReviewFull({ review, onEdit }: { review: ReviewItem; onEdit: () 
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="리뷰 고치기"
-            hitSlop={10}
+            style={styles.link}
             onPress={onEdit}>
             <Text variant="caption" color="textSecondary">
               수정
@@ -153,6 +153,8 @@ export function ReviewFeedCard({ item, onPress }: { item: ReviewFeedItem; onPres
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   links: { flexDirection: 'row', gap: spacing.lg },
+  // 누르는 영역 44 — 웹은 hitSlop 이 안 먹어 실제 크기로 키우고, 늘어난 만큼 바깥 여백을 당김
+  link: { minHeight: hitSize, marginVertical: -spacing.md, justifyContent: 'center' },
   flex: { flex: 1 },
   row2: {
     gap: spacing.xs,

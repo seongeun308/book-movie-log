@@ -126,7 +126,7 @@ function Row({ item }: { item: CalendarItem }) {
       {/* 상태는 고정 폭 열 가운데에 — 명조 글씨만 (상자 · 점 없이) */}
       <View style={styles.status}>
         {word ? (
-          <Text variant="serifBody" color="textSecondary">
+          <Text variant="serifCaption" color="textSecondary">
             {word}
           </Text>
         ) : null}

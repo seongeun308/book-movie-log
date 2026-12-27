@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components/Text';
 import { MEDIUM_TITLE, mediumFor, MEDIUM_LABEL } from '@/domain/medium';
@@ -6,7 +6,7 @@ import { tagLabel } from '@/domain/tags';
 import type { WorkType } from '@/domain/types';
 import type { WebPressState } from '@/lib/responsive';
 import { useTheme } from '@/theme/ThemeProvider';
-import { radius, spacing } from '@/theme/tokens';
+import { hitSize, radius, spacing } from '@/theme/tokens';
 
 /**
  * 04 · W3 선택 회차의 관람 · 독서 방식과 태그. 누르면 상태 시트(05 · W11)에서 고침.
@@ -42,7 +42,7 @@ export function RoundMeta({
         { opacity: pressed || hovered ? 0.7 : 1 },
       ]}>
       {empty ? (
-        <Text variant="caption" color="textSecondary" style={styles.link}>
+        <Text variant="caption" color="textSecondary" style={Platform.OS !== 'web' && styles.link}>
           + {MEDIUM_TITLE[type]} · 태그 추가
         </Text>
       ) : (
@@ -71,7 +71,9 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     alignItems: 'center',
     gap: spacing.xs,
-    minHeight: 32,
+    // 웹은 누르는 영역 44, 늘어난 만큼 바깥 여백을 당김
+    minHeight: Platform.OS === 'web' ? hitSize : 32,
+    marginVertical: Platform.OS === 'web' ? -spacing.sm : 0,
   },
   pill: {
     paddingHorizontal: spacing.sm,

@@ -1,12 +1,13 @@
 import { memo, useMemo, type ReactNode } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 
 import type { WallRow } from '@/domain/posterWall';
 import { placeWallBand, type BandMetrics, type PlacedFrame } from '@/domain/wallLayout';
 import type { WorkListItem } from '@/domain/workList';
-import type { WallPalette } from '@/theme/decor';
-import { fonts, radius, spacing, typography } from '@/theme/tokens';
+import { rgbOf, type WallPalette } from '@/theme/decor';
+import { spacing } from '@/theme/tokens';
 
+import { WallHeading } from '../WallText';
 import { PosterFrame } from './PosterFrame';
 
 type Props = {
@@ -25,7 +26,7 @@ type Props = {
 };
 
 /**
- * 포스터 벽 한 행 — 연도 명패 또는 액자 띠(조명이 위에서 비춤).
+ * 포스터 벽 한 행 — 연도 글자 또는 액자 띠(조명이 위에서 비춤).
  * 띠 안 액자 위치는 domain/wallLayout placeWallBand — 정렬 그리드는 칸에 꽉 차게,
  * 살롱은 크기 · 높이가 섞이게, 큰 액자는 2×2 칸.
  */
@@ -46,20 +47,14 @@ export const WallRowView = memo(function WallRowView({
 
   if (row.kind === 'head') {
     return (
-      <View style={styles.plaqueRow}>
-        <View style={[styles.plaque, { backgroundColor: wall.plaque }]}>
-          <Text allowFontScaling={false} style={[styles.plaqueText, { color: wall.onPlaque }]}>
-            {row.label}
-          </Text>
-        </View>
-        {/* 웹은 명패 줄이 위에 붙어 액자 위로 지나가므로 개수에도 벽색 바탕 — 붙지 않을 땐 벽과 같아 안 보임 */}
-        <Text
-          style={[
-            styles.plaqueCount,
-            { color: wall.muted, backgroundColor: wall.labelBack ?? wall.wall },
-          ]}>
-          {row.count.toLocaleString()}편
-        </Text>
+      <View style={styles.headRow}>
+        <WallHeading
+          tone={wall}
+          label={row.label}
+          count={`${row.count.toLocaleString()}편`}
+          // 웹은 이 줄이 위에 붙어 액자 위로 지나가므로 윤곽을 벽색으로 — 벽 위에서는 안 보임
+          back={Platform.OS === 'web' ? rgbOf(wall.wall) : undefined}
+        />
       </View>
     );
   }
@@ -89,26 +84,7 @@ export const WallRowView = memo(function WallRowView({
 });
 
 const styles = StyleSheet.create({
-  plaqueRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    // 개수 바탕 안쪽 여백(xs)과 합쳐 명패와 글자 사이가 sm
-    gap: spacing.xs,
-    paddingTop: spacing.lg,
-    paddingBottom: spacing.xl,
-  },
-  plaque: {
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xxs,
-    borderRadius: radius.plaque,
-  },
-  plaqueText: { ...typography.caption, fontFamily: fonts.sansBold, letterSpacing: 1 },
-  plaqueCount: {
-    ...typography.caption,
-    paddingHorizontal: spacing.xs,
-    paddingVertical: spacing.xxs,
-    borderRadius: radius.plaque,
-  },
+  headRow: { paddingTop: spacing.lg, paddingBottom: spacing.xl },
   // 조명이 액자 위로 번질 자리
   frames: { paddingTop: spacing.lg },
   slot: { position: 'absolute' },

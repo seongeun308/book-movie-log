@@ -3,7 +3,6 @@ import {
   FlatList,
   ScrollView,
   StyleSheet,
-  Text,
   useWindowDimensions,
   View,
   type LayoutChangeEvent,
@@ -15,10 +14,11 @@ import { stackPiles, stackSummary, type StackSort } from '@/domain/stack';
 import type { WorkListItem } from '@/domain/workList';
 import { useTheme } from '@/theme/ThemeProvider';
 import { DEFAULT_SHELF_DECOR, type ShelfDecor, wallPhoto } from '@/domain/decor';
-import { shelfPalette, wallLabel } from '@/theme/decor';
-import { fonts, spacing } from '@/theme/tokens';
+import { shelfPalette } from '@/theme/decor';
+import { spacing } from '@/theme/tokens';
 
 import { WallBackdrop } from '../WallBackdrop';
+import { WallText } from '../WallText';
 import { LAYER_GAP, openPile, PileCaption, PileView, RIBBON_OUT, type BookPile } from './PileView';
 
 /** 어긋남 최대 (px). 더미 사이 간격은 양옆 책갈피 여유(RIBBON_OUT × 2) */
@@ -97,7 +97,9 @@ export function BookStack({ items, sort, byYear, header, decor = DEFAULT_SHELF_D
         {/* 머리 + 요약 높이를 재서 더미 높이를 맞춤 */}
         <View onLayout={onHeadLayout}>
           <View style={[styles.head, { backgroundColor: colors.background }]}>{header}</View>
-          <Text style={[styles.summary, wallLabel(shelf)]}>{stackSummary(piles)}</Text>
+          <WallText tone={shelf} style={styles.summary}>
+            {stackSummary(piles)}
+          </WallText>
         </View>
         <View>
           {/* 바닥 선 — 스크롤과 상관없이 화면 끝까지 이어짐 */}
@@ -144,9 +146,6 @@ const styles = StyleSheet.create({
   content: { paddingBottom: spacing.xxl },
   head: { paddingHorizontal: spacing.lg },
   summary: {
-    fontFamily: fonts.sans,
-    fontSize: 13,
-    lineHeight: 18,
     alignSelf: 'flex-start',
     marginHorizontal: spacing.lg,
     marginTop: spacing.md,

@@ -1,5 +1,12 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
+import {
+  Pressable,
+  StyleSheet,
+  View,
+  type LayoutChangeEvent,
+  type NativeSyntheticEvent,
+  type ViewStyle,
+} from 'react-native';
 import Animated, { useAnimatedProps, useAnimatedStyle } from 'react-native-reanimated';
 import Svg, { Circle, G, Line, Path } from 'react-native-svg';
 
@@ -7,20 +14,31 @@ import { useDrawValue, useSeenFade } from '@/components/motion/useDrawValue';
 import { useSeenOnce } from '@/components/motion/useSeenOnce';
 import { Text } from '@/components/Text';
 import { useTheme } from '@/theme/ThemeProvider';
+import { fonts, numeric, radius, shadow, spacing } from '@/theme/tokens';
 
 export type LineSeries = { key: string; color: string; values: readonly number[] };
+
+/** 점 옆에 뜨는 작은 칸 — 날짜 한 줄과 선마다 한 줄 */
+export type LineTip = { title: string; rows: readonly { color: string; text: string }[] };
 
 type Props = {
   labels: readonly string[];
   series: readonly LineSeries[];
-  /** 고른 점 (기본은 마지막 = 이번 달) */
-  selected: number;
-  onSelect: (index: number) => void;
+  /** 늘 하나를 골라 두는 방식(앱) — 설명은 그래프 밖에 둠 */
+  selected?: number;
+  onSelect?: (index: number) => void;
+  /** 넘기면 고르는 대신 마우스가 있는 점을 따라 작은 칸이 뜸(웹). 터치 · 키보드는 누른 점에 뜸 */
+  tip?: (index: number) => LineTip;
   /** 점마다 읽어 줄 글자 — "11월 · 영화 4편 · 책 2권" */
   describe: (index: number) => string;
   height?: number;
 };
 
+/** 뜨는 칸의 폭 · 세로선과의 간격 */
+const TIP_WIDTH = 112;
+const TIP_GAP = spacing.md;
+/** 날짜 글자가 겹치지 않는 최소 간격 */
+const LABEL_MIN = 40;
 const PAD = { top: 12, right: 12, bottom: 24, left: 28 };
 const AnimatedPath = Animated.createAnimatedComponent(Path);
 
@@ -49,14 +67,28 @@ function niceTicks(max: number): number[] {
  * 점 영역마다 투명 버튼을 깔아 누르기 쉽게 하고 스크린 리더가 점마다 읽게 함.
  * 처음 보일 때 왼쪽에서 오른쪽으로 한 번 그려지고, 기간·필터가 바뀌면 점 높이만 옮겨 감.
  */
-export function LineChart({ labels, series, selected, onSelect, describe, height = 180 }: Props) {
+export function LineChart({
+  labels,
+  series,
+  selected: chosen = -1,
+  onSelect,
+  tip,
+  describe,
+  height = 180,
+}: Props) {
   const { colors } = useTheme();
   const { ref, seen } = useSeenOnce();
   const fade = useSeenFade(seen);
   const [width, setWidth] = useState(0);
   const onLayout = (e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width);
 
+  // 번호가 아니라 글자로 기억 — 기간이 바뀌면 다른 날짜에 남지 않고 사라짐
+  const [hovered, setHovered] = useState<string | null>(null);
+  const [pinned, setPinned] = useState<string | null>(null);
+
   const n = labels.length;
+  const pointed = hovered !== null ? labels.indexOf(hovered) : -1;
+  const selected = !tip ? chosen : pointed >= 0 ? pointed : labels.indexOf(pinned ?? '');
   const max = Math.max(0, ...series.flatMap((s) => s.values));
   const ticks = niceTicks(max);
   const top = ticks.at(-1) ?? 1;
@@ -68,6 +100,8 @@ export function LineChart({ labels, series, selected, onSelect, describe, height
   const labelEvery = n <= 12 ? 1 : Math.ceil(n / 6);
   const single = series.length === 1;
   const cellW = n <= 1 ? plotW : plotW / (n - 1);
+  const showLabel = (i: number) =>
+    i === n - 1 || (i % labelEvery === 0 && (labelEvery === 1 || (n - 1 - i) * cellW >= LABEL_MIN));
   const xs = labels.map((_, i) => x(i));
   // 폭을 잰 뒤에야 그리기 시작
   const play = seen && width > 0;
@@ -141,7 +175,7 @@ export function LineChart({ labels, series, selected, onSelect, describe, height
             </Text>
           ))}
           {labels.map((l, i) =>
-            i % labelEvery === 0 || i === n - 1 ? (
+            showLabel(i) ? (
               <Text
                 key={l}
                 variant="small"
@@ -158,14 +192,58 @@ export function LineChart({ labels, series, selected, onSelect, describe, height
                 accessibilityRole="button"
                 accessibilityLabel={describe(i)}
                 accessibilityState={{ selected: i === selected }}
-                onPress={() => onSelect(i)}
+                onPress={() => (tip ? setPinned((p) => (p === l ? null : l)) : onSelect?.(i))}
+                {...(tip && {
+                  onHoverIn: () => setHovered(l),
+                  onHoverOut: () => setHovered((h) => (h === l ? null : h)),
+                  // 마우스로 눌렀을 때의 포커스는 빼고 키보드로 옮겨 온 때만
+                  onFocus: (e: NativeSyntheticEvent<unknown>) => {
+                    if ((e.target as unknown as HTMLElement).matches?.(':focus-visible'))
+                      setPinned(l);
+                  },
+                  onBlur: () => setPinned(null),
+                })}
                 style={{ width: cellW, height }}
               />
             ))}
           </View>
+          {tip && selected >= 0 ? (
+            <TipBox tip={tip(selected)} x={x(selected)} width={width} />
+          ) : null}
         </>
       ) : null}
     </Animated.View>
+  );
+}
+
+/** 세로선 오른쪽에 뜨는 작은 칸 — 오른쪽이 모자라면 왼쪽으로 */
+function TipBox({ tip, x, width }: { tip: LineTip; x: number; width: number }) {
+  const { colors } = useTheme();
+  const fits = x + TIP_GAP + TIP_WIDTH <= width;
+  return (
+    <View
+      aria-hidden
+      pointerEvents="none"
+      style={[
+        styles.tip,
+        {
+          left: fits ? x + TIP_GAP : Math.max(0, x - TIP_GAP - TIP_WIDTH),
+          backgroundColor: colors.elevated,
+          borderColor: colors.border,
+        },
+      ]}>
+      <Text variant="caption" style={styles.tipTitle}>
+        {tip.title}
+      </Text>
+      {tip.rows.map((r) => (
+        <View key={r.text} style={styles.tipRow}>
+          <View style={[styles.tipDot, { backgroundColor: r.color }]} />
+          <Text variant="caption" style={numeric}>
+            {r.text}
+          </Text>
+        </View>
+      ))}
+    </View>
   );
 }
 
@@ -207,5 +285,19 @@ const styles = StyleSheet.create({
   yLabel: { position: 'absolute', left: 0, textAlign: 'right' },
   xLabel: { position: 'absolute', width: 40, textAlign: 'center' },
   reveal: { position: 'absolute', top: 0, left: 0, overflow: 'hidden' },
+  tip: {
+    position: 'absolute',
+    top: PAD.top,
+    width: TIP_WIDTH,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    gap: spacing.xxs,
+    borderWidth: 1,
+    borderRadius: radius.cover,
+    boxShadow: shadow.card,
+  } as ViewStyle,
+  tipTitle: { fontFamily: fonts.sansBold },
+  tipRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  tipDot: { width: 8, height: 8, borderRadius: radius.pill },
   hitRow: { position: 'absolute', top: 0, flexDirection: 'row' },
 });

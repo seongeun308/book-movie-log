@@ -5,8 +5,10 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { layerFontSize, type Pile, type StackBook } from '@/domain/stack';
 import type { WorkListItem } from '@/domain/workList';
 import type { WebPressState } from '@/lib/responsive';
-import { wallLabel, type ShelfPalette } from '@/theme/decor';
+import type { ShelfPalette } from '@/theme/decor';
 import { fonts } from '@/theme/tokens';
+
+import { WallText } from '../WallText';
 
 export type LyingBook = StackBook<WorkListItem>;
 export type BookPile = Pile<LyingBook>;
@@ -125,9 +127,9 @@ export function PileCaption({
   width: number;
 }) {
   return (
-    <Text numberOfLines={2} style={[styles.caption, wallLabel(shelf), { width }]}>
+    <WallText tone={shelf} numberOfLines={2} style={[styles.caption, { width }]}>
       {pile.caption}
-    </Text>
+    </WallText>
   );
 }
 
@@ -155,8 +157,6 @@ const styles = StyleSheet.create({
   },
   caption: {
     fontFamily: fonts.sansMedium,
-    fontSize: 13,
-    lineHeight: 18,
     textAlign: 'center',
   },
 });

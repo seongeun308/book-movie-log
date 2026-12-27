@@ -421,19 +421,6 @@ function SectionHead({ title, sub, right }: { title: string; sub?: string; right
   );
 }
 
-function HeadLink({ label, onPress }: { label: string; onPress: () => void }) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      onPress={onPress}
-      style={({ hovered }: WebPressState) => ({ opacity: hovered ? 0.65 : 1 })}>
-      <Text variant="bodyMedium" style={styles.underline}>
-        {label}
-      </Text>
-    </Pressable>
-  );
-}
-
 /** 내 기록 — 회차 카드 가로 나열 + "다시 읽기" 카드, 선택 회차의 진행 단계 · 기간 · 평점 */
 function MyRecords({
   work,
@@ -533,7 +520,9 @@ function MyRecords({
           <Text variant="heading" style={styles.flex}>
             {selected.round}회차 진행
           </Text>
-          <HeadLink label="상태 · 날짜 고치기" onPress={onEdit} />
+          <View style={styles.links}>
+            <TextButton action label="상태 · 날짜 고치기" onPress={onEdit} />
+          </View>
         </View>
         <Steps type={type} record={selected} />
         {days !== null ? (
@@ -552,7 +541,9 @@ function MyRecords({
           </Text>
           <View style={styles.flex} />
           {selected.rating !== null ? (
-            <HeadLink label="지우기" onPress={() => rate(selected.id, null)} />
+            <View style={styles.links}>
+              <TextButton action label="지우기" onPress={() => rate(selected.id, null)} />
+            </View>
           ) : (
             <Text variant="caption" color="textSecondary">
               별 왼쪽 절반 = 0.5점
@@ -620,12 +611,13 @@ function Reviews({
         right={
           <View style={styles.links}>
             {total > 0 ? (
-              <HeadLink
+              <TextButton
+                action
                 label={`전체 리뷰 보기 (${total})`}
                 onPress={() => router.push(`/work/${work.id}/reviews`)}
               />
             ) : null}
-            {writable ? <HeadLink label="+ 리뷰 쓰기" onPress={onWrite} /> : null}
+            {writable ? <TextButton action label="+ 리뷰 쓰기" onPress={onWrite} /> : null}
           </View>
         }
       />
@@ -678,12 +670,13 @@ function Quotes({
         right={
           <View style={styles.links}>
             {all.length > 0 ? (
-              <HeadLink
+              <TextButton
+                action
                 label={`전체 카드 보기 (${all.length})`}
                 onPress={() => router.push(`/work/${work.id}/quotes`)}
               />
             ) : null}
-            <HeadLink label={`+ ${noun} 남기기`} onPress={onAdd} />
+            <TextButton action label={`+ ${noun} 남기기`} onPress={onAdd} />
           </View>
         }
       />
@@ -730,7 +723,7 @@ function EmptyBox({
   return (
     <View style={[styles.emptyBox, { borderColor: colors.border }]}>
       <Text color="textSecondary">{text}</Text>
-      {action ? <HeadLink label={action.label} onPress={action.onPress} /> : null}
+      {action ? <TextButton action label={action.label} onPress={action.onPress} /> : null}
     </View>
   );
 }
@@ -739,7 +732,6 @@ const styles = StyleSheet.create({
   scroll: { paddingBottom: spacing.xxxl * 2 },
   flex: { flex: 1 },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  underline: { textDecorationLine: 'underline' },
   bold: { fontWeight: '700' },
   hero: { overflow: 'hidden' },
   heroImage: { transform: [{ scale: 1.2 }], opacity: 0.9 },
@@ -779,7 +771,8 @@ const styles = StyleSheet.create({
   section: { gap: spacing.lg },
   sectionHead: { flexDirection: 'row', alignItems: 'baseline', gap: spacing.md },
   sectionTitle: { flexShrink: 0 },
-  links: { flexDirection: 'row', gap: spacing.lg },
+  // 버튼 높이 44 가 제목 줄을 벌리지 않게 바깥 여백을 당김
+  links: { flexDirection: 'row', gap: spacing.xl, marginVertical: -spacing.md },
   rounds: { gap: spacing.md, paddingBottom: spacing.xs },
   // Reveal 로 감싸도 줄 높이를 채워 카드 높이가 맞게
   roundCard: {

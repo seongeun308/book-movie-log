@@ -17,7 +17,7 @@ import type { WorkListItem } from '@/domain/workList';
 import type { Book, ShelfDims } from './ShelfRowView';
 
 /**
- * 책장 줄 계산 + 칸 단위 무한 스크롤 (11 · W5). 날짜순이면 연도 명패로 묶음.
+ * 책장 줄 계산 + 칸 단위 무한 스크롤 (11 · W5). 날짜순이면 연도 글자로 묶음.
  * 소품(북엔드 · 화분 · 조명)은 꾸미기 21 값대로 — 자리는 domain/shelf shelfRows.
  * 정렬·필터를 바꿀 때는 부르는 쪽이 reset() — 책등 색만 바뀐 새 목록에서는 보던 자리 유지.
  */

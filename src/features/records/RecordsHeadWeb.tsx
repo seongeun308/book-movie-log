@@ -35,7 +35,7 @@ type Props = {
   view: HeadView;
   onView: (view: CalendarView | 'all') => void;
   label: string;
-  /** 주·달·해 하나를 보고 있을 때만 이동 (리스트 '전체'·직접 고른 기간은 이동 없음) */
+  /** 주·달·해 하나를 보고 있을 때만 화살표 · 오늘로를 보임 (리스트 '전체'·직접 고른 기간은 옮길 곳이 없음) */
   canMove: boolean;
   onMove: (delta: number) => void;
   onToday: () => void;
@@ -69,34 +69,30 @@ export function RecordsHeadWeb({
       </View>
       <View style={[styles.row, styles.wrap]}>
         <View style={styles.nav}>
-          <ArrowButton
-            label="이전 기간 (←)"
-            icon="chevron.left"
-            disabled={!canMove}
-            onPress={() => onMove(-1)}
-          />
+          {canMove ? (
+            <ArrowButton label="이전 기간 (←)" icon="chevron.left" onPress={() => onMove(-1)} />
+          ) : null}
           <Text
             variant="heading"
             numberOfLines={1}
             accessibilityRole="header"
             aria-live="polite"
-            style={styles.label}>
+            style={[styles.label, canMove && styles.labelBetween]}>
             {label}
           </Text>
-          <ArrowButton
-            label="다음 기간 (→)"
-            icon="chevron.right"
-            disabled={!canMove}
-            onPress={() => onMove(1)}
-          />
-          <Pressable
-            accessibilityRole="button"
-            onPress={onToday}
-            style={({ hovered }: WebPressState) => [styles.today, plainButton(hovered)]}>
-            <Text variant="body" color="textSecondary">
-              오늘로
-            </Text>
-          </Pressable>
+          {canMove ? (
+            <>
+              <ArrowButton label="다음 기간 (→)" icon="chevron.right" onPress={() => onMove(1)} />
+              <Pressable
+                accessibilityRole="button"
+                onPress={onToday}
+                style={({ hovered }: WebPressState) => [styles.today, plainButton(hovered)]}>
+                <Text variant="body" color="textSecondary">
+                  오늘로
+                </Text>
+              </Pressable>
+            </>
+          ) : null}
           {fetching ? <ActivityIndicator size="small" color={colors.textSecondary} /> : null}
         </View>
         <View style={styles.flex} />
@@ -117,12 +113,10 @@ export function RecordsHeadWeb({
 function ArrowButton({
   label,
   icon,
-  disabled,
   onPress,
 }: {
   label: string;
   icon: 'chevron.left' | 'chevron.right';
-  disabled: boolean;
   onPress: () => void;
 }) {
   const { colors } = useTheme();
@@ -130,11 +124,9 @@ function ArrowButton({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
-      accessibilityState={{ disabled }}
-      disabled={disabled}
       onPress={onPress}
-      style={({ hovered }: WebPressState) => [styles.arrow, plainButton(hovered && !disabled)]}>
-      <SymbolView name={icon} size={20} tintColor={disabled ? colors.textDisabled : colors.text} />
+      style={({ hovered }: WebPressState) => [styles.arrow, plainButton(hovered)]}>
+      <SymbolView name={icon} size={20} tintColor={colors.text} />
     </Pressable>
   );
 }
@@ -155,8 +147,16 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   wrap: { flexWrap: 'wrap', rowGap: spacing.sm },
   flex: { flex: 1 },
-  nav: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, minWidth: 0 },
-  label: { minWidth: 120, textAlign: 'center', fontFamily: fonts.sansBold },
+  // 화살표가 없는 '전체 기간'에서도 줄 높이가 그대로이게
+  nav: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    minWidth: 0,
+    minHeight: hitSize,
+  },
+  label: { fontFamily: fonts.sansBold },
+  labelBetween: { minWidth: 120, textAlign: 'center' },
   arrow: {
     width: 36,
     height: 36,

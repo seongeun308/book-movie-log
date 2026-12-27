@@ -1,6 +1,6 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useState, type ReactNode } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components/Text';
 import { basicInfoRows, isLongOverview, type InfoRow } from '@/domain/detail';
@@ -11,7 +11,7 @@ import { openPerson } from '@/features/person/openPerson';
 import type { WebPressState } from '@/lib/responsive';
 import type { Creator, EditionDetail, WorkInfo } from '@/queries/records';
 import { useTheme } from '@/theme/ThemeProvider';
-import { radius, spacing } from '@/theme/tokens';
+import { hitSize, radius, spacing } from '@/theme/tokens';
 
 import { RelatedBookList, useRelatedBooks } from './RelatedBooks';
 
@@ -345,9 +345,9 @@ function Overview({ text, source }: { text: string; source: string | null }) {
           <Pressable
             accessibilityRole="button"
             accessibilityState={{ expanded: open }}
-            hitSlop={10}
+            style={styles.fold}
             onPress={() => setOpen((v) => !v)}>
-            <Text variant="caption" style={styles.link}>
+            <Text variant="caption" style={Platform.OS !== 'web' && styles.link}>
               {open ? '접기' : '더 보기'}
             </Text>
           </Pressable>
@@ -387,9 +387,9 @@ function Toc({ lines, layout }: { lines: TocLine[]; layout: Layout }) {
           <Pressable
             accessibilityRole="button"
             accessibilityState={{ expanded: open }}
-            hitSlop={10}
+            style={styles.fold}
             onPress={() => setOpen((v) => !v)}>
-            <Text variant="caption" style={styles.link}>
+            <Text variant="caption" style={Platform.OS !== 'web' && styles.link}>
               {open ? '접기' : `더 보기 (${lines.length - TOC_FOLDED_LINES}줄)`}
             </Text>
           </Pressable>
@@ -471,6 +471,8 @@ const styles = StyleSheet.create({
   overviewText: { maxWidth: 720 },
   overviewFoot: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   link: { textDecorationLine: 'underline' },
+  // 누르는 영역 44 — 웹은 hitSlop 이 안 먹어 실제 크기로 키우고, 늘어난 만큼 바깥 여백을 당김
+  fold: { minHeight: hitSize, marginVertical: -spacing.md, justifyContent: 'center' },
   castItemWeb: { width: '25%', minWidth: 140 },
   castLink: { borderRadius: radius.button },
   names: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },

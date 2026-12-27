@@ -189,6 +189,13 @@ function nextDay(d: IsoDate): IsoDate {
   return `${t.getUTCFullYear()}-${pad2(t.getUTCMonth() + 1)}-${pad2(t.getUTCDate())}`;
 }
 
+/** 처음 골라 둘 점 — 기록이 있는 마지막 칸(고른 종류만 셈). 하나도 없으면 마지막 칸 */
+export function initialPoint(points: readonly TrendPoint[], scope: TypeFilter): number {
+  const types = typesOf(scope);
+  const last = points.findLastIndex((p) => types.some((t) => p[t] > 0));
+  return last >= 0 ? last : points.length - 1;
+}
+
 /** 점 하나 설명 — "11월 · 영화 4편 · 책 2권" (범위가 하나면 그 종류만) */
 export function pointText(p: TrendPoint, scope: TypeFilter, view: Period['view']): string {
   const head =

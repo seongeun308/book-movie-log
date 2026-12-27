@@ -53,3 +53,8 @@ export function libraryRows<T>(
   });
   return rows;
 }
+
+/** 끝 개수("12편")를 보일 필요가 없는지 — 다 보였고 묶음이 하나면 머리("2026년 12편")와 같은 말 */
+export function headingSaysAll(rows: readonly { kind: string }[], done: boolean): boolean {
+  return done && rows.filter((r) => r.kind === 'head' || r.kind === 'plaque').length === 1;
+}

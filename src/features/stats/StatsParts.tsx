@@ -14,7 +14,7 @@ import {
 
 import { Bars, RatioBar } from '@/components/charts/Bars';
 import { Donut } from '@/components/charts/Donut';
-import { LineChart } from '@/components/charts/LineChart';
+import { LineChart, type LineTip } from '@/components/charts/LineChart';
 import { CardGrid } from '@/components/CardGrid';
 import { Cover, COVER_ASPECT } from '@/components/Cover';
 import { Rail } from '@/components/Rail';
@@ -28,6 +28,7 @@ import {
   formatPages,
   genreDonut,
   genreMix,
+  initialPoint,
   momentsOf,
   pointText,
   ratingHistogram,
@@ -240,7 +241,7 @@ export function SummaryTile({ tile, big }: { tile: Tile; big?: boolean }) {
 
 // ───────────────────────── 기록 추이 ─────────────────────────
 
-/** 월별(날짜별) 기록 꺾은선 + 고른 점 설명. 웹은 오른쪽에 고른 칸 요약 패널 */
+/** 월별(날짜별) 기록 꺾은선 — 웹은 마우스를 따라 뜨는 작은 칸, 앱은 고른 점을 그래프 아래 한 줄로 설명 */
 export function TrendPanel({ m, wide }: { m: StatsModel; wide?: boolean }) {
   const { colors } = useTheme();
   const { period, scope } = m;
@@ -250,7 +251,7 @@ export function TrendPanel({ m, wide }: { m: StatsModel; wide?: boolean }) {
       : trendPoints(m.overview.data.timeline, period, m.today);
   const [picked, setPicked] = useState<{ key: string; index: number } | null>(null);
   const periodKey = period.view === 'all' ? 'all' : period.from;
-  const selected = picked && picked.key === periodKey ? picked.index : points.length - 1;
+  const selected = picked && picked.key === periodKey ? picked.index : initialPoint(points, scope);
   if (period.view === 'all') return null;
   const title = trendTitle(period.view);
   const series = typesOf(scope).map((t) => ({
@@ -259,12 +260,18 @@ export function TrendPanel({ m, wide }: { m: StatsModel; wide?: boolean }) {
     values: points.map((p) => p[t]),
   }));
   const sel = points[selected];
+  const web = Platform.OS === 'web';
+  const tipOf = (i: number): LineTip => {
+    const [head = '', ...rest] = pointText(points[i]!, scope, period.view).split(' · ');
+    return { title: head, rows: rest.map((text, k) => ({ text, color: series[k]!.color })) };
+  };
   const chart = points.length ? (
     <LineChart
       labels={points.map((p) => p.label)}
       series={series}
-      selected={selected}
-      onSelect={(i) => setPicked({ key: periodKey, index: i })}
+      {...(web
+        ? { tip: tipOf }
+        : { selected, onSelect: (i: number) => setPicked({ key: periodKey, index: i }) })}
       describe={(i) => (points[i] ? pointText(points[i], scope, period.view) : '')}
       height={wide ? 240 : 180}
     />
@@ -274,41 +281,13 @@ export function TrendPanel({ m, wide }: { m: StatsModel; wide?: boolean }) {
   return (
     <Panel title={title} note={periodShortLabel(period)}>
       {scope === 'all' ? <Legend /> : null}
-      {wide ? (
-        <View style={styles.trendWide}>
-          <View style={styles.flex}>{chart}</View>
-          <View style={[styles.trendSide, { backgroundColor: colors.surface }]}>
-            {sel ? <SelectedSummary text={pointText(sel, scope, period.view)} /> : null}
-          </View>
-        </View>
-      ) : (
-        <>
-          {chart}
-          {sel ? (
-            <Text variant="bodyMedium" accessibilityLiveRegion="polite" style={styles.center}>
-              {pointText(sel, scope, period.view)}
-            </Text>
-          ) : null}
-        </>
-      )}
-    </Panel>
-  );
-}
-
-function SelectedSummary({ text }: { text: string }) {
-  const [head, ...rest] = text.split(' · ');
-  return (
-    <View style={styles.gapXs} accessibilityLiveRegion="polite">
-      <Text variant="caption" color="textSecondary">
-        선택한 {head?.includes('일') ? '날' : '달'}
-      </Text>
-      <Text variant="heading">{head}</Text>
-      {rest.map((r) => (
-        <Text key={r} variant="body">
-          {r}
+      {chart}
+      {!web && sel ? (
+        <Text variant="bodyMedium" accessibilityLiveRegion="polite" style={styles.center}>
+          {pointText(sel, scope, period.view)}
         </Text>
-      ))}
-    </View>
+      ) : null}
+    </Panel>
   );
 }
 
@@ -535,7 +514,7 @@ function KeywordPanel({
   style?: StyleProp<ViewStyle>;
   plain?: boolean;
 }) {
-  const { colors, scheme } = useTheme();
+  const { scheme } = useTheme();
   const o = m.overview.data;
   const words = o ? tasteKeywords(o.genres, m.scope) : [];
   const mix = o ? genreMix(o.genres) : [];
@@ -546,9 +525,9 @@ function KeywordPanel({
           {words.map((w) => {
             const g = mix.find((x) => x.name === w);
             return (
-              <View key={w} style={[styles.chip, { backgroundColor: colors.surface }]}>
+              <View key={w} style={styles.chip}>
                 {g ? <Dot color={genreColor(g.genre, scheme)} /> : null}
-                <Text variant="bodyMedium"># {w}</Text>
+                <Text variant="bodyMedium">{w}</Text>
               </View>
             );
           })}
@@ -785,8 +764,8 @@ export function MomentsPanel({ m, wide }: { m: StatsModel; wide?: boolean }) {
         styles.moment,
         wide && styles.momentWide,
         {
-          backgroundColor: colors.surface,
-          borderColor: hovered && mo.workId ? colors.borderStrong : 'transparent',
+          backgroundColor: colors.card,
+          borderColor: hovered && mo.workId ? colors.borderStrong : colors.border,
         },
       ]}>
       <Text variant="small" color="textSecondary">
@@ -845,13 +824,6 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
   },
   tileHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
-  trendWide: { flexDirection: 'row', gap: spacing.lg, alignItems: 'stretch' },
-  trendSide: {
-    width: 200,
-    borderRadius: radius.card,
-    padding: spacing.lg,
-    justifyContent: 'center',
-  },
   legend: { flexDirection: 'row', gap: spacing.md },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   donutRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg },
@@ -868,14 +840,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.xs,
   },
   rank: { width: 16 },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', columnGap: spacing.lg, rowGap: spacing.sm },
   chip: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.xs,
-    borderRadius: radius.pill,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs,
   },
   stripItem: { width: STRIP_COVER, gap: 2 },
   moment: {

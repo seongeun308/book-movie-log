@@ -617,7 +617,8 @@ const styles = StyleSheet.create({
   },
   barRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 20 },
   track: { flex: 1, height: 6, borderRadius: radius.pill, overflow: 'hidden' },
-  fill: { height: '100%', borderRadius: radius.pill },
+  // 갈래 색을 반쯤 비치게 — 카드에서 숫자 한 줄이 먼저 보이고 막대는 은은하게
+  fill: { height: '100%', borderRadius: radius.pill, opacity: 0.55 },
   // 선 없이 여백으로만 나눔
   monthBody: { flexDirection: 'row', gap: 56, alignItems: 'stretch' },
   calendarCol: { width: 420 },

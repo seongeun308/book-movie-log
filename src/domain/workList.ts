@@ -284,11 +284,12 @@ export type ListSort =
   | 'rating'
   | 'release'
   | 'created'
-  /** W17 표 열 정렬만 — 회차 수 · 리뷰+문장 수 */
+  /** W17 표 열 정렬만 — 회차 수 · 리뷰 수 · 문장 수 */
   | 'rounds'
-  | 'notes';
+  | 'reviews'
+  | 'quotes';
 
-/** 08 정렬 메뉴 (모바일·웹 공통) — 'rounds'·'notes' 는 W17 열 제목으로만 */
+/** 08 정렬 메뉴 (모바일·웹 공통) — 'rounds'·'reviews'·'quotes' 는 W17 열 제목으로만 */
 export const LIST_SORTS: readonly ListSort[] = [
   'recent',
   'date',
@@ -306,7 +307,8 @@ export const LIST_SORT_LABEL: Record<ListSort, string> = {
   release: '개봉·출간일순',
   created: '등록순',
   rounds: '회차 많은 순',
-  notes: '리뷰·문장 많은 순',
+  reviews: '리뷰 많은 순',
+  quotes: '문장 많은 순',
 };
 
 /** 큰 값 먼저(desc) / 작은 값 먼저(asc) — 어느 쪽이든 없는 값은 맨 뒤 */
@@ -336,7 +338,8 @@ const KEY: Record<Exclude<ListSort, 'title'>, (w: WorkListItem) => string | numb
   release: (w) => w.releaseDate,
   created: (w) => w.firstRecordedAt,
   rounds: (w) => w.roundCount,
-  notes: (w) => w.reviewCount + w.quoteCount,
+  reviews: (w) => w.reviewCount,
+  quotes: (w) => w.quoteCount,
 };
 
 /** 정렬마다 처음 방향 — 제목은 가나다순, 나머지는 큰 값(최신·높은) 먼저 */

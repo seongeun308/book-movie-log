@@ -66,18 +66,29 @@ type Column = {
   width?: number;
   /** 남는 폭을 차지하는 열 (제목) */
   grow?: boolean;
-  align?: 'left' | 'center' | 'right';
 };
+
+/** 열 폭 — 가장 긴 값 + 양옆 같은 여백. 값도 제목도 열 가운데라 열 사이가 고르게 보임 */
+const WIDTH = {
+  type: 72,
+  round: 96,
+  status: 96,
+  date: 120,
+  rating: 88,
+  count: 72,
+  menu: 48,
+} as const;
 
 const COLUMNS: Column[] = [
   { key: 'title', label: '제목 · 저자', sort: 'title', grow: true },
-  { key: 'type', label: '종류', width: 64 },
-  { key: 'round', label: '회차', sort: 'rounds', width: 80 },
-  { key: 'status', label: '상태', width: 128 },
-  { key: 'date', label: '날짜', sort: 'date', width: 112 },
-  { key: 'rating', label: '평점', sort: 'rating', width: 80 },
-  { key: 'notes', label: '리뷰 · 문장', sort: 'notes', width: 112 },
-  { key: 'menu', label: '', width: 48 },
+  { key: 'type', label: '종류', width: WIDTH.type },
+  { key: 'round', label: '회차', sort: 'rounds', width: WIDTH.round },
+  { key: 'status', label: '상태', width: WIDTH.status },
+  { key: 'date', label: '날짜', sort: 'date', width: WIDTH.date },
+  { key: 'rating', label: '평점', sort: 'rating', width: WIDTH.rating },
+  { key: 'reviews', label: '리뷰', sort: 'reviews', width: WIDTH.count },
+  { key: 'quotes', label: '문장', sort: 'quotes', width: WIDTH.count },
+  { key: 'menu', label: '', width: WIDTH.menu },
 ];
 const TITLE_MIN = 260;
 /** 좁은 창에서는 이 폭 아래로 줄이지 않고 표만 가로 스크롤 */
@@ -313,7 +324,10 @@ function HeaderCell({
   onSort: (s: ListSort) => void;
 }) {
   const { colors } = useTheme();
-  const cellStyle = [styles.th, column.grow ? styles.grow : { width: column.width }];
+  const cellStyle = [
+    styles.th,
+    column.grow ? styles.grow : [styles.valueHead, { width: column.width }],
+  ];
   if (!column.sort) {
     return (
       <View role="columnheader" style={cellStyle}>
@@ -341,12 +355,16 @@ function HeaderCell({
         style={active && styles.bold}>
         {column.label}
       </Text>
+      {/* 폭을 차지하지 않게 겹쳐 둠 — 화살표가 붙어도 열 제목이 값과 같은 가운데에 */}
       {active ? (
-        <SymbolView
-          name={dir === 'asc' ? 'chevron.up' : 'chevron.down'}
-          size={14}
-          tintColor={colors.text}
-        />
+        <View style={styles.arrowSlot}>
+          <SymbolView
+            name={dir === 'asc' ? 'chevron.up' : 'chevron.down'}
+            size={14}
+            tintColor={colors.text}
+            style={styles.arrow}
+          />
+        </View>
       ) : null}
     </Pressable>
   );
@@ -373,10 +391,6 @@ const TableRow = memo(function TableRow({ item }: { item: WorkListItem }) {
       ],
       { waitForDismiss: false },
     );
-  const notes = [
-    item.reviewCount ? `리뷰 ${item.reviewCount}` : null,
-    item.quoteCount ? `문장 ${item.quoteCount}` : null,
-  ].filter(Boolean);
 
   return (
     <View
@@ -416,13 +430,10 @@ const TableRow = memo(function TableRow({ item }: { item: WorkListItem }) {
           ) : null}
         </View>
       </View>
-      <Cell width={64}>
-        <View style={styles.kind}>
-          <View style={[styles.dot, { backgroundColor: colors[item.type] }]} />
-          <Text variant="caption">{item.type === 'movie' ? '영화' : '책'}</Text>
-        </View>
+      <Cell width={WIDTH.type}>
+        <Text variant="caption">{item.type === 'movie' ? '영화' : '책'}</Text>
       </Cell>
-      <Cell width={80}>
+      <Cell width={WIDTH.round}>
         <Text variant="caption">
           {item.latestRound}회차
           {item.roundCount > 1 ? (
@@ -433,7 +444,7 @@ const TableRow = memo(function TableRow({ item }: { item: WorkListItem }) {
           ) : null}
         </Text>
       </Cell>
-      <Cell width={128}>
+      <Cell width={WIDTH.status}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`${item.title} 상태 · 날짜 바꾸기`}
@@ -442,12 +453,12 @@ const TableRow = memo(function TableRow({ item }: { item: WorkListItem }) {
           <StatusBadge type={item.type} status={item.status} />
         </Pressable>
       </Cell>
-      <Cell width={112}>
+      <Cell width={WIDTH.date}>
         <Text variant="caption" color={item.statusDate ? 'text' : 'textDisabled'} style={numeric}>
           {rowDateLabel(item)}
         </Text>
       </Cell>
-      <Cell width={80}>
+      <Cell width={WIDTH.rating}>
         {item.rating != null ? (
           <Text variant="caption" style={{ color: colors.star }}>
             ★{' '}
@@ -461,12 +472,9 @@ const TableRow = memo(function TableRow({ item }: { item: WorkListItem }) {
           </Text>
         )}
       </Cell>
-      <Cell width={112}>
-        <Text variant="caption" color={notes.length ? 'text' : 'textDisabled'}>
-          {notes.length ? notes.join(' · ') : '—'}
-        </Text>
-      </Cell>
-      <Cell width={48}>
+      <CountCell value={item.reviewCount} />
+      <CountCell value={item.quoteCount} />
+      <Cell width={WIDTH.menu}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`${item.title} 메뉴`}
@@ -509,9 +517,20 @@ function TableSkeleton() {
 
 function Cell({ width, children }: { width: number; children: React.ReactNode }) {
   return (
-    <View role="cell" style={[styles.td, { width }]}>
+    <View role="cell" style={[styles.td, styles.valueCell, { width }]}>
       {children}
     </View>
+  );
+}
+
+/** 리뷰 · 문장 개수 — 무엇의 개수인지는 열 제목이 말함 */
+function CountCell({ value }: { value: number }) {
+  return (
+    <Cell width={WIDTH.count}>
+      <Text variant="caption" color={value ? 'text' : 'textDisabled'} style={numeric}>
+        {value ? value.toLocaleString() : '—'}
+      </Text>
+    </Cell>
   );
 }
 
@@ -576,16 +595,23 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.sm,
   },
   skeletonText: { flex: 1, gap: spacing.xs },
-  th: { flexDirection: 'row', alignItems: 'center', gap: 2, paddingVertical: spacing.sm },
+  th: { flexDirection: 'row', alignItems: 'center', paddingVertical: spacing.sm },
+  valueHead: { justifyContent: 'center' },
+  valueCell: { alignItems: 'center' },
+  arrowSlot: { width: 0, height: 14 },
+  arrow: { position: 'absolute', left: 2 },
   sortable: { cursor: 'pointer' },
   bold: { fontFamily: fonts.sansBold },
   grow: { flex: 1, minWidth: TITLE_MIN },
-  td: { paddingVertical: spacing.sm, paddingRight: spacing.sm, justifyContent: 'center' },
-  titleCell: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  td: { paddingVertical: spacing.sm, justifyContent: 'center' },
+  titleCell: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    paddingRight: spacing.lg,
+  },
   titleText: { flex: 1, minWidth: 0, gap: 2 },
   titleLink: { fontFamily: fonts.sansBold },
-  kind: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
-  dot: { width: 8, height: 8, borderRadius: radius.pill },
   menu: {
     width: 32,
     height: 32,

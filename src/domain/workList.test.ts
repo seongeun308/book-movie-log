@@ -255,14 +255,15 @@ describe('정렬', () => {
     expect(defaultSortDir('date')).toBe('desc');
   });
 
-  it('W17 회차 수 · 리뷰+문장 수', () => {
+  it('W17 회차 수 · 리뷰 수 · 문장 수', () => {
     const rows = [
       item({ workId: 'p', title: '가', roundCount: 1, reviewCount: 2, quoteCount: 3 }),
       item({ workId: 'q', title: '나', roundCount: 3, reviewCount: 0, quoteCount: 1 }),
     ];
     expect(sortWorks(rows, 'rounds').map((i) => i.workId)).toEqual(['q', 'p']);
-    expect(sortWorks(rows, 'notes').map((i) => i.workId)).toEqual(['p', 'q']);
-    expect(sortWorks(rows, 'notes', 'asc').map((i) => i.workId)).toEqual(['q', 'p']);
+    expect(sortWorks(rows, 'reviews').map((i) => i.workId)).toEqual(['p', 'q']);
+    expect(sortWorks(rows, 'reviews', 'asc').map((i) => i.workId)).toEqual(['q', 'p']);
+    expect(sortWorks(rows, 'quotes', 'asc').map((i) => i.workId)).toEqual(['q', 'p']);
   });
 });
 

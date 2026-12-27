@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { Cover } from '@/components/Cover';
 import { RatingStars } from '@/components/RatingStars';
@@ -12,6 +12,8 @@ import type { WebPressState } from '@/lib/responsive';
 import { useTheme } from '@/theme/ThemeProvider';
 import { hitSize, numeric, radius, spacing } from '@/theme/tokens';
 
+import { PANEL_HEAD } from './CoverCalendar';
+
 const STATUS_WORD = {
   book: { done: '다 읽음', in_progress: '읽는 중' },
   movie: { done: '다 봄', in_progress: '보는 중' },
@@ -19,6 +21,8 @@ const STATUS_WORD = {
 
 /** 줄 앞 작은 표지 폭 */
 const COVER = 32;
+/** 달력 옆에 둘 때 목록 높이 한도 — 반 줄을 걸쳐 더 있음을 보이고, 달력이 끝없이 벌어지지 않게 */
+const MAX_HEIGHT = 420;
 /** 이보다 좁으면 상태 · 별점을 저자와 같은 둘째 줄로 */
 const NARROW = 480;
 
@@ -31,12 +35,15 @@ export function DayRecords({
   records,
   recordedDays,
   today,
+  beside,
   onDay,
 }: {
   day: IsoDate;
   records: CalendarItem[];
   recordedDays: readonly IsoDate[];
   today: IsoDate;
+  /** 달력 옆에 나란히 (아니면 달력 아래) */
+  beside: boolean;
   onDay: (day: IsoDate) => void;
 }) {
   const { prev, next } = neighborDays(recordedDays, day, today);
@@ -51,6 +58,9 @@ export function DayRecords({
           <Text variant="body" color="textSecondary">
             {day === today ? `${weekdayName(day)} · 오늘` : weekdayName(day)}
           </Text>
+          {records.length ? (
+            <Text variant="caption" color="textSecondary">{`기록 ${records.length}개`}</Text>
+          ) : null}
         </View>
         <View style={styles.arrows}>
           <Arrow dir="left" target={prev} onDay={onDay} />
@@ -59,14 +69,11 @@ export function DayRecords({
       </View>
 
       {records.length ? (
-        <View style={styles.list}>
-          <Text variant="caption" color="textSecondary">{`기록 ${records.length}개`}</Text>
-          <View>
-            {records.map((r) => (
-              <Row key={r.recordId} item={r} />
-            ))}
-          </View>
-        </View>
+        <ScrollView style={[styles.list, beside && styles.capped]}>
+          {records.map((r) => (
+            <Row key={r.recordId} item={r} />
+          ))}
+        </ScrollView>
       ) : (
         <View style={styles.empty}>
           <Text variant="bodyMedium">이 날은 기록이 없어요</Text>
@@ -181,8 +188,13 @@ const styles = StyleSheet.create({
   // RatingStars 가 스스로 왼쪽에 붙어서 줄 방향으로 끝에 맞춤
   rating: { width: 72, flexDirection: 'row', justifyContent: 'flex-end' },
   cover: { borderWidth: 1, borderRadius: radius.cover, overflow: 'hidden' },
-  root: { gap: spacing.lg },
-  head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  root: { gap: PANEL_HEAD.gap },
+  head: {
+    height: PANEL_HEAD.height,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
   date: { flexDirection: 'row', alignItems: 'baseline', gap: spacing.sm },
   // 화살표 그림이 줄 끝에 맞게 — 누르는 영역(44)의 남는 여백만큼 당김
   arrows: { flexDirection: 'row', marginRight: -(hitSize - 18) / 2 },
@@ -192,6 +204,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  list: { gap: spacing.sm },
-  empty: { paddingVertical: spacing.lg, gap: spacing.xs },
+  // 줄 안쪽 여백만큼 당겨 첫 · 끝 표지가 달력 첫 · 끝 줄과 맞게
+  list: { marginVertical: -spacing.sm, flexGrow: 0 },
+  capped: { maxHeight: MAX_HEIGHT },
+  empty: { gap: spacing.xs },
 });

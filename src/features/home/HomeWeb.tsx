@@ -469,6 +469,7 @@ function MonthPanel({
             day={day}
             records={byDate.get(day) ?? []}
             recordedDays={recordedDays}
+            beside={twoColumn}
             today={today}
             onDay={setPicked}
           />
@@ -618,6 +619,6 @@ const styles = StyleSheet.create({
   track: { flex: 1, height: 6, borderRadius: radius.pill, overflow: 'hidden' },
   fill: { height: '100%', borderRadius: radius.pill },
   // 선 없이 여백으로만 나눔
-  monthBody: { flexDirection: 'row', gap: 56, alignItems: 'flex-start' },
+  monthBody: { flexDirection: 'row', gap: 56, alignItems: 'stretch' },
   calendarCol: { width: 420 },
 });

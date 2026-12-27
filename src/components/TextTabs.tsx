@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View, type TextStyle } from 'react-native';
 
 import type { WebPressState } from '@/lib/responsive';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -62,7 +62,7 @@ export function TextTabs<T extends string>({
                   </Text>
                   <Text
                     variant="body"
-                    color={selected || hovered ? 'text' : 'textSecondary'}
+                    color={selected || underline || hovered ? 'text' : 'textSecondary'}
                     style={[styles.face, selected && styles.bold]}>
                     {o.label}
                   </Text>
@@ -89,5 +89,12 @@ const styles = StyleSheet.create({
   underlineItem: { borderBottomWidth: 2, marginBottom: -1 },
   bold: { fontFamily: fonts.sansBold },
   sizer: { opacity: 0 },
-  face: { position: 'absolute', left: 0, right: 0, textAlign: 'center' },
+  // 보통 굵기가 굵은 글자보다 아주 조금 넓은 말("이번 달")이 두 줄로 꺾이지 않게
+  face: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    textAlign: 'center',
+    whiteSpace: 'nowrap',
+  } as TextStyle,
 });

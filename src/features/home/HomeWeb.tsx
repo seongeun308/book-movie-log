@@ -192,23 +192,41 @@ const TYPE_WORD = {
     name: '책',
     unit: '권',
     done: '다 읽은',
-    finished: '다 읽음',
     doing: '읽는 중',
-    none: '이번 달 기록한 책이 없어요.',
+    finish: '다 읽었어요',
+    none: '이번 달 기록한 책이 없어요',
   },
   movie: {
     name: '영화',
     unit: '편',
     done: '다 본',
-    finished: '다 봄',
     doing: '보는 중',
-    none: '이번 달 기록한 영화가 없어요.',
+    finish: '다 봤어요',
+    none: '이번 달 기록한 영화가 없어요',
   },
 } as const;
 /** 책 · 영화 카드에 보이는 기록 줄 수 — 나머지는 "외 N권" */
 const TYPE_ROWS = 3;
 
-/** W1 이번 달 책 / 영화 상자 — 이번 달 기록한 작품(완료 먼저, 읽는/보는 중은 꼬리표) + 이번 달 목표 막대 */
+/** 카드의 굵은 한 줄 — 목표가 있으면 목표 대비, 없으면 이번 달 기록 중 다 읽은/본 수 */
+function cardHeadline(type: WorkType, goal: GoalProgress, recorded: number, done: number): string {
+  const { unit, finish, none } = TYPE_WORD[type];
+  if (goal.target != null) {
+    if (!goal.done) return `목표 ${goal.target}${unit}, 아직 0${unit}이에요`;
+    return goal.done >= goal.target
+      ? `목표 ${goal.target}${unit}을 채웠어요`
+      : `목표 ${goal.target}${unit} 중 ${goal.done}${unit}을 ${finish}`;
+  }
+  if (!recorded) return none;
+  return done
+    ? `${recorded}${unit} 중 ${done}${unit}을 ${finish}`
+    : `${recorded}${unit}을 기록했어요`;
+}
+
+/**
+ * W1 이번 달 책 / 영화 목표 현황 — 테두리 없이 옅은 그림자 카드.
+ * 작은 안내 줄 → 굵은 한 줄 → 막대 → 이번 달 기록한 작품(완료 먼저, 읽는/보는 중은 꼬리표)
+ */
 function TypeCard({
   type,
   entries,
@@ -226,12 +244,18 @@ function TypeCard({
   const { items, total, done } = monthByType(entries, type);
   const rest = total - TYPE_ROWS;
   return (
-    <View style={[styles.typeCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
-      <Text variant="bodyMedium" accessibilityRole="header">
-        {word.name}
-      </Text>
+    <View style={[styles.typeCard, { backgroundColor: colors.card }]}>
+      <View style={styles.typeHead}>
+        <Text variant="caption" color="textSecondary">
+          {goal?.target != null ? `이번 달 ${word.name} 목표` : `이번 달 ${word.name}`}
+        </Text>
+        <Text variant="heading" accessibilityRole="header" style={numeric}>
+          {loaded && goal ? cardHeadline(type, goal, total, done) : ' '}
+        </Text>
+      </View>
+      <GoalBarRow type={type} goal={goal} recorded={total} done={done} />
       <View style={styles.typeList}>
-        {!loaded ? null : total ? (
+        {loaded &&
           items
             .slice(0, TYPE_ROWS)
             .map((r) => (
@@ -242,25 +266,19 @@ function TypeCard({
                 creators={r.creators}
                 tag={r.status === 'in_progress' ? word.doing : undefined}
               />
-            ))
-        ) : (
-          <Text variant="caption" color="textSecondary">
-            {word.none}
-          </Text>
-        )}
+            ))}
         {rest > 0 ? (
           <Text variant="caption" color="textSecondary">
             {`외 ${rest}${word.unit}`}
           </Text>
         ) : null}
       </View>
-      <GoalBarRow type={type} goal={goal} recorded={total} done={done} />
     </View>
   );
 }
 
 /**
- * 상자 아래 막대 — 이번 달 목표가 있으면 목표 대비 다 읽은/본 수,
+ * 굵은 한 줄 아래 막대 — 이번 달 목표가 있으면 목표 대비 다 읽은/본 수,
  * 없으면 이번 달 기록 중 다 읽은/본 수 + "목표 정하기 ›". 누르면 목표 고치기
  */
 function GoalBarRow({
@@ -293,9 +311,6 @@ function GoalBarRow({
       accessibilityHint={hasGoal ? '목표를 고쳐요' : '이번 달 목표를 정해요'}
       onPress={openGoals}
       style={({ hovered }: WebPressState) => [styles.barRow, { opacity: hovered ? 0.8 : 1 }]}>
-      <Text variant="caption" color="textSecondary">
-        {hasGoal ? '목표' : word.finished}
-      </Text>
       <View style={[styles.track, { backgroundColor: colors.surface }]}>
         <View
           style={[
@@ -635,8 +650,9 @@ const styles = StyleSheet.create({
     padding: spacing.xl,
     gap: spacing.md,
     borderRadius: radius.card,
-    borderWidth: StyleSheet.hairlineWidth,
+    boxShadow: shadow.card,
   },
+  typeHead: { gap: spacing.xs },
   typeList: { flex: 1, gap: spacing.xs, minHeight: 22 * TYPE_ROWS + spacing.xs * 2 },
   workText: { flexShrink: 1, minWidth: 0 },
   tag: { flexShrink: 0 },

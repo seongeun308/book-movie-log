@@ -17,7 +17,7 @@ import { useGoalProgress } from '@/queries/goals';
 import { useAllReviews } from '@/queries/reviews';
 import { useWorkList } from '@/queries/workList';
 import { useTheme } from '@/theme/ThemeProvider';
-import { radius, spacing } from '@/theme/tokens';
+import { radius, shadow, spacing } from '@/theme/tokens';
 
 import { HomeEmpty } from './HomeEmpty';
 import { InProgressCards } from './InProgressCards';
@@ -135,11 +135,7 @@ function YearGoals({ today }: { today: string }) {
       accessibilityRole="button"
       accessibilityHint="올해 목표를 고쳐요"
       onPress={openGoals}
-      style={[
-        styles.card,
-        styles.goals,
-        { backgroundColor: colors.card, borderColor: colors.border },
-      ]}>
+      style={[styles.card, styles.goals, { backgroundColor: colors.card }]}>
       <Text variant="caption" color="textSecondary">
         {year}년 목표
       </Text>
@@ -218,7 +214,8 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
     gap: spacing.md,
   },
-  goals: { gap: spacing.sm },
+  // 웹 홈의 목표 현황 카드와 같이 테두리 대신 옅은 그림자
+  goals: { gap: spacing.sm, borderWidth: 0, boxShadow: shadow.card },
   counts: { flexDirection: 'row', alignItems: 'center' },
   count: { flex: 1, gap: spacing.xxs },
   countHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },

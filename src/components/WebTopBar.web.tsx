@@ -14,7 +14,7 @@ import { useAddFromSearch } from '@/features/search/useAddFromSearch';
 import { useIsWideWeb, type WebPressState } from '@/lib/responsive';
 import { useSearchQuery } from '@/lib/useSearchQuery';
 import { useModalOpen } from '@/lib/webModal';
-import { useWarmUpSearch } from '@/queries/works';
+import { useWarmUpSearch, warmUpSearchIfIdle } from '@/queries/works';
 import { useTheme } from '@/theme/ThemeProvider';
 import { outlineButton } from '@/theme/buttons';
 import { fonts, radius, spacing } from '@/theme/tokens';
@@ -208,6 +208,7 @@ function SearchBox() {
             setOpen(true);
           }}
           onFocus={() => {
+            warmUpSearchIfIdle();
             clearTimeout(closeTimer.current);
             setOpen(true);
           }}

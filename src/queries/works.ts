@@ -37,14 +37,20 @@ const SEARCH_STALE_MS = 10 * 60_000;
 
 let lastSearchWarmUp: number | null = null;
 
-/** 검색 화면이 열릴 때 검색 함수를 미리 깨움 — 글자를 치는 동안 함수가 떠서 첫 검색이 빨라짐 (30초에 한 번) */
+/** 검색 함수를 미리 깨움 — 글자를 치는 동안 함수가 떠서 첫 검색이 빨라짐 (30초에 한 번) */
+export function warmUpSearchIfIdle() {
+  const now = Date.now();
+  if (!shouldWarmUpSearch(lastSearchWarmUp, now)) return;
+  lastSearchWarmUp = now;
+  void warmUpSearch();
+}
+
+/**
+ * 검색 화면이 열릴 때 깨움. 메뉴바 · 홈처럼 계속 떠 있는 검색창은 열어 둔 사이 함수가 다시 내려가므로
+ * (1분 안팎) 누를 때도 warmUpSearchIfIdle 을 부름.
+ */
 export function useWarmUpSearch() {
-  useEffect(() => {
-    const now = Date.now();
-    if (!shouldWarmUpSearch(lastSearchWarmUp, now)) return;
-    lastSearchWarmUp = now;
-    void warmUpSearch();
-  }, []);
+  useEffect(warmUpSearchIfIdle, []);
 }
 
 /**

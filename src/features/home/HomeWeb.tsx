@@ -349,7 +349,7 @@ function WorkLine({
         {by ? <Text color="textSecondary">{` · ${by}`}</Text> : null}
       </Text>
       {tag ? (
-        <Text variant="serifBody" color="textSecondary" style={styles.tag}>
+        <Text variant="serifCaption" color="textSecondary" style={styles.tag}>
           {tag}
         </Text>
       ) : null}

@@ -20,6 +20,8 @@ type Props = {
   memo?: string | null;
   /** 격자(2열)·가로 넘김 카드는 compact — 글자 작게, 줄 수 제한 */
   compact?: boolean;
+  /** compact 카드가 한 줄을 다 쓸 만큼 넓을 때 안쪽 여백을 넉넉히 (MY 웹) */
+  roomy?: boolean;
   /** 리스트형은 문장을 크게 */
   large?: boolean;
   onPress?: () => void;
@@ -37,6 +39,7 @@ export function QuoteCard({
   footer,
   memo,
   compact,
+  roomy,
   large,
   onPress,
   accessibilityHint,
@@ -62,6 +65,7 @@ export function QuoteCard({
       style={[
         styles.card,
         compact && styles.compact,
+        roomy && styles.roomy,
         { backgroundColor: c.background, borderColor: c.border },
       ]}>
       <RNText
@@ -117,6 +121,7 @@ const styles = StyleSheet.create({
     minHeight: 140,
     justifyContent: 'space-between',
   },
+  roomy: { padding: spacing.xl, gap: spacing.lg },
   memo: {
     ...typography.caption,
     borderLeftWidth: 2,

@@ -104,10 +104,11 @@ export function MyWeb() {
         <GoalsSection />
 
         <View style={[styles.split, !twoColumn && styles.stack]}>
-          <View style={styles.flex}>
+          {/* 세로로 쌓일 때는 내용 높이대로 — 반씩 나누면 긴 쪽이 아래 구역을 덮음 */}
+          <View style={twoColumn && styles.flex}>
             <RecentReviews />
           </View>
-          <View style={styles.flex}>
+          <View style={twoColumn && styles.flex}>
             <RecentQuotes />
           </View>
         </View>
@@ -322,6 +323,7 @@ function RecentQuotes() {
             text={q.text}
             theme={q.theme}
             compact
+            roomy
             footer={[q.work.title, quoteFooter(q.work.type, q)].join(' · ')}
             onPress={() => router.push({ pathname: '/work/[id]', params: { id: q.work.id } })}
             accessibilityHint="작품 상세로 가요"

@@ -158,40 +158,13 @@ export const radius = {
 /** 색이 제각각인 면(문장 카드 테마 등) 위에서도 같은 세기로 보이는 hover 바탕 */
 export const tint = { hover: 'rgba(127,127,127,0.18)' } as const;
 
-/**
- * 유리 느낌 — 테두리 상자 없이 빛 · 그림자만으로 면을 세움.
- * veilWhite: 흐린 표지 위 글자 대비를 지키는 반투명 막 · bevel: 판 가장자리 음각(위는 빛, 아래는 그늘) ·
- * inset: 접힌 줄의 눌린 홈 · fade: 아래로 갈수록 투명 · lift: 평평한 면 위 작은 조작 요소만 얕게 띄움
- */
-export const glass = {
-  light: {
-    veilWhite: 'rgba(255,255,255,0.94)', // 흰 바탕에 거의 가깝게 — 어두운 포스터도 옅은 기운만
-    bevel:
-      'inset 0 1px 0 rgba(255,255,255,0.95), inset 0 -1px 0 rgba(0,0,0,0.05), inset 0 0 0 1px rgba(0,0,0,0.04), inset 0 2px 10px rgba(0,0,0,0.05), 0 10px 28px rgba(0,0,0,0.06)',
-    // 접힌 줄 — 살짝 눌린 홈처럼 안쪽 위에 그늘, 아래에 빛
-    inset:
-      'inset 0 1px 3px rgba(0,0,0,0.09), inset 0 0 0 1px rgba(0,0,0,0.035), inset 0 -1px 0 rgba(255,255,255,0.9)',
-    // 평평한 면 위 작은 조작 요소(고른 날)만 아주 얕게 띄움
-    lift: '0 1px 2px rgba(0,0,0,0.10), 0 2px 6px rgba(0,0,0,0.06)',
-    // 펼친 판을 아래로 갈수록 투명하게 — 홈 바탕에 스며듦
-    fade: 'linear-gradient(to bottom, #000 0%, #000 45%, transparent 100%)',
-  },
-  dark: {
-    veilWhite: 'rgba(20,21,21,0.84)',
-    bevel:
-      'inset 0 1px 0 rgba(255,255,255,0.10), inset 0 -1px 0 rgba(0,0,0,0.4), inset 0 0 0 1px rgba(255,255,255,0.05), inset 0 2px 10px rgba(0,0,0,0.3), 0 10px 28px rgba(0,0,0,0.3)',
-    inset:
-      'inset 0 1px 3px rgba(0,0,0,0.45), inset 0 0 0 1px rgba(255,255,255,0.04), inset 0 -1px 0 rgba(255,255,255,0.06)',
-    lift: '0 1px 2px rgba(0,0,0,0.5), 0 2px 6px rgba(0,0,0,0.35)',
-    fade: 'linear-gradient(to bottom, #000 0%, #000 45%, transparent 100%)',
-  },
-} as const;
-
 /** 본문 위로 뜨는 면(검색 미리보기 패널 등)의 그림자 — 라이트 전용, 다크는 면 · 선으로 높이를 표현 */
 export const shadow = {
   /** 테두리 없는 카드 (홈 목표 현황) — 바탕과 같은 흰색이라 옅은 그림자로만 나눔 */
   card: '0 2px 16px rgba(0,0,0,0.08)',
   popover: '0 12px 32px rgba(0,0,0,0.14)',
+  /** 그림 위에 뜬 동그란 버튼(슬라이드 화살표) — 가까운 진한 그림자 + 넓게 퍼지는 옅은 그림자. 다크에서도 씀 */
+  float: '0 2px 6px rgba(0,0,0,0.18), 0 6px 20px rgba(0,0,0,0.22)',
   /** 상자 없이 놓는 표지 — 바닥에 살짝 뜬 느낌 */
   cover: '0 6px 14px rgba(0,0,0,0.14)',
 } as const;
@@ -221,16 +194,8 @@ export const typography = {
   /** 읽어야 하는 가장 작은 글자 — 웹 홈은 small(11) 대신 이것까지만 */
   label: { fontFamily: fonts.sansMedium, fontSize: 12, lineHeight: 16 },
   quote: { fontFamily: fonts.serif, fontSize: 17, lineHeight: 28 },
-  /** 웹 홈 달력 숫자 — 명조 Light 는 획이 가늘어 본문은 15 아래로 쓰지 않음 */
-  serifBody: { fontFamily: fonts.serif, fontSize: 15, lineHeight: 20 },
-  /** 웹 홈 상태 글씨("읽는 중") — 제목 · 저자보다 앞서지 않게 저자 글씨(13)와 같은 크기 */
-  serifCaption: { fontFamily: fonts.serif, fontSize: 13, lineHeight: 18 },
   /** 서재 벽에 바로 적은 연도("2026년") */
   wallYear: { fontFamily: fonts.sansBold, fontSize: 20, lineHeight: 28, letterSpacing: -0.3 },
-  /** 웹 홈 달 기록 머리("십이월.") — heroTitle(52)보다 작게 */
-  monthName: { fontFamily: fonts.sansBold, fontSize: 34, lineHeight: 42, letterSpacing: -0.8 },
-  /** 웹 홈 고른 날("21일") */
-  dayFigure: { fontFamily: fonts.serifBold, fontSize: 28, lineHeight: 36 },
   /** 홈 오늘의 문장 띠처럼 화면 폭을 다 쓰는 큰 문장 */
   quoteLarge: { fontFamily: fonts.serif, fontSize: 26, lineHeight: 44 },
   /** 웹 홈 머리의 달마다 다른 포인트 문구 — 화면에서 가장 큰 글자 (좁은 화면은 34/44 로 줄임) */

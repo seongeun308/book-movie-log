@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  doneFirst,
   initialDay,
   monthByType,
   monthGreeting,
@@ -97,5 +98,17 @@ describe('weekdayName · neighborDays', () => {
       next: null,
     });
     expect(neighborDays([], '2026-12-15', '2026-12-21')).toEqual({ prev: null, next: null });
+  });
+});
+
+describe('doneFirst', () => {
+  it('끝낸 회차가 앞에, 나머지 순서는 그대로', () => {
+    const e = (id: string, status: 'done' | 'in_progress') => ({
+      date: '2026-12-21',
+      record: { id, status },
+    });
+    const list = [e('a', 'in_progress'), e('b', 'done'), e('c', 'in_progress'), e('d', 'done')];
+    expect(doneFirst(list).map((x) => x.record.id)).toEqual(['b', 'd', 'a', 'c']);
+    expect(list[0].record.id).toBe('a');
   });
 });

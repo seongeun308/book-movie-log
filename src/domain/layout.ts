@@ -59,3 +59,21 @@ export function railTarget(r: {
   const from = r.dir > 0 ? Math.floor(at + 0.01) : Math.ceil(at - 0.01);
   return Math.min(Math.max(0, r.max), Math.max(0, (from + step * r.dir) * r.stride));
 }
+
+/**
+ * 가운데 하나가 크고 양옆이 이어지는 슬라이드에 그릴 칸. pos 는 끝없이 늘거나 줄 수 있는 자리,
+ * index 는 그 자리에 올 항목. 셋 이상이면 끝에서 처음으로 돌고, 둘 이하면 같은 것이 양옆에 보이지 않게 돌지 않음.
+ */
+export function carouselSlots(
+  pos: number,
+  count: number,
+  reach = 2,
+): { pos: number; index: number; offset: number }[] {
+  const out: { pos: number; index: number; offset: number }[] = [];
+  for (let offset = -reach; offset <= reach; offset++) {
+    const p = pos + offset;
+    if (count < 1 || (count < 3 && (p < 0 || p >= count))) continue;
+    out.push({ pos: p, index: ((p % count) + count) % count, offset });
+  }
+  return out;
+}

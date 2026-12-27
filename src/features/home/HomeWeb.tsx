@@ -24,11 +24,12 @@ import { TextButton } from '@/components/TextButton';
 import { TextTabs } from '@/components/TextTabs';
 import {
   calendarEntries,
+  groupByDate,
   periodOf,
   type CalendarEntry,
   type CalendarItem,
 } from '@/domain/calendar';
-import { initialDay, monthByType, recentDone } from '@/domain/home';
+import { doneFirst, initialDay, monthByType, recentDone } from '@/domain/home';
 import type { IsoDate, WorkType } from '@/domain/types';
 import { gridColumns } from '@/domain/layout';
 import { dayCountLabel, inProgressFirst } from '@/domain/stats';
@@ -51,9 +52,9 @@ import { HomeEmpty } from './HomeEmpty';
 import { CoverShelf } from './CoverShelf';
 import { SectionHeader } from './SectionHeader';
 import { DayRecords } from './DayRecords';
-import { SoftCalendar } from './SoftCalendar';
+import { CoverCalendar } from './CoverCalendar';
 import { HomeHero } from './HomeHero';
-import { ReviewIssue } from './ReviewIssue';
+import { RecentReviews } from './RecentReviews';
 import { TodayQuoteCard } from './TodayQuoteCard';
 import { useThisMonth, useTodayQuote } from './useHomeModel';
 
@@ -72,7 +73,7 @@ const GLOW = 48;
 /**
  * W1 홈 (웹) — 달마다 다른 머리 문구 + "이번 달 책 N권, 영화 N편"
  * → 책 · 영화 목표 카드(이번 달 / 올해 중 고른 기간 하나)
- * → 지금 읽는 중·보는 중 → 이번 달 기록(개수 · 날짜 원 달력 | 고른 날의 기록)
+ * → 지금 읽는 중·보는 중 → 이번 달 기록(표지 달력 | 고른 날의 기록)
  * → 최근에 본 것·읽은 것 → 최근 리뷰 → 오늘의 문장. 기록이 없으면 23 빈 상태.
  * 데이터·규칙은 02 와 같음(회차 기준). + 버튼은 상단 메뉴의 "기록 추가".
  */
@@ -141,7 +142,7 @@ function Dashboard({ items }: { items: WorkListItem[] }) {
       </PageContainer>
 
       <PageContainer>
-        <ReviewIssue wide={twoColumn} />
+        <RecentReviews />
       </PageContainer>
     </View>
   );
@@ -349,7 +350,7 @@ function WorkLine({
         {by ? <Text color="textSecondary">{` · ${by}`}</Text> : null}
       </Text>
       {tag ? (
-        <Text variant="serifCaption" color="textSecondary" style={styles.tag}>
+        <Text variant="caption" color="textSecondary" style={styles.tag}>
           {tag}
         </Text>
       ) : null}
@@ -429,7 +430,7 @@ function InProgressCaption({ item, today }: { item: WorkListItem; today: IsoDate
   );
 }
 
-/** W1 이번 달 기록 — 왼쪽 개수 · 날짜 원 달력, 오른쪽 고른 날의 기록. 날짜를 누르면 그날로 */
+/** W1 이번 달 기록 — 왼쪽 표지 달력, 오른쪽 고른 날의 기록. 날짜를 누르면 그날로 */
 function MonthPanel({
   today,
   month,
@@ -439,51 +440,36 @@ function MonthPanel({
   month: ReturnType<typeof useThisMonth>;
   twoColumn: boolean;
 }) {
-  const { colors } = useTheme();
   const [picked, setPicked] = useState<IsoDate | null>(null);
-  const day = picked ?? initialDay(month.kinds.keys(), today);
-  const dayRecords = month.entries.filter((e) => e.date === day).map((e) => e.record);
+  // keys() 는 한 번 읽으면 비는 값이라 배열로 — 그대로 넘기면 다시 그릴 때 앞뒤 날을 못 찾음
+  const recordedDays = useMemo(() => [...month.kinds.keys()], [month.kinds]);
+  const day = picked ?? initialDay(recordedDays, today);
+  // 칸에는 표지 하나만 보이므로 끝낸 작품을 앞에
+  const byDate = useMemo(() => groupByDate(doneFirst(month.entries)), [month.entries]);
   return (
-    // 상자 없이 흰 바탕에 — 굵은 선 아래로 달력 | 고른 날
     <View style={styles.monthPanel}>
-      <View style={[styles.monthHead, { borderBottomColor: colors.pick }]}>
-        <Text
-          accessibilityRole="header"
-          accessibilityLabel={`${month.month}월 기록`}
-          variant="monthName">
-          {`${MONTH_NAMES_KO[month.month - 1]}.`}
-        </Text>
-        <Pressable
-          accessibilityRole="link"
-          onPress={() => openRecords({ mode: 'calendar' })}
-          style={styles.calendarLink}>
-          {({ hovered }: WebPressState) => (
-            <Text
-              variant="caption"
-              color="textSecondary"
-              style={hovered && { color: colors.text, textDecorationLine: 'underline' }}>
-              캘린더 보기 ›
-            </Text>
-          )}
-        </Pressable>
-      </View>
+      <SectionHeader
+        title={`${month.month}월 기록`}
+        link="캘린더 보기"
+        onLink={() => openRecords({ mode: 'calendar' })}
+      />
       <View style={[styles.monthBody, !twoColumn && styles.stackPair]}>
-        <View style={[styles.monthLeft, twoColumn && styles.calendarCol]}>
-          <SoftCalendar
+        <View style={twoColumn && styles.calendarCol}>
+          <CoverCalendar
             year={month.year}
             month={month.month}
-            kinds={month.kinds}
+            records={byDate}
             today={today}
             selected={day}
             onSelect={setPicked}
           />
         </View>
-        <View
-          style={[styles.dayCol, twoColumn && styles.dayColBeside, { borderColor: colors.border }]}>
+        <View style={twoColumn && styles.flex}>
           <DayRecords
             day={day}
-            records={dayRecords}
-            recordedDays={month.kinds.keys()}
+            records={byDate.get(day) ?? []}
+            recordedDays={recordedDays}
+            beside={twoColumn}
             today={today}
             onDay={setPicked}
           />
@@ -574,22 +560,6 @@ function RecentShelf({ items }: { items: WorkListItem[] }) {
   );
 }
 
-/** 달 기록 머리 — 한글로 적은 달 이름 + 마침표, 원티드 산스 굵게 */
-const MONTH_NAMES_KO = [
-  '일월',
-  '이월',
-  '삼월',
-  '사월',
-  '오월',
-  '유월',
-  '칠월',
-  '팔월',
-  '구월',
-  '시월',
-  '십일월',
-  '십이월',
-] as const;
-
 const styles = StyleSheet.create({
   scroll: { paddingTop: spacing.xxl, paddingBottom: 80 },
   error: { gap: spacing.md },
@@ -606,17 +576,7 @@ const styles = StyleSheet.create({
   stackPair: { flexDirection: 'column', alignItems: 'stretch' },
   flex: { flex: 1 },
   tinted: { padding: spacing.xl, gap: spacing.lg, borderRadius: radius.card },
-  monthPanel: { gap: spacing.xl },
-  // 누르는 영역 44 — 웹은 hitSlop 이 안 먹어 실제 크기로 키우고, 늘어난 만큼 바깥 여백을 당김
-  calendarLink: { minHeight: hitSize, marginVertical: -spacing.md, justifyContent: 'center' },
-  monthHead: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    gap: spacing.lg,
-    paddingBottom: spacing.md,
-    borderBottomWidth: 2,
-  },
+  monthPanel: { gap: spacing.lg },
   recentRow: { width: '100%' },
   recentCard: {
     alignItems: 'center',
@@ -657,19 +617,9 @@ const styles = StyleSheet.create({
   },
   barRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 20 },
   track: { flex: 1, height: 6, borderRadius: radius.pill, overflow: 'hidden' },
-  fill: { height: '100%', borderRadius: radius.pill },
-  // 세로선이 달력 마지막 날짜 원과 목록 글자 사이 가운데에 오도록:
-  // 달력 칸 안쪽 여백(원 바깥 약 9px) + gap 24 ≈ 선 오른쪽 여백 32
-  monthBody: { flexDirection: 'row', gap: spacing.xl, alignItems: 'flex-start' },
-  monthLeft: { gap: spacing.lg },
-  calendarCol: { width: 380 },
-  dayCol: { gap: spacing.sm, paddingTop: spacing.lg, borderTopWidth: 1 },
-  // 두 단일 때는 달력과 목록 사이 세로 1px 실선
-  dayColBeside: {
-    flex: 1,
-    paddingTop: 0,
-    borderTopWidth: 0,
-    borderLeftWidth: 1,
-    paddingLeft: spacing.xxl,
-  },
+  // 갈래 색을 반쯤 비치게 — 카드에서 숫자 한 줄이 먼저 보이고 막대는 은은하게
+  fill: { height: '100%', borderRadius: radius.pill, opacity: 0.55 },
+  // 선 없이 여백으로만 나눔
+  monthBody: { flexDirection: 'row', gap: 56, alignItems: 'stretch' },
+  calendarCol: { width: 420 },
 });

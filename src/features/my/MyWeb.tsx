@@ -322,6 +322,7 @@ function RecentQuotes() {
             text={q.text}
             theme={q.theme}
             compact
+            roomy
             footer={[q.work.title, quoteFooter(q.work.type, q)].join(' · ')}
             onPress={() => router.push({ pathname: '/work/[id]', params: { id: q.work.id } })}
             accessibilityHint="작품 상세로 가요"

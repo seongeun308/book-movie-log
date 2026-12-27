@@ -22,7 +22,7 @@ import {
 } from '@/domain/search';
 import { isWeb, type WebPressState } from '@/lib/responsive';
 import { useSearchQuery } from '@/lib/useSearchQuery';
-import { useWarmUpSearch, useWorkSearch } from '@/queries/works';
+import { useWarmUpSearch, useWorkSearch, warmUpSearchIfIdle } from '@/queries/works';
 import { useTheme } from '@/theme/ThemeProvider';
 import { plainButton } from '@/theme/buttons';
 import { field, hitSize, radius, shadow, spacing } from '@/theme/tokens';
@@ -158,6 +158,7 @@ export function HomeSearch() {
             setOpen(true);
           }}
           onFocus={() => {
+            warmUpSearchIfIdle();
             setFocused(true);
             setOpen(true);
           }}

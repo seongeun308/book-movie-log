@@ -14,7 +14,7 @@ import {
 
 import { Bars, RatioBar } from '@/components/charts/Bars';
 import { Donut } from '@/components/charts/Donut';
-import { LineChart } from '@/components/charts/LineChart';
+import { LineChart, type LineTip } from '@/components/charts/LineChart';
 import { CardGrid } from '@/components/CardGrid';
 import { Cover, COVER_ASPECT } from '@/components/Cover';
 import { Rail } from '@/components/Rail';
@@ -241,7 +241,7 @@ export function SummaryTile({ tile, big }: { tile: Tile; big?: boolean }) {
 
 // ───────────────────────── 기록 추이 ─────────────────────────
 
-/** 월별(날짜별) 기록 꺾은선 + 고른 점 설명. 웹은 오른쪽에 고른 칸 요약 패널 */
+/** 월별(날짜별) 기록 꺾은선 — 웹은 마우스를 따라 뜨는 작은 칸, 앱은 고른 점을 그래프 아래 한 줄로 설명 */
 export function TrendPanel({ m, wide }: { m: StatsModel; wide?: boolean }) {
   const { colors } = useTheme();
   const { period, scope } = m;
@@ -260,12 +260,18 @@ export function TrendPanel({ m, wide }: { m: StatsModel; wide?: boolean }) {
     values: points.map((p) => p[t]),
   }));
   const sel = points[selected];
+  const web = Platform.OS === 'web';
+  const tipOf = (i: number): LineTip => {
+    const [head = '', ...rest] = pointText(points[i]!, scope, period.view).split(' · ');
+    return { title: head, rows: rest.map((text, k) => ({ text, color: series[k]!.color })) };
+  };
   const chart = points.length ? (
     <LineChart
       labels={points.map((p) => p.label)}
       series={series}
-      selected={selected}
-      onSelect={(i) => setPicked({ key: periodKey, index: i })}
+      {...(web
+        ? { tip: tipOf }
+        : { selected, onSelect: (i: number) => setPicked({ key: periodKey, index: i }) })}
       describe={(i) => (points[i] ? pointText(points[i], scope, period.view) : '')}
       height={wide ? 240 : 180}
     />
@@ -275,41 +281,13 @@ export function TrendPanel({ m, wide }: { m: StatsModel; wide?: boolean }) {
   return (
     <Panel title={title} note={periodShortLabel(period)}>
       {scope === 'all' ? <Legend /> : null}
-      {wide ? (
-        <View style={styles.trendWide}>
-          <View style={styles.flex}>{chart}</View>
-          <View style={[styles.trendSide, { borderLeftColor: colors.border }]}>
-            {sel ? <SelectedSummary text={pointText(sel, scope, period.view)} /> : null}
-          </View>
-        </View>
-      ) : (
-        <>
-          {chart}
-          {sel ? (
-            <Text variant="bodyMedium" accessibilityLiveRegion="polite" style={styles.center}>
-              {pointText(sel, scope, period.view)}
-            </Text>
-          ) : null}
-        </>
-      )}
-    </Panel>
-  );
-}
-
-function SelectedSummary({ text }: { text: string }) {
-  const [head, ...rest] = text.split(' · ');
-  return (
-    <View style={styles.gapXs} accessibilityLiveRegion="polite">
-      <Text variant="caption" color="textSecondary">
-        선택한 {head?.includes('일') ? '날' : '달'}
-      </Text>
-      <Text variant="heading">{head}</Text>
-      {rest.map((r) => (
-        <Text key={r} variant="body">
-          {r}
+      {chart}
+      {!web && sel ? (
+        <Text variant="bodyMedium" accessibilityLiveRegion="polite" style={styles.center}>
+          {pointText(sel, scope, period.view)}
         </Text>
-      ))}
-    </View>
+      ) : null}
+    </Panel>
   );
 }
 
@@ -846,13 +824,6 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
   },
   tileHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
-  trendWide: { flexDirection: 'row', gap: spacing.lg, alignItems: 'stretch' },
-  trendSide: {
-    width: 200,
-    borderLeftWidth: 1,
-    paddingLeft: spacing.xl,
-    justifyContent: 'center',
-  },
   legend: { flexDirection: 'row', gap: spacing.md },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   donutRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg },

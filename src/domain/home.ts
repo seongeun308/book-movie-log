@@ -99,3 +99,11 @@ export function initialDay(recordedDates: Iterable<IsoDate>, today: IsoDate): Is
   for (const d of recordedDates) if (d <= today && (!best || d > best)) best = d;
   return best ?? today;
 }
+
+/** 끝낸 회차를 앞에 (나머지 순서는 그대로) — 달력 칸은 하루에 표지 하나만 보임 */
+export function doneFirst<T extends { status: RecordStatus }>(
+  entries: readonly { date: IsoDate; record: T }[],
+): { date: IsoDate; record: T }[] {
+  const done = (e: { record: T }) => Number(e.record.status === 'done');
+  return [...entries].sort((a, b) => done(b) - done(a));
+}

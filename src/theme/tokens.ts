@@ -221,16 +221,8 @@ export const typography = {
   /** 읽어야 하는 가장 작은 글자 — 웹 홈은 small(11) 대신 이것까지만 */
   label: { fontFamily: fonts.sansMedium, fontSize: 12, lineHeight: 16 },
   quote: { fontFamily: fonts.serif, fontSize: 17, lineHeight: 28 },
-  /** 웹 홈 달력 숫자 — 명조 Light 는 획이 가늘어 본문은 15 아래로 쓰지 않음 */
-  serifBody: { fontFamily: fonts.serif, fontSize: 15, lineHeight: 20 },
-  /** 웹 홈 상태 글씨("읽는 중") — 제목 · 저자보다 앞서지 않게 저자 글씨(13)와 같은 크기 */
-  serifCaption: { fontFamily: fonts.serif, fontSize: 13, lineHeight: 18 },
   /** 서재 벽에 바로 적은 연도("2026년") */
   wallYear: { fontFamily: fonts.sansBold, fontSize: 20, lineHeight: 28, letterSpacing: -0.3 },
-  /** 웹 홈 달 기록 머리("십이월.") — heroTitle(52)보다 작게 */
-  monthName: { fontFamily: fonts.sansBold, fontSize: 34, lineHeight: 42, letterSpacing: -0.8 },
-  /** 웹 홈 고른 날("21일") */
-  dayFigure: { fontFamily: fonts.serifBold, fontSize: 28, lineHeight: 36 },
   /** 홈 오늘의 문장 띠처럼 화면 폭을 다 쓰는 큰 문장 */
   quoteLarge: { fontFamily: fonts.serif, fontSize: 26, lineHeight: 44 },
   /** 웹 홈 머리의 달마다 다른 포인트 문구 — 화면에서 가장 큰 글자 (좁은 화면은 34/44 로 줄임) */

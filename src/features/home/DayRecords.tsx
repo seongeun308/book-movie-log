@@ -24,7 +24,7 @@ const NARROW = 480;
 
 /**
  * W1 이번 달 기록 — 고른 날의 기록. 큰 날짜 + 요일 · 앞뒤로 기록한 날로 넘기는 ‹ ›,
- * 줄마다 표지 · 제목 · 저자/감독 · 상태(명조 글씨) · 별점. 누르면 작품 상세.
+ * 줄마다 표지 · 제목 · 저자/감독 · 상태 · 별점. 누르면 작품 상세.
  */
 export function DayRecords({
   day,
@@ -35,7 +35,7 @@ export function DayRecords({
 }: {
   day: IsoDate;
   records: CalendarItem[];
-  recordedDays: Iterable<IsoDate>;
+  recordedDays: readonly IsoDate[];
   today: IsoDate;
   onDay: (day: IsoDate) => void;
 }) {
@@ -45,7 +45,7 @@ export function DayRecords({
     <View style={styles.root} accessibilityLiveRegion="polite" aria-live="polite">
       <View style={styles.head}>
         <View style={styles.date}>
-          <Text variant="dayFigure" style={numeric} accessibilityRole="header">
+          <Text variant="title" style={numeric} accessibilityRole="header">
             {`${d}일`}
           </Text>
           <Text variant="body" color="textSecondary">
@@ -73,7 +73,7 @@ export function DayRecords({
           <Text variant="caption" color="textSecondary">
             {prev
               ? '‹ 를 눌러 앞서 기록한 날로 가 보세요.'
-              : '달력에서 점이 찍힌 날을 눌러 보세요.'}
+              : '달력에서 표지가 놓인 날을 눌러 보세요.'}
           </Text>
         </View>
       )}
@@ -101,20 +101,18 @@ function Arrow({
       onPress={() => target && onDay(target)}
       style={({ hovered }: WebPressState) => [
         styles.arrow,
-        // 누를 수 있을 땐 정보선(borderStrong) · 본문 회색 화살표로 또렷하게, 못 누를 땐 옅게
-        { borderColor: target ? colors.borderStrong : colors.border },
-        hovered && target ? { backgroundColor: colors.surface } : null,
+        hovered && target ? { opacity: 0.6 } : null,
       ]}>
       <SymbolView
         name={`chevron.${dir}`}
-        tintColor={target ? colors.textSecondary : colors.textDisabled}
-        size={16}
+        tintColor={target ? colors.text : colors.borderStrong}
+        size={18}
       />
     </Pressable>
   );
 }
 
-/** 한 줄 — 작은 표지 | 제목 · 저자/감독 | 상태 | 별점. 상자 없이 가로 선으로만 나눔 */
+/** 한 줄 — 작은 표지 | 제목 · 저자/감독 | 상태 | 별점. 상자 · 선 없이 여백으로 나눔 */
 function Row({ item }: { item: CalendarItem }) {
   const { colors } = useTheme();
   const narrow = useWindowDimensions().width < NARROW;
@@ -123,10 +121,10 @@ function Row({ item }: { item: CalendarItem }) {
   const second = [by, item.round > 1 ? `${item.round}회차` : ''].filter(Boolean).join(' · ');
   const meta = (
     <>
-      {/* 상태는 고정 폭 열 가운데에 — 명조 글씨만 (상자 · 점 없이) */}
+      {/* 상태는 고정 폭 열 가운데에 */}
       <View style={styles.status}>
         {word ? (
-          <Text variant="serifCaption" color="textSecondary">
+          <Text variant="caption" color="textSecondary">
             {word}
           </Text>
         ) : null}
@@ -141,11 +139,7 @@ function Row({ item }: { item: CalendarItem }) {
       accessibilityRole="link"
       accessibilityLabel={`${[item.title, second, word].filter(Boolean).join(', ')} 상세`}
       onPress={() => router.push({ pathname: '/work/[id]', params: { id: item.workId } })}
-      style={({ hovered }: WebPressState) => [
-        styles.row,
-        { borderBottomColor: colors.border },
-        hovered && { backgroundColor: colors.tint },
-      ]}>
+      style={({ hovered }: WebPressState) => [styles.row, { opacity: hovered ? 0.7 : 1 }]}>
       {/* 흰 표지가 흰 바탕에 묻히지 않게 가는 테두리 */}
       <View style={[styles.cover, { borderColor: colors.border }]}>
         <Cover
@@ -179,7 +173,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.md,
     paddingVertical: spacing.sm,
-    borderBottomWidth: StyleSheet.hairlineWidth,
   },
   rowText: { flex: 1, minWidth: 0, gap: spacing.xxs },
   second: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
@@ -191,12 +184,11 @@ const styles = StyleSheet.create({
   root: { gap: spacing.lg },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   date: { flexDirection: 'row', alignItems: 'baseline', gap: spacing.sm },
-  arrows: { flexDirection: 'row', gap: spacing.xs },
+  // 화살표 그림이 줄 끝에 맞게 — 누르는 영역(44)의 남는 여백만큼 당김
+  arrows: { flexDirection: 'row', marginRight: -(hitSize - 18) / 2 },
   arrow: {
     width: hitSize,
     height: hitSize,
-    borderRadius: radius.pill,
-    borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },

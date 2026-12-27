@@ -29,7 +29,7 @@ export function StatusOptions({ type, statuses, value, onChange }: Props) {
             style={[
               styles.option,
               {
-                backgroundColor: selected ? colors[type] : colors.surface,
+                backgroundColor: selected ? colors[type] : colors.card,
                 borderColor: selected ? colors[type] : colors.border,
               },
             ]}>

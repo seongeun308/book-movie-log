@@ -25,6 +25,7 @@ import { recapCountLine, type YearRecap } from '@/domain/recap';
 import { formatPages } from '@/domain/statsCharts';
 import { isWeb, type WebPressState } from '@/lib/responsive';
 import { useTheme } from '@/theme/ThemeProvider';
+import { outlineButton } from '@/theme/buttons';
 import { radius, spacing } from '@/theme/tokens';
 
 import { RecapShare } from './RecapShare';
@@ -258,7 +259,8 @@ function NavButton({
       onPress={onPress}
       style={({ hovered }: WebPressState) => [
         styles.nav,
-        { backgroundColor: hovered ? colors.border : colors.surface, opacity: disabled ? 0.4 : 1 },
+        outlineButton(colors, hovered),
+        { opacity: disabled ? 0.4 : 1 },
       ]}>
       <SymbolView name={icon} tintColor={colors.text} size={16} />
     </Pressable>

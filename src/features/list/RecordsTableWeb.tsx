@@ -43,6 +43,7 @@ import type { WebPressState } from '@/lib/responsive';
 import { useDebouncedValue } from '@/lib/useDebouncedValue';
 import { useMyRecordSearch, useWorkList } from '@/queries/workList';
 import { useTheme } from '@/theme/ThemeProvider';
+import { outlineButton } from '@/theme/buttons';
 import { fonts, numeric, radius, spacing } from '@/theme/tokens';
 
 import { FilterButton } from './FilterButton';
@@ -520,10 +521,7 @@ function PageButton({
       onPress={onPress}
       style={({ hovered }: WebPressState) => [
         styles.pageButton,
-        {
-          borderColor: colors.border,
-          backgroundColor: hovered && !disabled ? colors.surface : colors.card,
-        },
+        outlineButton(colors, hovered && !disabled),
       ]}>
       <Text variant="caption" color={disabled ? 'textDisabled' : 'text'}>
         {label}

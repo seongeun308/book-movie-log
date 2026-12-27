@@ -29,6 +29,7 @@ import { createdDate } from '@/lib/date';
 import type { WebPressState } from '@/lib/responsive';
 import { useAllReviews, type ReviewFeedItem } from '@/queries/reviews';
 import { useTheme } from '@/theme/ThemeProvider';
+import { outlineButton } from '@/theme/buttons';
 import { radius, spacing } from '@/theme/tokens';
 
 import { SCOPE_OPTIONS } from './scopeOptions';
@@ -243,7 +244,7 @@ function FeedCard({ item }: { item: ReviewFeedItem }) {
             onPress={() => setRevealed(true)}
             style={({ hovered }: WebPressState) => [
               styles.spoiler,
-              { backgroundColor: hovered ? colors.border : colors.surface },
+              outlineButton(colors, hovered),
             ]}>
             <SymbolView name="eye.slash" tintColor={colors.textSecondary} size={16} />
             <Text variant="caption" color="textSecondary">

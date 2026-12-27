@@ -13,6 +13,7 @@ import {
 import type { WebPressState } from '@/lib/responsive';
 import { useWorkSearch } from '@/queries/works';
 import { useTheme } from '@/theme/ThemeProvider';
+import { outlineButton, plainButton } from '@/theme/buttons';
 import { radius, shadow, spacing } from '@/theme/tokens';
 
 import { SearchedPeople } from '@/features/person/SearchedPeople';
@@ -117,7 +118,7 @@ export function HeaderSearchSuggest({
                 onPress={() => add(item)}
                 style={({ hovered }: WebPressState) => [
                   styles.add,
-                  { backgroundColor: hovered ? colors.border : colors.surface },
+                  outlineButton(colors, hovered),
                 ]}>
                 <SymbolView name="plus" tintColor={colors.text} size={16} />
               </Pressable>
@@ -141,10 +142,7 @@ export function HeaderSearchSuggest({
         <Pressable
           accessibilityRole="link"
           onPress={onSeeAll}
-          style={({ hovered }: WebPressState) => [
-            styles.footerBtn,
-            hovered && { backgroundColor: colors.surface },
-          ]}>
+          style={({ hovered }: WebPressState) => [styles.footerBtn, plainButton(hovered)]}>
           <Text variant="caption" numberOfLines={1}>
             &ldquo;{query}&rdquo; 검색 결과 모두 보기
           </Text>
@@ -155,10 +153,7 @@ export function HeaderSearchSuggest({
             onClose();
             goManual();
           }}
-          style={({ hovered }: WebPressState) => [
-            styles.footerBtn,
-            hovered && { backgroundColor: colors.surface },
-          ]}>
+          style={({ hovered }: WebPressState) => [styles.footerBtn, plainButton(hovered)]}>
           <Text variant="caption" color="textSecondary">
             직접 등록하기
           </Text>

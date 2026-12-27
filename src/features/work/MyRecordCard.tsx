@@ -13,6 +13,7 @@ import { showSaveError } from '@/lib/saveError';
 import { useSetRating, type RoundRecord, type WorkInfo } from '@/queries/records';
 import { RoundProgress } from '@/features/progress/RoundProgress';
 import { useTheme } from '@/theme/ThemeProvider';
+import { outlineButton } from '@/theme/buttons';
 import { radius, spacing } from '@/theme/tokens';
 
 import { RoundMeta } from './RoundMeta';
@@ -65,7 +66,7 @@ export function MyRecordCard({ work, records, selected, onSelect, onAddRound }: 
           accessibilityLabel={`${selected.round}회차, 총 ${records.length}회. 회차 고르기`}
           accessibilityState={{ expanded: open }}
           onPress={() => setOpen((v) => !v)}
-          style={[styles.roundButton, { backgroundColor: colors.surface }]}>
+          style={[styles.roundButton, outlineButton(colors)]}>
           <Text variant="bodyMedium">
             {selected.round}회차 / 총 {records.length}회
           </Text>

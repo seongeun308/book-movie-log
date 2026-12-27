@@ -27,6 +27,7 @@ import { useOnceNotice } from '@/queries/notices';
 import { useWorkDetail, type WorkDetail } from '@/queries/records';
 import { useWorkQuotes, useWorkReviews } from '@/queries/reviews';
 import { useTheme } from '@/theme/ThemeProvider';
+import { plainButton } from '@/theme/buttons';
 import { hitSize, radius, spacing } from '@/theme/tokens';
 
 import { ExportCard } from './ExportCard';
@@ -218,10 +219,7 @@ function Shell({
           accessibilityRole="button"
           accessibilityLabel="닫기"
           onPress={closeModal}
-          style={({ hovered }: WebPressState) => [
-            styles.close,
-            { backgroundColor: hovered ? colors.surface : 'transparent' },
-          ]}>
+          style={({ hovered }: WebPressState) => [styles.close, plainButton(hovered)]}>
           <SymbolView name="xmark" tintColor={colors.textSecondary} size={18} />
         </Pressable>
       </View>

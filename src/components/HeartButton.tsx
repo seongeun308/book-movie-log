@@ -68,9 +68,8 @@ export function HeartButton({ title, favorite, onPress, busy, disabled, size = 2
       }}
       style={({ pressed, hovered }: WebPressState) => [
         styles.button,
-        hovered && { backgroundColor: colors.surface },
         style,
-        pressed && styles.pressed,
+        (hovered || pressed) && styles.pressed,
       ]}>
       {busy ? (
         <ActivityIndicator color={colors.textSecondary} />

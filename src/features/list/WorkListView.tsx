@@ -41,6 +41,7 @@ import {
 } from '@/domain/workList';
 import type { RecordSearchKind } from '@/queries/workList';
 import { useTheme } from '@/theme/ThemeProvider';
+import { outlineButton } from '@/theme/buttons';
 import { fonts, radius, spacing } from '@/theme/tokens';
 
 import { FilterSheet } from './FilterSheet';
@@ -199,10 +200,9 @@ export function WorkListView({
           hitSlop={6}
           style={({ pressed }) => [
             styles.filterButton,
-            {
-              backgroundColor: filterCount ? colors.primary : colors.surface,
-              opacity: pressed ? 0.75 : 1,
-            },
+            outlineButton(colors),
+            filterCount > 0 && { backgroundColor: colors.primary, borderColor: colors.primary },
+            { opacity: pressed ? 0.75 : 1 },
           ]}>
           <SymbolView
             name="line.3.horizontal.decrease"
@@ -228,10 +228,7 @@ export function WorkListView({
           accessibilityLabel={view === 'list' ? '그리드형으로 보기' : '리스트형으로 보기'}
           onPress={() => setView(view === 'list' ? 'grid' : 'list')}
           hitSlop={6}
-          style={({ pressed }) => [
-            styles.iconButton,
-            { backgroundColor: colors.surface, opacity: pressed ? 0.75 : 1 },
-          ]}>
+          style={({ pressed }) => [styles.iconButton, outlineButton(colors, pressed)]}>
           <SymbolView
             name={view === 'list' ? 'square.grid.3x3' : 'list.bullet'}
             tintColor={colors.text}

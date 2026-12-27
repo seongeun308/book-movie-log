@@ -15,6 +15,7 @@ import {
   EXPORT_RATIOS,
 } from '@/domain/exportCard';
 import { useTheme } from '@/theme/ThemeProvider';
+import { outlineButton } from '@/theme/buttons';
 import { hitSize, radius, spacing } from '@/theme/tokens';
 
 import type { ExportModel } from './useExportModel';
@@ -177,10 +178,7 @@ function StepButton({
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
-      style={({ pressed }) => [
-        styles.step,
-        { backgroundColor: colors.surface, opacity: pressed ? 0.7 : 1 },
-      ]}>
+      style={({ pressed }) => [styles.step, outlineButton(colors, pressed)]}>
       <SymbolView name={icon} size={16} tintColor={colors.text} />
     </Pressable>
   );

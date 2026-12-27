@@ -18,6 +18,7 @@ import { parseDecorTab } from '@/domain/decor';
 import { Alert } from '@/lib/alert';
 import type { WebPressState } from '@/lib/responsive';
 import { useTheme } from '@/theme/ThemeProvider';
+import { plainButton } from '@/theme/buttons';
 import { radius, spacing } from '@/theme/tokens';
 
 import { DECOR_TABS, DecorOptions } from './DecorParts';
@@ -68,10 +69,7 @@ export function DecorModal() {
           accessibilityRole="button"
           accessibilityLabel="닫기"
           onPress={cancel}
-          style={({ hovered }: WebPressState) => [
-            styles.close,
-            { backgroundColor: hovered ? colors.surface : 'transparent' },
-          ]}>
+          style={({ hovered }: WebPressState) => [styles.close, plainButton(hovered)]}>
           <SymbolView name="xmark" tintColor={colors.textSecondary} size={18} />
         </Pressable>
       </View>

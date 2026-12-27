@@ -11,6 +11,7 @@ import Animated from 'react-native-reanimated';
 import { usePressScale } from '@/components/motion/usePressScale';
 
 import { useTheme } from '@/theme/ThemeProvider';
+import { outlineButton } from '@/theme/buttons';
 import { hitSize, radius, spacing } from '@/theme/tokens';
 
 import { Text } from './Text';
@@ -43,7 +44,7 @@ export function Button({
   const press = usePressScale({ onPressIn, onPressOut, opacity: isDisabled ? 0.45 : 1 });
   const bg = {
     primary: colors.primary,
-    secondary: colors.surface,
+    secondary: colors.card,
     ghost: 'transparent',
     danger: colors.danger,
   }[variant];
@@ -58,7 +59,14 @@ export function Button({
       disabled={isDisabled}
       onPressIn={press.onPressIn}
       onPressOut={press.onPressOut}
-      style={[styles.base, { backgroundColor: bg }, fullWidth && styles.full, style, press.style]}
+      style={[
+        styles.base,
+        { backgroundColor: bg },
+        variant === 'secondary' && outlineButton(colors),
+        fullWidth && styles.full,
+        style,
+        press.style,
+      ]}
       {...rest}>
       {loading ? (
         <ActivityIndicator color={colors[fg]} />

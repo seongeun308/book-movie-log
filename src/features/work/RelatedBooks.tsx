@@ -14,6 +14,7 @@ import type { WebPressState } from '@/lib/responsive';
 import { useAuthor, useMyBookWorks } from '@/queries/people';
 import type { EditionDetail, WorkInfo } from '@/queries/records';
 import { useTheme } from '@/theme/ThemeProvider';
+import { plainButton } from '@/theme/buttons';
 import { radius, spacing } from '@/theme/tokens';
 
 type Layout = 'app' | 'web';
@@ -163,7 +164,7 @@ export function RelatedBookList({ related, layout }: { related: RelatedBooks; la
           hitSlop={8}
           style={({ hovered, pressed }: WebPressState) => [
             styles.more,
-            (hovered || pressed) && { backgroundColor: colors.surface },
+            plainButton(hovered || pressed),
           ]}>
           <Text variant="caption" color="textSecondary">
             {related.more.label} ›

@@ -8,6 +8,7 @@ import {
   formatMinutes,
   formatPages,
   genreDonut,
+  initialPoint,
   genreMix,
   momentsOf,
   pointText,
@@ -136,6 +137,15 @@ describe('기록 추이', () => {
     const m = trendPoints([], periodOf('month', '2026-02-10'), '2026-12-08');
     expect(m).toHaveLength(28);
     expect(m.at(-1)?.key).toBe('2026-02-28');
+  });
+
+  it('처음 고른 점은 기록이 있는 마지막 칸', () => {
+    const at = (key: string, movie: number, book: number) => ({ key, label: key, movie, book });
+    const pts = [at('a', 1, 0), at('b', 0, 2), at('c', 0, 0)];
+    expect(initialPoint(pts, 'all')).toBe(1);
+    expect(initialPoint(pts, 'movie')).toBe(0);
+    expect(initialPoint([at('a', 0, 0), at('b', 0, 0)], 'all')).toBe(1);
+    expect(initialPoint([], 'all')).toBe(-1);
   });
 
   it('점 설명', () => {

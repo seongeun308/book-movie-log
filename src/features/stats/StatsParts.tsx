@@ -28,6 +28,7 @@ import {
   formatPages,
   genreDonut,
   genreMix,
+  initialPoint,
   momentsOf,
   pointText,
   ratingHistogram,
@@ -250,7 +251,7 @@ export function TrendPanel({ m, wide }: { m: StatsModel; wide?: boolean }) {
       : trendPoints(m.overview.data.timeline, period, m.today);
   const [picked, setPicked] = useState<{ key: string; index: number } | null>(null);
   const periodKey = period.view === 'all' ? 'all' : period.from;
-  const selected = picked && picked.key === periodKey ? picked.index : points.length - 1;
+  const selected = picked && picked.key === periodKey ? picked.index : initialPoint(points, scope);
   if (period.view === 'all') return null;
   const title = trendTitle(period.view);
   const series = typesOf(scope).map((t) => ({
@@ -277,7 +278,7 @@ export function TrendPanel({ m, wide }: { m: StatsModel; wide?: boolean }) {
       {wide ? (
         <View style={styles.trendWide}>
           <View style={styles.flex}>{chart}</View>
-          <View style={[styles.trendSide, { backgroundColor: colors.surface }]}>
+          <View style={[styles.trendSide, { borderLeftColor: colors.border }]}>
             {sel ? <SelectedSummary text={pointText(sel, scope, period.view)} /> : null}
           </View>
         </View>
@@ -535,7 +536,7 @@ function KeywordPanel({
   style?: StyleProp<ViewStyle>;
   plain?: boolean;
 }) {
-  const { colors, scheme } = useTheme();
+  const { scheme } = useTheme();
   const o = m.overview.data;
   const words = o ? tasteKeywords(o.genres, m.scope) : [];
   const mix = o ? genreMix(o.genres) : [];
@@ -546,9 +547,9 @@ function KeywordPanel({
           {words.map((w) => {
             const g = mix.find((x) => x.name === w);
             return (
-              <View key={w} style={[styles.chip, { backgroundColor: colors.surface }]}>
+              <View key={w} style={styles.chip}>
                 {g ? <Dot color={genreColor(g.genre, scheme)} /> : null}
-                <Text variant="bodyMedium"># {w}</Text>
+                <Text variant="bodyMedium">{w}</Text>
               </View>
             );
           })}
@@ -785,8 +786,8 @@ export function MomentsPanel({ m, wide }: { m: StatsModel; wide?: boolean }) {
         styles.moment,
         wide && styles.momentWide,
         {
-          backgroundColor: colors.surface,
-          borderColor: hovered && mo.workId ? colors.borderStrong : 'transparent',
+          backgroundColor: colors.card,
+          borderColor: hovered && mo.workId ? colors.borderStrong : colors.border,
         },
       ]}>
       <Text variant="small" color="textSecondary">
@@ -848,8 +849,8 @@ const styles = StyleSheet.create({
   trendWide: { flexDirection: 'row', gap: spacing.lg, alignItems: 'stretch' },
   trendSide: {
     width: 200,
-    borderRadius: radius.card,
-    padding: spacing.lg,
+    borderLeftWidth: 1,
+    paddingLeft: spacing.xl,
     justifyContent: 'center',
   },
   legend: { flexDirection: 'row', gap: spacing.md },
@@ -868,14 +869,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.xs,
   },
   rank: { width: 16 },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', columnGap: spacing.lg, rowGap: spacing.sm },
   chip: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.xs,
-    borderRadius: radius.pill,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs,
   },
   stripItem: { width: STRIP_COVER, gap: 2 },
   moment: {

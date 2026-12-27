@@ -8,7 +8,7 @@ import type { useThisMonth } from './useHomeModel';
 
 /**
  * W1 홈 머리 — 잡지 표지처럼. 작은 "12월," + 달마다 다른 큰 포인트 문구, 크게 띄운 아래에
- * 한 줄 요약(명조). 이번 달 · 올해 목표는 바로 아래 책 · 영화 카드(HomeWeb)가 보여 줌.
+ * 한 줄 요약(명조). 목표는 바로 아래 책 · 영화 카드(HomeWeb)가 보여 줌.
  */
 export function HomeHero({
   month,

@@ -8,7 +8,6 @@ import {
   parseGoalTarget,
   progressLabel,
   projectedYearTotal,
-  yearGoalLine,
   yearGoalMismatch,
   type Goal,
 } from './goal';
@@ -63,16 +62,6 @@ describe('progressLabel', () => {
     expect(progressLabel(book!)).toBe('3 / 30권');
     const [, movie] = goalProgress([], rounds, 2026);
     expect(progressLabel(movie!)).toBe('5편 · 목표 없음');
-  });
-});
-
-describe('yearGoalLine', () => {
-  it('목표 중 몇 권, 채우면 알려 주고, 목표가 없으면 완료 수만', () => {
-    const [book, movie] = goalProgress(goals, rounds, 2026);
-    expect(yearGoalLine(book!)).toBe('올해 30권 중 3권');
-    expect(yearGoalLine(movie!)).toBe('올해 5편, 목표 4편을 채웠어요');
-    const [, none] = goalProgress([], rounds, 2026);
-    expect(yearGoalLine(none!)).toBe('올해 5편');
   });
 });
 

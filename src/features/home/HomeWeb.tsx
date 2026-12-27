@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { useState, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import {
   Pressable,
   ScrollView,
@@ -21,12 +21,19 @@ import { Reveal } from '@/components/motion/Reveal';
 import { PageContainer } from '@/components/PageContainer';
 import { Text } from '@/components/Text';
 import { TextButton } from '@/components/TextButton';
+import { TextTabs } from '@/components/TextTabs';
+import {
+  calendarEntries,
+  periodOf,
+  type CalendarEntry,
+  type CalendarItem,
+} from '@/domain/calendar';
 import { initialDay, monthByType, recentDone } from '@/domain/home';
 import type { IsoDate, WorkType } from '@/domain/types';
 import { gridColumns } from '@/domain/layout';
 import { dayCountLabel, inProgressFirst } from '@/domain/stats';
 import { readingProgress } from '@/domain/progress';
-import { yearGoalLine, type GoalProgress } from '@/domain/goal';
+import type { GoalProgress } from '@/domain/goal';
 import type { WorkListItem } from '@/domain/workList';
 import { openGoals } from '@/features/goals/openGoals';
 import { ProgressBar } from '@/features/progress/ProgressBar';
@@ -34,6 +41,7 @@ import { openProgress } from '@/features/progress/openProgress';
 import { openRecords } from '@/features/records/openRecords';
 import { today as todayIso } from '@/lib/date';
 import type { WebPressState } from '@/lib/responsive';
+import { useCalendarItems } from '@/queries/calendar';
 import { useGoalProgress, useMonthGoalProgress } from '@/queries/goals';
 import { useWorkList } from '@/queries/workList';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -63,7 +71,7 @@ const GLOW = 48;
 
 /**
  * W1 홈 (웹) — 달마다 다른 머리 문구 + "이번 달 책 N권, 영화 N편"
- * → 이번 달 책 · 영화 카드(기록 목록 + 다 읽은/본 막대) · 올해 목표
+ * → 책 · 영화 목표 카드(이번 달 / 올해 중 고른 기간 하나)
  * → 지금 읽는 중·보는 중 → 이번 달 기록(개수 · 날짜 원 달력 | 고른 날의 기록)
  * → 최근에 본 것·읽은 것 → 최근 리뷰 → 오늘의 문장. 기록이 없으면 23 빈 상태.
  * 데이터·규칙은 02 와 같음(회차 기준). + 버튼은 상단 메뉴의 "기록 추가".
@@ -107,10 +115,6 @@ function Dashboard({ items }: { items: WorkListItem[] }) {
   const { width } = useWindowDimensions();
   const twoColumn = width >= TWO_COLUMN;
   const month = useThisMonth(today);
-  // 책 · 영화 카드 — 굵은 한 줄 · 막대는 이번 달 목표, 맨 아래 줄은 올해 목표
-  const year = Number(today.slice(0, 4));
-  const goals = useMonthGoalProgress(year, Number(today.slice(5, 7)));
-  const yearGoals = useGoalProgress(year);
 
   return (
     <View style={styles.sections}>
@@ -118,25 +122,8 @@ function Dashboard({ items }: { items: WorkListItem[] }) {
         <HomeHero month={month} wide={twoColumn} />
       </PageContainer>
 
-      <PageContainer style={[styles.pair, !twoColumn && styles.stackPair]}>
-        <TypeCard
-          type="book"
-          entries={month.entries}
-          loaded={month.loaded}
-          goal={goals.loaded ? goals.progress.find((p) => p.type === 'book') : undefined}
-          yearGoal={
-            yearGoals.loaded ? yearGoals.progress.find((p) => p.type === 'book') : undefined
-          }
-        />
-        <TypeCard
-          type="movie"
-          entries={month.entries}
-          loaded={month.loaded}
-          goal={goals.loaded ? goals.progress.find((p) => p.type === 'movie') : undefined}
-          yearGoal={
-            yearGoals.loaded ? yearGoals.progress.find((p) => p.type === 'movie') : undefined
-          }
-        />
+      <PageContainer>
+        <GoalSection today={today} wide={twoColumn} />
       </PageContainer>
 
       <QuoteBand today={today} wide={twoColumn} />
@@ -178,8 +165,8 @@ function DashboardSkeleton() {
         <Skeleton width={200} height={20} style={styles.skeletonTitle} />
       </PageContainer>
       <PageContainer style={[styles.pair, !twoColumn && styles.stackPair]}>
-        <Skeleton height={261} radius={radius.card} style={styles.flex} />
-        <Skeleton height={261} radius={radius.card} style={styles.flex} />
+        <Skeleton height={214} radius={radius.card} style={styles.flex} />
+        <Skeleton height={214} radius={radius.card} style={styles.flex} />
       </PageContainer>
       <PageContainer style={styles.section}>
         <Skeleton width={160} height={20} />
@@ -197,160 +184,143 @@ function DashboardSkeleton() {
 }
 
 const TYPE_WORD = {
-  book: {
-    name: '책',
-    unit: '권',
-    done: '다 읽은',
-    doing: '읽는 중',
-    finish: '다 읽었어요',
-    none: '이번 달 기록한 책이 없어요',
-  },
-  movie: {
-    name: '영화',
-    unit: '편',
-    done: '다 본',
-    doing: '보는 중',
-    finish: '다 봤어요',
-    none: '이번 달 기록한 영화가 없어요',
-  },
+  book: { name: '책', unit: '권', doing: '읽는 중', finish: '다 읽었어요' },
+  movie: { name: '영화', unit: '편', doing: '보는 중', finish: '다 봤어요' },
 } as const;
 /** 책 · 영화 카드에 보이는 기록 줄 수 — 나머지는 "외 N권" */
 const TYPE_ROWS = 3;
 
-/** 카드의 굵은 한 줄 — 목표가 있으면 목표 대비, 없으면 이번 달 기록 중 다 읽은/본 수 */
-function cardHeadline(type: WorkType, goal: GoalProgress, recorded: number, done: number): string {
-  const { unit, finish, none } = TYPE_WORD[type];
-  if (goal.target != null) {
-    if (!goal.done) return `목표 ${goal.target}${unit}, 아직 0${unit}이에요`;
-    return goal.done >= goal.target
-      ? `목표 ${goal.target}${unit}을 채웠어요`
-      : `목표 ${goal.target}${unit} 중 ${goal.done}${unit}을 ${finish}`;
-  }
-  if (!recorded) return none;
-  return done
-    ? `${recorded}${unit} 중 ${done}${unit}을 ${finish}`
-    : `${recorded}${unit}을 기록했어요`;
-}
+type GoalView = 'month' | 'year';
+const GOAL_VIEWS = [
+  { value: 'month', label: '이번 달' },
+  { value: 'year', label: '올해' },
+] as const satisfies readonly { value: GoalView; label: string }[];
 
 /**
- * W1 이번 달 책 / 영화 목표 현황 — 테두리 없이 옅은 그림자 카드.
- * 작은 안내 줄 → 굵은 한 줄 → 막대 → 이번 달 기록한 작품(완료 먼저, 읽는/보는 중은 꼬리표)
- * → 맨 아래 올해 목표 한 줄 + 목표 고치기
+ * W1 책 / 영화 목표 현황 — 이번 달과 올해를 섞지 않고 고른 기간 하나만 (숫자 · 막대 · 작품 목록 모두 그 기간).
+ * 처음에는 목표를 정한 쪽을 보여 줌 — 둘 다 있거나 둘 다 없으면 이번 달.
  */
+function GoalSection({ today, wide }: { today: IsoDate; wide: boolean }) {
+  const year = Number(today.slice(0, 4));
+  const monthGoals = useMonthGoalProgress(year, Number(today.slice(5, 7)));
+  const yearGoals = useGoalProgress(year);
+  const [picked, setPicked] = useState<GoalView | null>(null);
+
+  const loaded = monthGoals.loaded && yearGoals.loaded;
+  const hasMonthGoal = monthGoals.progress.some((p) => p.target !== null);
+  const view = picked ?? (!hasMonthGoal && yearGoals.hasGoal ? 'year' : 'month');
+  const goals = view === 'year' ? yearGoals : monthGoals;
+
+  const period = periodOf(view, today);
+  const calendar = useCalendarItems(period.from, period.to);
+  const entries = useMemo(
+    () => (calendar.data ? calendarEntries(calendar.data, period.from, period.to) : null),
+    [calendar.data, period.from, period.to],
+  );
+
+  return (
+    <View style={styles.goalSection}>
+      <View>
+        <TextTabs
+          label="목표 기간"
+          options={GOAL_VIEWS}
+          value={loaded ? view : null}
+          onChange={setPicked}
+          underline
+        />
+        <View style={styles.goalEdit}>
+          <TextButton
+            action
+            label={hasMonthGoal || yearGoals.hasGoal ? '목표 고치기' : '목표 정하기'}
+            onPress={openGoals}
+          />
+        </View>
+      </View>
+      <View style={[styles.pair, !wide && styles.stackPair]}>
+        {(['book', 'movie'] as const).map((type) => (
+          <TypeCard
+            key={type}
+            type={type}
+            entries={entries}
+            goal={loaded ? goals.progress.find((p) => p.type === type) : undefined}
+          />
+        ))}
+      </View>
+    </View>
+  );
+}
+
+/** 카드의 굵은 한 줄 — 목표가 있으면 목표 대비, 없으면 완료 수만 */
+function cardHeadline(type: WorkType, goal: GoalProgress): string {
+  const { unit, finish } = TYPE_WORD[type];
+  if (goal.target === null) {
+    return goal.done ? `${goal.done}${unit}을 ${finish}` : `아직 0${unit}이에요`;
+  }
+  if (!goal.done) return `목표 ${goal.target}${unit}, 아직 0${unit}이에요`;
+  return goal.achieved
+    ? `목표 ${goal.target}${unit}을 채웠어요`
+    : `목표 ${goal.target}${unit} 중 ${goal.done}${unit}을 ${finish}`;
+}
+
+/** 책 / 영화 카드 — 테두리 없이 옅은 그림자. 굵은 한 줄 → 목표 막대 → 그 기간에 기록한 작품(완료 먼저) */
 function TypeCard({
   type,
   entries,
-  loaded,
   goal,
-  yearGoal,
 }: {
   type: WorkType;
-  entries: ReturnType<typeof useThisMonth>['entries'];
-  loaded: boolean;
-  /** 이번 달 목표 진행 (목표를 불러오기 전이면 undefined) */
+  /** 고른 기간의 회차들 (불러오기 전이면 null) */
+  entries: CalendarEntry<CalendarItem>[] | null;
+  /** 고른 기간의 목표 진행 (불러오기 전이면 undefined) */
   goal: GoalProgress | undefined;
-  yearGoal: GoalProgress | undefined;
 }) {
   const { colors } = useTheme();
   const word = TYPE_WORD[type];
-  const { items, total, done } = monthByType(entries, type);
+  const { items, total } = monthByType(entries ?? [], type);
   const rest = total - TYPE_ROWS;
-  const hasGoal = goal?.target != null || yearGoal?.target != null;
   return (
     <View style={[styles.typeCard, { backgroundColor: colors.card }]}>
       <View style={styles.typeHead}>
         <Text variant="caption" color="textSecondary">
-          {goal?.target != null ? `이번 달 ${word.name} 목표` : `이번 달 ${word.name}`}
+          {word.name}
         </Text>
         <Text variant="heading" accessibilityRole="header" style={numeric}>
-          {loaded && goal ? cardHeadline(type, goal, total, done) : ' '}
+          {goal ? cardHeadline(type, goal) : ' '}
         </Text>
       </View>
-      <GoalBarRow type={type} goal={goal} recorded={total} done={done} />
+      <View style={styles.barRow}>
+        {!goal ? null : goal.target === null ? (
+          <Text variant="caption" color="textSecondary">
+            정한 목표가 없어요
+          </Text>
+        ) : (
+          // 숫자는 위의 굵은 한 줄이 말하므로 막대는 읽어 주지 않음
+          <View aria-hidden style={[styles.track, { backgroundColor: colors.surface }]}>
+            <View
+              style={[
+                styles.fill,
+                { width: `${goal.ratio * 100}%`, backgroundColor: colors[type] },
+              ]}
+            />
+          </View>
+        )}
+      </View>
       <View style={styles.typeList}>
-        {loaded &&
-          items
-            .slice(0, TYPE_ROWS)
-            .map((r) => (
-              <WorkLine
-                key={r.recordId}
-                workId={r.workId}
-                title={r.title}
-                creators={r.creators}
-                tag={r.status === 'in_progress' ? word.doing : undefined}
-              />
-            ))}
+        {items.slice(0, TYPE_ROWS).map((r) => (
+          <WorkLine
+            key={r.recordId}
+            workId={r.workId}
+            title={r.title}
+            creators={r.creators}
+            tag={r.status === 'in_progress' ? word.doing : undefined}
+          />
+        ))}
         {rest > 0 ? (
           <Text variant="caption" color="textSecondary">
             {`외 ${rest}${word.unit}`}
           </Text>
         ) : null}
       </View>
-      <View style={[styles.goalFoot, { borderTopColor: colors.border }]}>
-        {goal && yearGoal ? (
-          <>
-            <Text color="textSecondary" style={[styles.flex, numeric]}>
-              {yearGoalLine(yearGoal)}
-            </Text>
-            <TextButton
-              action
-              label={hasGoal ? '목표 고치기' : '목표 정하기'}
-              accessibilityLabel={`${word.name} 목표 ${hasGoal ? '고치기' : '정하기'}`}
-              onPress={openGoals}
-            />
-          </>
-        ) : null}
-      </View>
-    </View>
-  );
-}
-
-/**
- * 굵은 한 줄 아래 막대 — 이번 달 목표가 있으면 목표 대비 다 읽은/본 수,
- * 없으면 이번 달 기록 중 다 읽은/본 수
- */
-function GoalBarRow({
-  type,
-  goal,
-  recorded,
-  done,
-}: {
-  type: WorkType;
-  goal: GoalProgress | undefined;
-  recorded: number;
-  done: number;
-}) {
-  const { colors } = useTheme();
-  const word = TYPE_WORD[type];
-  if (!goal) return <View style={styles.barRow} />;
-  const hasGoal = goal.target != null;
-  const ratio = hasGoal ? goal.ratio : recorded ? done / recorded : 0;
-  const figure = hasGoal
-    ? `${goal.done}/${goal.target}${word.unit}`
-    : `${done}/${recorded}${word.unit}`;
-  return (
-    <View
-      accessible
-      accessibilityLabel={
-        hasGoal
-          ? `이번 달 ${word.name} 목표 ${goal.target}${word.unit} 중 ${word.done} ${goal.done}${word.unit}`
-          : `이번 달 기록한 ${word.name} ${recorded}${word.unit} 중 ${word.done} ${done}${word.unit}`
-      }
-      style={styles.barRow}>
-      <View style={[styles.track, { backgroundColor: colors.surface }]}>
-        <View
-          style={[
-            styles.fill,
-            {
-              width: `${ratio * 100}%`,
-              backgroundColor: type === 'book' ? colors.book : colors.movie,
-            },
-          ]}
-        />
-      </View>
-      <Text variant="caption" color="textSecondary" style={numeric}>
-        {figure}
-      </Text>
     </View>
   );
 }
@@ -630,6 +600,9 @@ const styles = StyleSheet.create({
   skeletonTitle: { marginTop: spacing.xxs },
   section: { gap: spacing.md },
   pair: { flexDirection: 'row', gap: spacing.lg, alignItems: 'stretch' },
+  goalSection: { gap: spacing.lg },
+  // 탭 아래 선이 폭 전체로 이어지게 버튼은 같은 줄 오른쪽에 얹음
+  goalEdit: { position: 'absolute', right: 0, top: 0 },
   stackPair: { flexDirection: 'column', alignItems: 'stretch' },
   flex: { flex: 1 },
   tinted: { padding: spacing.xl, gap: spacing.lg, borderRadius: radius.card },
@@ -685,16 +658,6 @@ const styles = StyleSheet.create({
     maxWidth: '100%',
   },
   barRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 20 },
-  // 누르는 영역 44 — 카드 아래 여백과 겹치게 당김
-  goalFoot: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    minHeight: hitSize + spacing.xs,
-    paddingTop: spacing.xs,
-    marginBottom: -spacing.md,
-    borderTopWidth: StyleSheet.hairlineWidth,
-  },
   track: { flex: 1, height: 6, borderRadius: radius.pill, overflow: 'hidden' },
   fill: { height: '100%', borderRadius: radius.pill },
   // 세로선이 달력 마지막 날짜 원과 목록 글자 사이 가운데에 오도록:

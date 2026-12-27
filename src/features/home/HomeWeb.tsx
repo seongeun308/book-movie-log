@@ -54,7 +54,7 @@ import { SectionHeader } from './SectionHeader';
 import { DayRecords } from './DayRecords';
 import { CoverCalendar } from './CoverCalendar';
 import { HomeHero } from './HomeHero';
-import { ReviewIssue } from './ReviewIssue';
+import { RecentReviews } from './RecentReviews';
 import { TodayQuoteCard } from './TodayQuoteCard';
 import { useThisMonth, useTodayQuote } from './useHomeModel';
 
@@ -142,7 +142,7 @@ function Dashboard({ items }: { items: WorkListItem[] }) {
       </PageContainer>
 
       <PageContainer>
-        <ReviewIssue wide={twoColumn} />
+        <RecentReviews wide={twoColumn} />
       </PageContainer>
     </View>
   );

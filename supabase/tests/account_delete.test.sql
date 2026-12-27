@@ -2,7 +2,7 @@
 -- 계정 삭제(delete-account Edge Function) — auth.users 를 지우면 그 사용자 데이터가 모두 지워지고
 -- 다른 사용자 데이터·공유 캐시 작품은 그대로
 begin;
-select plan(10);
+select plan(11);
 
 insert into auth.users (id, email) values
   ('11111111-1111-1111-1111-111111111111', 'a@test.local'),
@@ -34,6 +34,10 @@ insert into public.user_cover_overrides (user_id, work_id, tmdb_poster_path) val
 insert into public.goals (user_id, year, type, target) values
   ('11111111-1111-1111-1111-111111111111', 2026, 'book', 12);
 
+insert into public.favorites (user_id, work_id, edition_id) values
+  ('11111111-1111-1111-1111-111111111111', 'aaaaaaaa-0000-0000-0000-000000000001', null),
+  ('11111111-1111-1111-1111-111111111111', 'aaaaaaaa-0000-0000-0000-000000000002', 'eeeeeeee-0000-0000-0000-000000000002');
+
 select lives_ok(
   $$delete from auth.users where id = '11111111-1111-1111-1111-111111111111'$$,
   '직접 등록 작품을 회차·문장이 가리켜도 사용자 삭제가 막히지 않음'
@@ -45,6 +49,7 @@ select is((select count(*)::int from public.reviews where user_id = '11111111-11
 select is((select count(*)::int from public.quote_cards where user_id = '11111111-1111-1111-1111-111111111111'), 0, '문장 카드 삭제');
 select is((select count(*)::int from public.user_cover_overrides where user_id = '11111111-1111-1111-1111-111111111111'), 0, '표지 오버라이드 삭제');
 select is((select count(*)::int from public.goals where user_id = '11111111-1111-1111-1111-111111111111'), 0, '목표 삭제');
+select is((select count(*)::int from public.favorites where user_id = '11111111-1111-1111-1111-111111111111'), 0, '찜 삭제');
 select is(
   (select count(*)::int from public.works where created_by = '11111111-1111-1111-1111-111111111111')
   + (select count(*)::int from public.editions where created_by = '11111111-1111-1111-1111-111111111111'),

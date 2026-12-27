@@ -1,6 +1,6 @@
 // 18 설정 → 계정 삭제 — 호출한 사용자 본인의 auth 사용자와 데이터를 지움.
 // - 본인 확인: handleWithUser() 가 요청의 JWT 로 auth.getUser() → 그 사용자 id 만 삭제 (다른 id 는 받지 않음)
-// - 데이터: auth.users 를 지우면 profiles·records·reviews·quote_cards·user_cover_overrides·goals·
+// - 데이터: auth.users 를 지우면 profiles·records·reviews·quote_cards·user_cover_overrides·goals·favorites·
 //   직접 등록 works/editions 가 on delete cascade 로 함께 지워짐 (supabase/tests/account_delete.test.sql)
 // - Storage(covers/{user_id}/…)는 cascade 대상이 아니라 먼저 지움
 // - service role 키는 Supabase 가 Edge Function 런타임에 넣어 주는 SUPABASE_SERVICE_ROLE_KEY 만 사용

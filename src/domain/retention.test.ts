@@ -83,7 +83,10 @@ describe('expiredLocalTombstones', () => {
 });
 
 describe('goneUpdateAction', () => {
-  it('목표 되살리기만 새 id 로 다시 만듦', () => {
+  it('목표 · 찜 되살리기만 새 id 로 다시 만듦', () => {
+    expect(goneUpdateAction('favorites', { deleted_at: null }, { deleted_at: null })).toBe(
+      'reinsert',
+    );
     expect(goneUpdateAction('goals', { target: 5, deleted_at: null }, { deleted_at: null })).toBe(
       'reinsert',
     );
@@ -91,6 +94,7 @@ describe('goneUpdateAction', () => {
 
   it('그 밖에는 지워진 쪽을 따름', () => {
     expect(goneUpdateAction('goals', { target: 5 }, { deleted_at: null })).toBe('drop');
+    expect(goneUpdateAction('favorites', { deleted_at: daysAgo(1) }, null)).toBe('drop');
     expect(goneUpdateAction('goals', { deleted_at: null }, null)).toBe('drop');
     expect(goneUpdateAction('records', { deleted_at: null }, { deleted_at: null })).toBe('drop');
     expect(goneUpdateAction('goals', { deleted_at: null }, { deleted_at: daysAgo(1) })).toBe(

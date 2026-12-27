@@ -53,6 +53,8 @@ export const queryKeys = {
     all: ['goals'] as const,
     year: (year: number) => ['goals', year] as const,
   },
+  /** 찜 — 목록 하나를 검색 · 상세 · 찜한 작품이 같이 봄 (하트가 서로 어긋나지 않게) */
+  favorites: ['favorites'] as const,
   quotes: {
     all: ['quotes'] as const,
     byWork: (workId: string) => ['quotes', 'work', workId] as const,

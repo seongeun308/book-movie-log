@@ -283,7 +283,7 @@ export async function updateOutbox(
   await db.runAsync(`UPDATE outbox SET ${sets.join(', ')} WHERE seq = ?`, [...args, seq]);
 }
 
-/** 한 행의 큐 항목을 다른 id 로 옮김 (목표 충돌 — 서버 행에 합칠 때) */
+/** 한 행의 큐 항목을 다른 id 로 옮김 (목표 · 찜 충돌 — 서버 행에 합칠 때) */
 export async function retargetOutbox(tbl: PushTable, fromId: string, toId: string): Promise<void> {
   const db = await open();
   await db.runAsync("UPDATE outbox SET row_id = ?, kind = 'update' WHERE tbl = ? AND row_id = ?", [

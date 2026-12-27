@@ -1,6 +1,6 @@
 /**
  * 백업 · 내보내기 (CSV · JSON) — PLANNING §4.14 "데이터 내보내기(백업)" · SCREENS 17 · 18 · W7 · W8.
- * JSON: 내 기록·리뷰·문장 카드·목표와 그에 걸린 작품·판본을 빠짐없이 한 파일로 (다시 읽을 수 있는 원본).
+ * JSON: 내 기록·리뷰·문장 카드·목표·찜과 그에 걸린 작품·판본을 빠짐없이 한 파일로 (다시 읽을 수 있는 원본).
  * CSV: 회차 1행 표 — 엑셀·구글 시트에서 바로 열리도록 UTF-8 BOM · CRLF.
  * 삭제한 것(deleted_at)은 저장소에서 이미 뺌.
  */
@@ -80,6 +80,9 @@ export type BackupQuote = {
 /** month null = 올해 목표, 1~12 = 그달 목표 */
 export type BackupGoal = { year: number; month: number | null; type: string; target: number };
 
+/** 찜한 작품 — 기록과 별개 (CSV 는 회차 표라 JSON 에만) */
+export type BackupFavorite = { workId: string; editionId: string | null; favoritedAt: string };
+
 export type BackupData = {
   works: BackupWork[];
   editions: BackupEdition[];
@@ -87,13 +90,21 @@ export type BackupData = {
   reviews: BackupReview[];
   quotes: BackupQuote[];
   goals: BackupGoal[];
+  favorites: BackupFavorite[];
 };
 
 export type BackupJson = {
   format: typeof BACKUP_FORMAT;
   version: typeof BACKUP_VERSION;
   exportedAt: string;
-  counts: { works: number; records: number; reviews: number; quotes: number; goals: number };
+  counts: {
+    works: number;
+    records: number;
+    reviews: number;
+    quotes: number;
+    goals: number;
+    favorites: number;
+  };
 } & Omit<BackupData, 'quotes'> & { quoteCards: BackupQuote[] };
 
 /** 회차·작품 순서가 늘 같도록 정렬해 둠 (같은 데이터면 같은 파일) */
@@ -112,6 +123,7 @@ export function buildBackupJson(data: BackupData, exportedAt: string): BackupJso
       reviews: data.reviews.length,
       quotes: data.quotes.length,
       goals: data.goals.length,
+      favorites: data.favorites.length,
     },
     works: [...data.works].sort(byId),
     editions: [...data.editions].sort(byId),
@@ -121,6 +133,7 @@ export function buildBackupJson(data: BackupData, exportedAt: string): BackupJso
     goals: [...data.goals].sort(
       (a, b) => a.year - b.year || (a.month ?? 0) - (b.month ?? 0) || a.type.localeCompare(b.type),
     ),
+    favorites: [...data.favorites].sort((a, b) => (a.workId < b.workId ? -1 : 1)),
   };
 }
 

@@ -137,6 +137,10 @@ const data: BackupData = {
     },
   ],
   goals: [{ year: 2026, month: null, type: 'book', target: 30 }],
+  favorites: [
+    { workId: 'w2', editionId: null, favoritedAt: '2026-12-02T00:00:00Z' },
+    { workId: 'w1', editionId: 'e1', favoritedAt: '2026-12-01T00:00:00Z' },
+  ],
 };
 
 describe('csvCell', () => {
@@ -202,7 +206,15 @@ describe('buildBackupJson', () => {
     const json = buildBackupJson(data, '2026-12-07T00:00:00.000Z');
     expect(json.format).toBe('book-movie-log-backup');
     expect(json.version).toBe(1);
-    expect(json.counts).toEqual({ works: 2, records: 3, reviews: 2, quotes: 1, goals: 1 });
+    expect(json.counts).toEqual({
+      works: 2,
+      records: 3,
+      reviews: 2,
+      quotes: 1,
+      goals: 1,
+      favorites: 2,
+    });
+    expect(json.favorites.map((f) => f.workId)).toEqual(['w1', 'w2']);
     expect(json.works.map((w) => w.id)).toEqual(['w1', 'w2']);
     expect(json.records.map((r) => r.id)).toEqual(['r1', 'r2', 'r3']);
     expect(json.reviews.map((r) => r.id)).toEqual(['v1', 'v2']);

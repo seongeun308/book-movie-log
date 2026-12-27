@@ -250,7 +250,7 @@ function Arrow({ dir, left, onPress }: { dir: 1 | -1; left: number; onPress: () 
         {
           left,
           backgroundColor: hovered ? colors.tint : colors.elevated,
-          boxShadow: shadow.card,
+          boxShadow: shadow.float,
         } as ViewStyle,
       ]}>
       <SymbolView

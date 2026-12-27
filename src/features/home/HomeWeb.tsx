@@ -20,12 +20,13 @@ import { Rail } from '@/components/Rail';
 import { Reveal } from '@/components/motion/Reveal';
 import { PageContainer } from '@/components/PageContainer';
 import { Text } from '@/components/Text';
+import { TextButton } from '@/components/TextButton';
 import { initialDay, monthByType, recentDone } from '@/domain/home';
 import type { IsoDate, WorkType } from '@/domain/types';
 import { gridColumns } from '@/domain/layout';
 import { dayCountLabel, inProgressFirst } from '@/domain/stats';
 import { readingProgress } from '@/domain/progress';
-import type { GoalProgress } from '@/domain/goal';
+import { yearGoalLine, type GoalProgress } from '@/domain/goal';
 import type { WorkListItem } from '@/domain/workList';
 import { openGoals } from '@/features/goals/openGoals';
 import { ProgressBar } from '@/features/progress/ProgressBar';
@@ -33,7 +34,7 @@ import { openProgress } from '@/features/progress/openProgress';
 import { openRecords } from '@/features/records/openRecords';
 import { today as todayIso } from '@/lib/date';
 import type { WebPressState } from '@/lib/responsive';
-import { useMonthGoalProgress } from '@/queries/goals';
+import { useGoalProgress, useMonthGoalProgress } from '@/queries/goals';
 import { useWorkList } from '@/queries/workList';
 import { useTheme } from '@/theme/ThemeProvider';
 import { hitSize, numeric, radius, shadow, spacing } from '@/theme/tokens';
@@ -106,13 +107,15 @@ function Dashboard({ items }: { items: WorkListItem[] }) {
   const { width } = useWindowDimensions();
   const twoColumn = width >= TWO_COLUMN;
   const month = useThisMonth(today);
-  // 머리 숫자 줄(HomeHero)은 올해 목표, 책 · 영화 상자 막대는 이번 달 목표
-  const goals = useMonthGoalProgress(Number(today.slice(0, 4)), Number(today.slice(5, 7)));
+  // 책 · 영화 카드 — 굵은 한 줄 · 막대는 이번 달 목표, 맨 아래 줄은 올해 목표
+  const year = Number(today.slice(0, 4));
+  const goals = useMonthGoalProgress(year, Number(today.slice(5, 7)));
+  const yearGoals = useGoalProgress(year);
 
   return (
     <View style={styles.sections}>
       <PageContainer>
-        <HomeHero today={today} month={month} wide={twoColumn} />
+        <HomeHero month={month} wide={twoColumn} />
       </PageContainer>
 
       <PageContainer style={[styles.pair, !twoColumn && styles.stackPair]}>
@@ -121,12 +124,18 @@ function Dashboard({ items }: { items: WorkListItem[] }) {
           entries={month.entries}
           loaded={month.loaded}
           goal={goals.loaded ? goals.progress.find((p) => p.type === 'book') : undefined}
+          yearGoal={
+            yearGoals.loaded ? yearGoals.progress.find((p) => p.type === 'book') : undefined
+          }
         />
         <TypeCard
           type="movie"
           entries={month.entries}
           loaded={month.loaded}
           goal={goals.loaded ? goals.progress.find((p) => p.type === 'movie') : undefined}
+          yearGoal={
+            yearGoals.loaded ? yearGoals.progress.find((p) => p.type === 'movie') : undefined
+          }
         />
       </PageContainer>
 
@@ -169,8 +178,8 @@ function DashboardSkeleton() {
         <Skeleton width={200} height={20} style={styles.skeletonTitle} />
       </PageContainer>
       <PageContainer style={[styles.pair, !twoColumn && styles.stackPair]}>
-        <Skeleton height={168} radius={radius.card} style={styles.flex} />
-        <Skeleton height={168} radius={radius.card} style={styles.flex} />
+        <Skeleton height={261} radius={radius.card} style={styles.flex} />
+        <Skeleton height={261} radius={radius.card} style={styles.flex} />
       </PageContainer>
       <PageContainer style={styles.section}>
         <Skeleton width={160} height={20} />
@@ -226,23 +235,27 @@ function cardHeadline(type: WorkType, goal: GoalProgress, recorded: number, done
 /**
  * W1 이번 달 책 / 영화 목표 현황 — 테두리 없이 옅은 그림자 카드.
  * 작은 안내 줄 → 굵은 한 줄 → 막대 → 이번 달 기록한 작품(완료 먼저, 읽는/보는 중은 꼬리표)
+ * → 맨 아래 올해 목표 한 줄 + 목표 고치기
  */
 function TypeCard({
   type,
   entries,
   loaded,
   goal,
+  yearGoal,
 }: {
   type: WorkType;
   entries: ReturnType<typeof useThisMonth>['entries'];
   loaded: boolean;
   /** 이번 달 목표 진행 (목표를 불러오기 전이면 undefined) */
   goal: GoalProgress | undefined;
+  yearGoal: GoalProgress | undefined;
 }) {
   const { colors } = useTheme();
   const word = TYPE_WORD[type];
   const { items, total, done } = monthByType(entries, type);
   const rest = total - TYPE_ROWS;
+  const hasGoal = goal?.target != null || yearGoal?.target != null;
   return (
     <View style={[styles.typeCard, { backgroundColor: colors.card }]}>
       <View style={styles.typeHead}>
@@ -273,13 +286,28 @@ function TypeCard({
           </Text>
         ) : null}
       </View>
+      <View style={[styles.goalFoot, { borderTopColor: colors.border }]}>
+        {goal && yearGoal ? (
+          <>
+            <Text color="textSecondary" style={[styles.flex, numeric]}>
+              {yearGoalLine(yearGoal)}
+            </Text>
+            <TextButton
+              action
+              label={hasGoal ? '목표 고치기' : '목표 정하기'}
+              accessibilityLabel={`${word.name} 목표 ${hasGoal ? '고치기' : '정하기'}`}
+              onPress={openGoals}
+            />
+          </>
+        ) : null}
+      </View>
     </View>
   );
 }
 
 /**
  * 굵은 한 줄 아래 막대 — 이번 달 목표가 있으면 목표 대비 다 읽은/본 수,
- * 없으면 이번 달 기록 중 다 읽은/본 수 + "목표 정하기 ›". 누르면 목표 고치기
+ * 없으면 이번 달 기록 중 다 읽은/본 수
  */
 function GoalBarRow({
   type,
@@ -301,16 +329,14 @@ function GoalBarRow({
     ? `${goal.done}/${goal.target}${word.unit}`
     : `${done}/${recorded}${word.unit}`;
   return (
-    <Pressable
-      accessibilityRole="button"
+    <View
+      accessible
       accessibilityLabel={
         hasGoal
           ? `이번 달 ${word.name} 목표 ${goal.target}${word.unit} 중 ${word.done} ${goal.done}${word.unit}`
           : `이번 달 기록한 ${word.name} ${recorded}${word.unit} 중 ${word.done} ${done}${word.unit}`
       }
-      accessibilityHint={hasGoal ? '목표를 고쳐요' : '이번 달 목표를 정해요'}
-      onPress={openGoals}
-      style={({ hovered }: WebPressState) => [styles.barRow, { opacity: hovered ? 0.8 : 1 }]}>
+      style={styles.barRow}>
       <View style={[styles.track, { backgroundColor: colors.surface }]}>
         <View
           style={[
@@ -325,12 +351,7 @@ function GoalBarRow({
       <Text variant="caption" color="textSecondary" style={numeric}>
         {figure}
       </Text>
-      {hasGoal ? null : (
-        <Text variant="caption" color="accent">
-          목표 정하기 ›
-        </Text>
-      )}
-    </Pressable>
+    </View>
   );
 }
 
@@ -453,7 +474,7 @@ function MonthPanel({
   const day = picked ?? initialDay(month.kinds.keys(), today);
   const dayRecords = month.entries.filter((e) => e.date === day).map((e) => e.record);
   return (
-    // 상자 없이 흰 바탕에 — 홈 맨 위 머리(HomeHero)와 같은 굵은 선 아래로 달력 | 고른 날
+    // 상자 없이 흰 바탕에 — 굵은 선 아래로 달력 | 고른 날
     <View style={styles.monthPanel}>
       <View style={[styles.monthHead, { borderBottomColor: colors.pick }]}>
         <Text
@@ -615,7 +636,6 @@ const styles = StyleSheet.create({
   monthPanel: { gap: spacing.xl },
   // 누르는 영역 44 — 웹은 hitSlop 이 안 먹어 실제 크기로 키우고, 늘어난 만큼 바깥 여백을 당김
   calendarLink: { minHeight: hitSize, marginVertical: -spacing.md, justifyContent: 'center' },
-  // 머리 아래 굵은 선 — HomeHero 숫자 줄 위 선과 같은 두께 · 색
   monthHead: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -664,13 +684,16 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
     maxWidth: '100%',
   },
-  // 막대 줄 전체가 버튼 — 누르는 영역 44, 상자 높이는 거의 그대로
-  barRow: {
+  barRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 20 },
+  // 누르는 영역 44 — 카드 아래 여백과 겹치게 당김
+  goalFoot: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
-    minHeight: hitSize,
-    marginVertical: -spacing.md,
+    minHeight: hitSize + spacing.xs,
+    paddingTop: spacing.xs,
+    marginBottom: -spacing.md,
+    borderTopWidth: StyleSheet.hairlineWidth,
   },
   track: { flex: 1, height: 6, borderRadius: radius.pill, overflow: 'hidden' },
   fill: { height: '100%', borderRadius: radius.pill },

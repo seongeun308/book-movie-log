@@ -164,6 +164,15 @@ export function progressLabel(p: GoalProgress): string {
   return p.target === null ? `${p.done}${unit} · 목표 없음` : `${p.done} / ${p.target}${unit}`;
 }
 
+/** 웹 홈 책 · 영화 카드 맨 아래 — "올해 30권 중 3권" · "올해 5편, 목표 4편을 채웠어요" · "올해 5편" */
+export function yearGoalLine(p: GoalProgress): string {
+  const unit = GOAL_UNIT[p.type];
+  if (p.target === null) return `올해 ${p.done}${unit}`;
+  return p.achieved
+    ? `올해 ${p.done}${unit}, 목표 ${p.target}${unit}을 채웠어요`
+    : `올해 ${p.target}${unit} 중 ${p.done}${unit}`;
+}
+
 /**
  * W7 "남은 기간에 필요한 양" — 오늘을 포함해 연말까지.
  * "남은 3주 동안 한 주에 2권" / "남은 2개월 동안 한 달에 3편" / "목표를 이뤘어요" / 지난해·내년이면 null.

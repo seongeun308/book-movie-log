@@ -152,7 +152,6 @@ export const radius = {
   button: 10,
   sheet: 16,
   cover: 4,
-  plaque: 2, // 서재 연도 명패 · 개수처럼 벽에 붙은 작은 판
   pill: 999,
 } as const;
 
@@ -226,6 +225,8 @@ export const typography = {
   serifBody: { fontFamily: fonts.serif, fontSize: 15, lineHeight: 20 },
   /** 웹 홈 상태 글씨("읽는 중") — 제목 · 저자보다 앞서지 않게 저자 글씨(13)와 같은 크기 */
   serifCaption: { fontFamily: fonts.serif, fontSize: 13, lineHeight: 18 },
+  /** 서재 벽에 바로 적은 연도("2026년") */
+  wallYear: { fontFamily: fonts.serifBold, fontSize: 22, lineHeight: 30 },
   /** 웹 홈 달 기록 머리("십이월.") — heroTitle(52)보다 작게 */
   monthName: { fontFamily: fonts.sansBold, fontSize: 34, lineHeight: 42, letterSpacing: -0.8 },
   /** 웹 홈 고른 날("21일") */

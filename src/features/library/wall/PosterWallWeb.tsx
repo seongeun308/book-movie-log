@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState, type ReactElement } from 'react';
-import { FlatList, Pressable, StyleSheet, Text as RNText, View } from 'react-native';
+import { FlatList, Pressable, StyleSheet, View } from 'react-native';
 import { FadeOut } from 'react-native-reanimated';
 
 import { Button } from '@/components/Button';
@@ -20,17 +20,19 @@ import {
   type WallSort,
 } from '@/domain/posterWall';
 import { statusLabel } from '@/domain/status';
+import { headingSaysAll } from '@/domain/library';
 import type { WorkListItem } from '@/domain/workList';
 import { useTheme } from '@/theme/ThemeProvider';
 import { DEFAULT_WALL_DECOR, FRAME_BORDER, type WallDecor, wallPhoto } from '@/domain/decor';
 import type { BandMetrics } from '@/domain/wallLayout';
-import { wallPalette, wallLabel } from '@/theme/decor';
+import { wallPalette } from '@/theme/decor';
 import { duration, easing } from '@/theme/motion';
-import { radius, spacing, typography } from '@/theme/tokens';
+import { radius, spacing } from '@/theme/tokens';
 
 import { Reveal } from '@/components/motion/Reveal';
 import { RevealSeen, useFirstReveal } from '../useFirstReveal';
 import { WallBackdrop } from '../WallBackdrop';
+import { WallText } from '../WallText';
 import { useWall } from './useWall';
 import { WallRowView } from './WallRowView';
 
@@ -52,11 +54,11 @@ type Props = {
 };
 
 /**
- * W4 영화 서재 · 포스터 벽 — 화면 폭 전체 벽(#D6D3CE) 위에 연도 명패로 구분된 흰 액자 포스터(약 6열).
+ * W4 영화 서재 · 포스터 벽 — 화면 폭 전체 벽(#D6D3CE) 위에 연도 글자로 구분된 흰 액자 포스터(약 6열).
  * 줄마다 위쪽 조명, 포스터에 마우스를 올리면 살짝 떠오름(그림자는 그대로). 누르면 옆에 요약 카드
  * (포스터 · 제목 · 감독 · 평점 · 회차 · 상세 보기 · 상태 바꾸기), Esc 로 닫기.
  * 18편씩 세로 무한 스크롤, 더 있으면 아래 가장자리 흐림, 끝에 "48편 중 N편".
- * 연도 명패는 스크롤 중 위에 붙어 지금 어느 해를 걷는지 알려 줌.
+ * 연도 글자는 스크롤 중 위에 붙어 지금 어느 해를 걷는지 알려 줌.
  * 처음 보이는 줄의 액자만 위에서 아래로 차례로 걸림(useFirstReveal) — 다시 붙는 줄 · 더 불러온 줄은 그대로.
  */
 export function PosterWallWeb({
@@ -90,7 +92,7 @@ export function PosterWallWeb({
   const [selected, setSelected] = useState<string | null>(null);
   const listKey = `${resetKey}:${columns}:${layout}:${bigFrames}`;
   const reveal = useFirstReveal(listKey);
-  // 연도 명패 줄 — 목록 머리(0) 다음부터라 +1
+  // 연도 글자 줄 — 목록 머리(0) 다음부터라 +1
   const sticky = useMemo(() => rows.flatMap((r, i) => (r.kind === 'head' ? [i + 1] : [])), [rows]);
 
   // 정렬·필터를 바꾸면 처음 18편부터, 연 카드도 닫음
@@ -167,9 +169,11 @@ export function PosterWallWeb({
           total > 0 ? (
             // 포스터 줄과 같은 왼쪽 선에 — 작품이 적을 때 빈 벽 가운데 떠 보이지 않게
             <PageContainer style={styles.footer}>
-              <RNText style={[styles.count, wallLabel(wall)]}>
-                {wallCountLabel(shown, total)}
-              </RNText>
+              {headingSaysAll(rows, done) ? null : (
+                <WallText tone={wall} style={styles.count}>
+                  {wallCountLabel(shown, total)}
+                </WallText>
+              )}
             </PageContainer>
           ) : undefined
         }
@@ -269,7 +273,7 @@ const styles = StyleSheet.create({
   // 요약 카드가 아래 줄에 걸치면 그 줄을 위로 (뒤 줄이 카드를 덮지 않게)
   raised: { zIndex: 2 },
   footer: { paddingTop: spacing.lg, paddingBottom: 80 },
-  count: { ...typography.caption, alignSelf: 'flex-start' },
+  count: { alignSelf: 'flex-start' },
   fade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: FADE },
   card: {
     position: 'absolute',

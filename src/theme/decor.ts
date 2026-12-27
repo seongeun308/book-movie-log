@@ -3,7 +3,7 @@
  * 실사 질감 이미지 대신 CSS 그라데이션(backgroundImage · backgroundSize, RN 0.8x 와 웹 공통)으로 그림.
  * 벽돌만은 줄 단위 View(WallBackdrop) — 줄마다 어긋난 이음매는 그라데이션 한 겹으로 못 그려서.
  *
- * 다크 모드: 벽지마다 어두운 변형을 둠. 글자 대비(보조 글자/벽, 명패 글자/명패)는 4.5 이상으로 맞춤.
+ * 다크 모드: 벽지마다 어두운 변형을 둠. 글자 대비(보조 글자/벽, 연도 글자/벽)는 4.5 이상으로 맞춤.
  * 어두운 벽지(시네마 · 차콜)는 라이트 모드에서도 어두우므로 글자를 밝게.
  */
 import type { FrameStyle, ShelfMaterial, ShelfPaper, WallPaper } from '@/domain/decor';
@@ -35,14 +35,14 @@ export type WallPalette = {
   frameEdge: string;
   /** 액자 그림자 */
   shadow: string;
-  plaque: string;
-  onPlaque: string;
+  /** 연도 글자 (벽에 바로 적음) */
+  ink: string;
   sticker: string;
   onSticker: string;
   /** 벽 위 보조 글자 (편수 · 끝 문구) */
   muted: string;
-  /** 벽 위 글자 뒤 바탕 — 어떤 사진 위에서도 읽히게 (내 사진 벽지만) */
-  labelBack?: string;
+  /** 벽 위 글자 둘레 그늘 "r,g,b" — 어떤 사진 위에서도 읽히게 (내 사진 벽지만) */
+  shade?: string;
 };
 
 type WallBase = Omit<WallPalette, 'frame' | 'frameImage' | 'frameEdge' | 'sticker' | 'onSticker'>;
@@ -99,35 +99,23 @@ const bareWall = (scheme: ColorScheme) => {
     wall: c.background,
     backdrop: { color: c.background, layers: [] },
     shadow: scheme === 'light' ? 'rgba(0,0,0,0.16)' : 'rgba(0,0,0,0.6)',
-    plaque: c.text,
-    onPlaque: c.background,
+    ink: c.text,
     muted: c.textSecondary,
   };
 };
 
-/** 내 사진 — 사진을 못 받아도 화면 바탕으로 보이게, 글자는 진하게 + 바탕을 깔아 사진 밝기와 상관없이 읽힘 */
-const photoWall = (scheme: ColorScheme) => {
-  const c = palettes[scheme];
-  return {
-    ...bareWall(scheme),
-    shadow: scheme === 'light' ? 'rgba(0,0,0,0.32)' : 'rgba(0,0,0,0.6)',
-    muted: c.text,
-    labelBack: `${c.background}E6`,
-  };
-};
-
-/** 벽 위 보조 글자 — 색과, 사진 벽지면 뒤에 까는 바탕 */
-export const wallLabel = (p: { muted: string; labelBack?: string }) => ({
-  color: p.muted,
-  ...(p.labelBack
-    ? {
-        backgroundColor: p.labelBack,
-        paddingHorizontal: 8,
-        borderRadius: 4,
-        overflow: 'hidden' as const,
-      }
-    : null),
+/** 내 사진 — 사진을 못 받아도 화면 바탕으로 보이게. 글자는 흰색 + 둘레 그늘(WallText)이라 사진 밝기와 상관없이 읽힘 */
+const photoWall = (scheme: ColorScheme) => ({
+  ...bareWall(scheme),
+  shadow: scheme === 'light' ? 'rgba(0,0,0,0.32)' : 'rgba(0,0,0,0.6)',
+  ink: '#FFFFFF',
+  muted: '#FFFFFF',
+  shade: '0,0,0',
 });
+
+/** '#D6D3CE' → '214,211,206' — 투명도를 붙여 번지게 쓸 때 */
+export const rgbOf = (hex: string) =>
+  [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(',');
 
 const wallBases: Record<WallPaper, Record<ColorScheme, WallBase>> = {
   gallery: {
@@ -141,8 +129,7 @@ const wallBases: Record<WallPaper, Record<ColorScheme, WallBase>> = {
       },
       light: 'rgba(255,248,232,0.75)',
       shadow: 'rgba(30,25,20,0.28)',
-      plaque: '#2E2A26',
-      onPlaque: '#EFE9DF',
+      ink: '#2E2A26',
       muted: '#4A4743', // 벽 6.2
     },
     dark: {
@@ -150,8 +137,7 @@ const wallBases: Record<WallPaper, Record<ColorScheme, WallBase>> = {
       backdrop: { color: '#1E1D1B', layers: [] },
       light: 'rgba(255,236,200,0.10)',
       shadow: 'rgba(0,0,0,0.6)',
-      plaque: '#E6DED0',
-      onPlaque: '#1E1D1B',
+      ink: '#E6DED0',
       muted: '#A6A8AE', // 벽 7.1
     },
   },
@@ -169,8 +155,7 @@ const wallBases: Record<WallPaper, Record<ColorScheme, WallBase>> = {
       },
       light: 'rgba(255,250,240,0.55)',
       shadow: 'rgba(20,20,20,0.32)',
-      plaque: '#2B2B2B',
-      onPlaque: '#E9E7E3',
+      ink: '#2B2B2B',
       muted: '#333230', // 벽 6.6
     },
     dark: {
@@ -186,8 +171,7 @@ const wallBases: Record<WallPaper, Record<ColorScheme, WallBase>> = {
       },
       light: 'rgba(255,240,215,0.08)',
       shadow: 'rgba(0,0,0,0.6)',
-      plaque: '#DAD7D1',
-      onPlaque: '#232322',
+      ink: '#DAD7D1',
       muted: '#AEB0B4', // 벽 6.9
     },
   },
@@ -201,8 +185,7 @@ const wallBases: Record<WallPaper, Record<ColorScheme, WallBase>> = {
       },
       light: 'rgba(255,236,210,0.35)',
       shadow: 'rgba(30,10,5,0.45)',
-      plaque: '#2A1F1A',
-      onPlaque: '#F2E6DA',
+      ink: '#F6ECE3',
       muted: '#F6ECE3', // 벽 4.8
     },
     dark: {
@@ -214,8 +197,7 @@ const wallBases: Record<WallPaper, Record<ColorScheme, WallBase>> = {
       },
       light: 'rgba(255,220,180,0.08)',
       shadow: 'rgba(0,0,0,0.65)',
-      plaque: '#E6D8C8',
-      onPlaque: '#2A1A15',
+      ink: '#E6D8C8',
       muted: '#D6C3B6', // 벽 8.6
     },
   },
@@ -228,8 +210,7 @@ const wallBases: Record<WallPaper, Record<ColorScheme, WallBase>> = {
       },
       light: 'rgba(255,240,210,0.5)',
       shadow: 'rgba(40,20,5,0.4)',
-      plaque: '#2A1E14',
-      onPlaque: '#F1E5D3',
+      ink: '#2A1E14',
       muted: '#1F1712', // 벽 5.7
     },
     dark: {
@@ -240,8 +221,7 @@ const wallBases: Record<WallPaper, Record<ColorScheme, WallBase>> = {
       },
       light: 'rgba(255,225,180,0.08)',
       shadow: 'rgba(0,0,0,0.6)',
-      plaque: '#E8DAC5',
-      onPlaque: '#2A1E14',
+      ink: '#E8DAC5',
       muted: '#D9C9B5', // 벽 8.7
     },
   },
@@ -255,8 +235,7 @@ const wallBases: Record<WallPaper, Record<ColorScheme, WallBase>> = {
       // 스포트라이트 — 어두운 벽이라 더 진하게
       light: 'rgba(255,214,160,0.28)',
       shadow: 'rgba(0,0,0,0.6)',
-      plaque: '#C9A45C',
-      onPlaque: '#22100F',
+      ink: '#C9A45C',
       muted: '#E7D3CF', // 벽 11
     },
     dark: {
@@ -267,8 +246,7 @@ const wallBases: Record<WallPaper, Record<ColorScheme, WallBase>> = {
       },
       light: 'rgba(255,214,160,0.16)',
       shadow: 'rgba(0,0,0,0.7)',
-      plaque: '#C9A45C',
-      onPlaque: '#22100F',
+      ink: '#C9A45C',
       muted: '#D8C4C0', // 벽 11
     },
   },
@@ -357,14 +335,14 @@ export type ShelfPalette = {
   boardImage: string | null;
   /** 책 아래 그림자 · 선반 밑 그림자 */
   shadow: string;
-  plaque: string;
-  onPlaque: string;
+  /** 연도 글자 (벽에 바로 적음) */
+  ink: string;
   bookend: string;
   /** 읽는 중 책갈피 */
   ribbon: string;
   /** 벽 위 보조 글자 (권수 · 끝 문구) */
   muted: string;
-  labelBack?: string;
+  shade?: string;
   /** 소품 — 화분 · 조명 (꾸미기 21) */
   prop: PropColors;
 };
@@ -402,10 +380,7 @@ const propColors: Record<ColorScheme, PropColors> = {
   },
 };
 
-type ShelfWall = Pick<
-  ShelfPalette,
-  'wall' | 'backdrop' | 'shadow' | 'plaque' | 'onPlaque' | 'muted'
->;
+type ShelfWall = Pick<ShelfPalette, 'wall' | 'backdrop' | 'shadow' | 'ink' | 'muted'>;
 type Material = Pick<ShelfPalette, 'boardTop' | 'boardFront' | 'boardImage' | 'bookend'>;
 
 const plain = (color: string): Backdrop => ({ color, layers: [] });
@@ -429,16 +404,14 @@ const shelfWalls: Record<ShelfPaper, Record<ColorScheme, ShelfWall>> = {
       wall: '#EFEAE2',
       backdrop: plain('#EFEAE2'),
       shadow: 'rgba(60,40,20,0.18)',
-      plaque: '#3B332C',
-      onPlaque: '#F1E7D6',
+      ink: '#3B332C',
       muted: '#5F5F5F', // 벽 5.3
     },
     dark: {
       wall: '#24211E',
       backdrop: plain('#24211E'),
       shadow: 'rgba(0,0,0,0.45)',
-      plaque: '#EDE3D2',
-      onPlaque: '#24211E',
+      ink: '#EDE3D2',
       muted: '#A6A8AE', // 벽 7.2
     },
   },
@@ -447,16 +420,14 @@ const shelfWalls: Record<ShelfPaper, Record<ColorScheme, ShelfWall>> = {
       wall: '#F8F7F4',
       backdrop: { color: '#F8F7F4', layers: panelLayers('rgba(0,0,0,0.035)') },
       shadow: 'rgba(40,40,40,0.14)',
-      plaque: '#2F2F2F',
-      onPlaque: '#F4F2EE',
+      ink: '#2F2F2F',
       muted: '#5F5F5F', // 벽 6.1
     },
     dark: {
       wall: '#2A2A2C',
       backdrop: { color: '#2A2A2C', layers: panelLayers('rgba(255,255,255,0.03)') },
       shadow: 'rgba(0,0,0,0.45)',
-      plaque: '#ECECEE',
-      onPlaque: '#2A2A2C',
+      ink: '#ECECEE',
       muted: '#B0B2B8', // 벽 6.9
     },
   },
@@ -465,16 +436,14 @@ const shelfWalls: Record<ShelfPaper, Record<ColorScheme, ShelfWall>> = {
       wall: '#C8D0BE',
       backdrop: plain('#C8D0BE'),
       shadow: 'rgba(30,40,20,0.2)',
-      plaque: '#2F362B',
-      onPlaque: '#E9EEE3',
+      ink: '#2F362B',
       muted: '#434B3E', // 벽 5.6
     },
     dark: {
       wall: '#262B24',
       backdrop: plain('#262B24'),
       shadow: 'rgba(0,0,0,0.5)',
-      plaque: '#DCE3D3',
-      onPlaque: '#262B24',
+      ink: '#DCE3D3',
       muted: '#AEB8A6', // 벽 7.0
     },
   },
@@ -483,16 +452,14 @@ const shelfWalls: Record<ShelfPaper, Record<ColorScheme, ShelfWall>> = {
       wall: '#3B3D40',
       backdrop: plain('#3B3D40'),
       shadow: 'rgba(0,0,0,0.4)',
-      plaque: '#E9E4DA',
-      onPlaque: '#2B2C2E',
+      ink: '#E9E4DA',
       muted: '#C9CBCF', // 벽 6.6
     },
     dark: {
       wall: '#1B1C1E',
       backdrop: plain('#1B1C1E'),
       shadow: 'rgba(0,0,0,0.55)',
-      plaque: '#E2DDD3',
-      onPlaque: '#1B1C1E',
+      ink: '#E2DDD3',
       muted: '#A6A8AE', // 벽 7.6
     },
   },
@@ -501,16 +468,14 @@ const shelfWalls: Record<ShelfPaper, Record<ColorScheme, ShelfWall>> = {
       wall: '#E7DFD0',
       backdrop: { color: '#E7DFD0', layers: linenLayers('rgba(120,100,70,0.06)') },
       shadow: 'rgba(60,40,20,0.18)',
-      plaque: '#3D352A',
-      onPlaque: '#F2EBDF',
+      ink: '#3D352A',
       muted: '#574F44', // 벽 6.1
     },
     dark: {
       wall: '#2B2722',
       backdrop: { color: '#2B2722', layers: linenLayers('rgba(255,255,255,0.025)') },
       shadow: 'rgba(0,0,0,0.5)',
-      plaque: '#E8DFD0',
-      onPlaque: '#2B2722',
+      ink: '#E8DFD0',
       muted: '#B5AB9C', // 벽 6.9
     },
   },

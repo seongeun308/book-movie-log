@@ -12,7 +12,7 @@ import {
 import type { WorkListItem } from '@/domain/workList';
 
 /**
- * 포스터 벽 줄 계산 + 18편씩 무한 스크롤 (10 · W4). 관람일순이면 연도 명패로 묶음.
+ * 포스터 벽 줄 계산 + 18편씩 무한 스크롤 (10 · W4). 관람일순이면 연도 글자로 묶음.
  * bigFrames 면 평점 높은 작품을 2×2 칸 큰 액자로 (domain/wallLayout).
  * 정렬·필터·'볼 예정'을 바꿀 때는 부르는 쪽이 reset() — 상태만 바뀐 새 목록에서는 보던 자리 유지.
  */

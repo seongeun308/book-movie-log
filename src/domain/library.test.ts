@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { libraryGroups, libraryRows } from './library';
+import { headingSaysAll, libraryGroups, libraryRows } from './library';
 
 const w = (id: string, statusDate: string | null) => ({ id, statusDate });
 
@@ -44,5 +44,16 @@ describe('libraryRows', () => {
   it('라벨 없는 묶음은 머리 없이, 열 수는 최소 1', () => {
     const rows = libraryRows(libraryGroups([w('a', null), w('b', null)], false), 0);
     expect(rows.map((r) => r.kind)).toEqual(['cells', 'cells']);
+  });
+});
+
+describe('headingSaysAll', () => {
+  const [head, cells] = [{ kind: 'head' }, { kind: 'cells' }];
+  it('묶음 하나를 다 보였을 때만 끝 개수를 생략', () => {
+    expect(headingSaysAll([head, cells], true)).toBe(true);
+    expect(headingSaysAll([{ kind: 'plaque' }, { kind: 'shelf' }], true)).toBe(true);
+    expect(headingSaysAll([head, cells], false)).toBe(false);
+    expect(headingSaysAll([head, cells, head, cells], true)).toBe(false);
+    expect(headingSaysAll([cells], true)).toBe(false);
   });
 });

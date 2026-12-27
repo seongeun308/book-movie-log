@@ -1,12 +1,13 @@
 import { memo, type ReactNode } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { shelfPropSide, type ShelfBook, type ShelfRow } from '@/domain/shelf';
 import type { WorkListItem } from '@/domain/workList';
-import { wallLabel, type ShelfPalette } from '@/theme/decor';
-import { fonts, radius, spacing, typography } from '@/theme/tokens';
+import type { ShelfPalette } from '@/theme/decor';
+import { spacing } from '@/theme/tokens';
 
 import { Reveal } from '@/components/motion/Reveal';
+import { WallHeading } from '../WallText';
 import { ShelfProp } from './ShelfProp';
 import { Spine } from './Spine';
 
@@ -39,7 +40,7 @@ type Props = {
 };
 
 /**
- * 책장 한 줄 — 연도 명패 또는 책이 선 선반 한 칸.
+ * 책장 한 줄 — 연도 글자 또는 책이 선 선반 한 칸.
  * 묶음 마지막 칸은 북엔드(켰을 때), 소품 칸은 조명이 왼쪽 끝 · 화분이 오른쪽 끝(북엔드 바깥).
  */
 export const ShelfRowView = memo(function ShelfRowView({
@@ -54,13 +55,8 @@ export const ShelfRowView = memo(function ShelfRowView({
 }: Props) {
   if (row.kind === 'plaque') {
     return (
-      <View style={styles.plaqueRow}>
-        <View style={[styles.plaque, { backgroundColor: shelf.plaque }]}>
-          <Text allowFontScaling={false} style={[styles.plaqueText, { color: shelf.onPlaque }]}>
-            {row.label}
-          </Text>
-        </View>
-        <Text style={[styles.plaqueCount, wallLabel(shelf)]}>{row.count.toLocaleString()}권</Text>
+      <View style={styles.headRow}>
+        <WallHeading tone={shelf} label={row.label} count={`${row.count.toLocaleString()}권`} />
       </View>
     );
   }
@@ -131,20 +127,7 @@ function Bookend({ shelf, width }: { shelf: ShelfPalette; width: number }) {
 }
 
 const styles = StyleSheet.create({
-  plaqueRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    paddingTop: spacing.xl,
-    paddingBottom: spacing.sm,
-  },
-  plaque: {
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xxs,
-    borderRadius: radius.plaque,
-  },
-  plaqueText: { ...typography.caption, fontFamily: fonts.sansBold, letterSpacing: 1 },
-  plaqueCount: typography.caption,
+  headRow: { paddingTop: spacing.xl, paddingBottom: spacing.sm },
   shelf: { marginBottom: spacing.lg },
   books: { flexDirection: 'row', alignItems: 'flex-end' },
   flex: { flex: 1 },

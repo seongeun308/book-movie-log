@@ -1,7 +1,7 @@
 import { FlashList } from '@shopify/flash-list';
 import { router } from 'expo-router';
 import { useCallback, useMemo, useState, type ReactElement } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { GestureDetector, usePinchGesture } from 'react-native-gesture-handler';
 
 import {
@@ -12,15 +12,17 @@ import {
   type WallRow,
   type WallSort,
 } from '@/domain/posterWall';
+import { headingSaysAll } from '@/domain/library';
 import type { WorkListItem } from '@/domain/workList';
 import { showActions } from '@/lib/actionSheet';
 import { useTheme } from '@/theme/ThemeProvider';
 import { DEFAULT_WALL_DECOR, FRAME_BORDER, type WallDecor, wallPhoto } from '@/domain/decor';
 import type { BandMetrics } from '@/domain/wallLayout';
-import { wallPalette, wallLabel } from '@/theme/decor';
-import { fonts, spacing } from '@/theme/tokens';
+import { wallPalette } from '@/theme/decor';
+import { spacing } from '@/theme/tokens';
 
 import { WallBackdrop } from '../WallBackdrop';
+import { WallText } from '../WallText';
 import { useWall } from './useWall';
 import { WallRowView } from './WallRowView';
 
@@ -126,8 +128,10 @@ export function PosterWall({
   );
 
   const footer =
-    total > 0 ? (
-      <Text style={[styles.count, wallLabel(wall)]}>{wallCountLabel(shown, total)}</Text>
+    total > 0 && !headingSaysAll(rows, done) ? (
+      <WallText tone={wall} style={styles.count}>
+        {wallCountLabel(shown, total)}
+      </WallText>
     ) : null;
 
   return (
@@ -172,9 +176,6 @@ const styles = StyleSheet.create({
   head: { marginHorizontal: -spacing.lg, paddingHorizontal: spacing.lg, marginBottom: spacing.sm },
   content: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xxl },
   count: {
-    fontFamily: fonts.sans,
-    fontSize: 13,
-    lineHeight: 18,
     alignSelf: 'center',
     marginVertical: spacing.lg,
   },

@@ -1,5 +1,5 @@
 import { useMemo, type ReactElement } from 'react';
-import { FlatList, StyleSheet, Text, View } from 'react-native';
+import { FlatList, StyleSheet, View } from 'react-native';
 
 import { PageContainer } from '@/components/PageContainer';
 import { SHELF_SCALE_WEB } from '@/domain/shelf';
@@ -7,12 +7,13 @@ import { pileRows, stackPiles, stackSummary, type StackSort } from '@/domain/sta
 import type { WorkListItem } from '@/domain/workList';
 import { useTheme } from '@/theme/ThemeProvider';
 import { DEFAULT_SHELF_DECOR, type ShelfDecor, wallPhoto } from '@/domain/decor';
-import { shelfPalette, wallLabel } from '@/theme/decor';
-import { fonts, spacing } from '@/theme/tokens';
+import { shelfPalette } from '@/theme/decor';
+import { spacing } from '@/theme/tokens';
 
 import { Reveal } from '@/components/motion/Reveal';
 import { RevealSeen, useFirstReveal } from '../useFirstReveal';
 import { WallBackdrop } from '../WallBackdrop';
+import { WallText } from '../WallText';
 
 import { LAYER_GAP, openPile, PileCaption, PileView, RIBBON_OUT, type BookPile } from './PileView';
 
@@ -153,7 +154,9 @@ export function BookStackWeb({
               {header}
             </View>
             <PageContainer style={styles.summaryWrap}>
-              <Text style={[styles.summary, wallLabel(shelf)]}>{stackSummary(piles)}</Text>
+              <WallText tone={shelf} style={styles.summary}>
+                {stackSummary(piles)}
+              </WallText>
             </PageContainer>
           </View>
         }
@@ -170,7 +173,7 @@ const styles = StyleSheet.create({
   head: { paddingTop: spacing.xxl },
   band: { width: '100%', paddingTop: BAND_TOP },
   summaryWrap: { paddingTop: spacing.lg, paddingBottom: spacing.md },
-  summary: { fontFamily: fonts.sans, fontSize: 14, lineHeight: 20, alignSelf: 'flex-start' },
+  summary: { alignSelf: 'flex-start' },
   row: { flexDirection: 'row', alignItems: 'flex-start', gap: PILE_GAP },
   slot: { alignItems: 'center' },
   captionRow: { paddingTop: FLOOR + spacing.sm, paddingBottom: spacing.md },

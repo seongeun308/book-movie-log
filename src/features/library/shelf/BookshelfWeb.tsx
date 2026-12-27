@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useCallback, useEffect, useState, type ReactElement } from 'react';
-import { FlatList, Pressable, StyleSheet, Text as RNText, View } from 'react-native';
+import { FlatList, Pressable, StyleSheet, View } from 'react-native';
 import { FadeOut } from 'react-native-reanimated';
 
 import { Button } from '@/components/Button';
@@ -12,16 +12,18 @@ import { Text } from '@/components/Text';
 import { SHELF_SCALE_WEB, shelfCountLabel, type ShelfRow, type ShelfSort } from '@/domain/shelf';
 import { roundBadge } from '@/domain/stats';
 import { statusLabel } from '@/domain/status';
+import { headingSaysAll } from '@/domain/library';
 import type { WorkListItem } from '@/domain/workList';
 import { useTheme } from '@/theme/ThemeProvider';
 import { DEFAULT_SHELF_DECOR, type ShelfDecor, wallPhoto } from '@/domain/decor';
-import { shelfPalette, wallLabel } from '@/theme/decor';
+import { shelfPalette } from '@/theme/decor';
 import { duration, easing } from '@/theme/motion';
-import { fonts, radius, spacing } from '@/theme/tokens';
+import { radius, spacing } from '@/theme/tokens';
 
 import { Reveal } from '@/components/motion/Reveal';
 import { RevealSeen, useFirstReveal } from '../useFirstReveal';
 import { WallBackdrop } from '../WallBackdrop';
+import { WallText } from '../WallText';
 import { openSpineSheet } from './Bookshelf';
 import { ShelfRowView, type Book, type ShelfDims } from './ShelfRowView';
 import { useShelf } from './useShelf';
@@ -53,7 +55,7 @@ type Props = {
 };
 
 /**
- * W5 책 서재 · 책장 — 화면 폭 전체 벽(#EFEAE2) 위에 연도 명패 + 나무 선반 여러 단.
+ * W5 책 서재 · 책장 — 화면 폭 전체 벽(#EFEAE2) 위에 연도 글자 + 나무 선반 여러 단.
  * 책등을 누르면 살짝 위로 빠지면서(spring.object) 옆에 요약 카드(표지 · 제목 · 저자 · 평점 · 읽은 횟수 · 상세 보기).
  * 다른 책등을 누르면 앞 책은 제자리로 내려앉고 카드도 그 책 옆으로.
  * 처음 보이는 선반만 책이 한 칸씩 차례로 나타남(useFirstReveal) — 다시 붙는 칸 · 더 불러온 칸은 그대로.
@@ -158,9 +160,11 @@ export function BookshelfWeb({
         ListFooterComponent={
           total > 0 ? (
             <View style={[styles.band, styles.footer]}>
-              <RNText style={[styles.count, wallLabel(shelf)]}>
-                {shelfCountLabel(books, total)}
-              </RNText>
+              {headingSaysAll(rows, done) ? null : (
+                <WallText tone={shelf} style={styles.count}>
+                  {shelfCountLabel(books, total)}
+                </WallText>
+              )}
             </View>
           ) : undefined
         }
@@ -259,7 +263,7 @@ const styles = StyleSheet.create({
   // 요약 카드가 위 선반에 걸치면 그 줄을 위로 (뒤 줄이 카드를 덮지 않게)
   raised: { zIndex: 2 },
   footer: { paddingTop: spacing.lg, paddingBottom: 80 },
-  count: { fontFamily: fonts.sans, fontSize: 14, lineHeight: 20, alignSelf: 'center' },
+  count: { alignSelf: 'center' },
   fade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: FADE },
   card: {
     position: 'absolute',

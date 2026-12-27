@@ -9,11 +9,11 @@ import {
 } from 'react-native';
 
 import { Button } from '@/components/Button';
-import { Chip } from '@/components/Chip';
 import { MenuButton } from '@/components/MenuButton';
 import { PageContainer } from '@/components/PageContainer';
-import { Segmented } from '@/components/Segmented';
 import { Text } from '@/components/Text';
+import { TextButton } from '@/components/TextButton';
+import { TextTabs } from '@/components/TextTabs';
 import { genreName } from '@/domain/genre';
 import { gridColumns } from '@/domain/layout';
 import { libraryGroups, libraryRows, type LibraryRow } from '@/domain/library';
@@ -136,6 +136,15 @@ export function LibraryWeb() {
       ),
     [all, tabs, filter, sort],
   );
+  // 종류 옆 개수 — 종류를 바꾸면 필터가 비므로 필터와 상관없이 그 종류 전체
+  const types = useMemo(
+    () =>
+      TYPES.map((t) => ({
+        ...t,
+        count: list.data ? all.filter((i) => i.type === t.value).length : undefined,
+      })),
+    [all, list.data],
+  );
   const people = useMemo(() => collectPeople(ofType), [ofType]);
   const countFor = useCallback(
     (f: ListFilter) => filterWorks(all, { tabs, filter: f, text: '', serverMatches: null }).length,
@@ -158,58 +167,44 @@ export function LibraryWeb() {
 
   const header = (
     <PageContainer style={styles.header}>
-      <View style={styles.titleRow}>
-        <Text variant="title" accessibilityRole="header">
-          서재
-        </Text>
-        <Text color="textSecondary">
-          {list.data
-            ? items.length === ofType.length
-              ? `${ofType.length.toLocaleString()}${unit}`
-              : `${ofType.length.toLocaleString()}${unit} 중 ${items.length.toLocaleString()}${unit}`
-            : ''}
-        </Text>
+      <View style={styles.titleBlock}>
+        <View style={styles.titleRow}>
+          <Text variant="title" accessibilityRole="header">
+            서재
+          </Text>
+          {list.data && items.length !== ofType.length ? (
+            <Text color="textSecondary">
+              {`${ofType.length.toLocaleString()}${unit} 중 ${items.length.toLocaleString()}${unit}`}
+            </Text>
+          ) : null}
+        </View>
+        <TextTabs label="종류" options={types} value={type} onChange={setType} underline />
       </View>
       <View style={styles.toolbar}>
-        <View style={styles.types}>
-          <Segmented options={TYPES} value={type} onChange={setType} />
-        </View>
         {type === 'movie' ? (
-          <View style={styles.views}>
-            <Segmented options={MOVIE_VIEWS} value={movieView} onChange={setMovieView} />
-          </View>
-        ) : null}
-        {type === 'book' ? (
-          <View style={styles.bookViews}>
-            <Segmented options={BOOK_VIEWS} value={bookView} onChange={setBookView} />
-          </View>
-        ) : null}
-        <FilterButton count={activeFilterCount(filter)} onPress={() => setFilterOpen(true)} />
-        {chips.map((c) => (
-          <Chip
-            key={c.key}
-            label={`${c.label} ✕`}
-            selected
-            onPress={() => setFilter(removeChip(filter, c.key))}
-          />
-        ))}
+          <TextTabs label="보기" options={MOVIE_VIEWS} value={movieView} onChange={setMovieView} />
+        ) : (
+          <TextTabs label="보기" options={BOOK_VIEWS} value={bookView} onChange={setBookView} />
+        )}
+        <View style={styles.flex} />
         {stackMode ? (
-          <Chip label="연도별 더미" selected={byYear} onPress={() => setByYear((v) => !v)} />
+          <TextButton label="연도별 더미" checked={byYear} onPress={() => setByYear((v) => !v)} />
         ) : null}
         {wallMode ? (
-          <Chip
+          <TextButton
             label="볼 예정도 걸기"
-            selected={showPlanned}
+            checked={showPlanned}
             onPress={() => setShowPlanned((v) => !v)}
           />
         ) : null}
-        {wallMode ? <Chip label="벽 꾸미기" onPress={() => openDecor('wall')} /> : null}
+        {wallMode ? <TextButton label="벽 꾸미기" onPress={() => openDecor('wall')} /> : null}
         {shelfMode || stackMode ? (
-          <Chip label="책장 꾸미기" onPress={() => openDecor('shelf')} />
+          <TextButton label="책장 꾸미기" onPress={() => openDecor('shelf')} />
         ) : null}
-        <View style={styles.flex} />
+        <FilterButton plain count={activeFilterCount(filter)} onPress={() => setFilterOpen(true)} />
         {wallMode ? (
           <MenuButton
+            plain
             title="정렬"
             label={WALL_SORT_LABEL[wallSort]}
             value={wallSort}
@@ -218,6 +213,7 @@ export function LibraryWeb() {
           />
         ) : shelfMode ? (
           <MenuButton
+            plain
             title="정렬"
             label={SHELF_SORT_LABEL[shelfSort]}
             value={shelfSort}
@@ -226,6 +222,7 @@ export function LibraryWeb() {
           />
         ) : stackMode ? (
           <MenuButton
+            plain
             title="정렬"
             label={STACK_SORT_LABEL[stackSort]}
             value={stackSort}
@@ -234,6 +231,7 @@ export function LibraryWeb() {
           />
         ) : (
           <MenuButton
+            plain
             title="정렬"
             label={LIST_SORT_LABEL[sort]}
             value={sort}
@@ -242,6 +240,19 @@ export function LibraryWeb() {
           />
         )}
       </View>
+      {chips.length ? (
+        <View style={styles.conditions}>
+          {chips.map((c) => (
+            <TextButton
+              key={c.key}
+              strong
+              label={`${c.label} ✕`}
+              accessibilityLabel={`${c.label} 조건 지우기`}
+              onPress={() => setFilter(removeChip(filter, c.key))}
+            />
+          ))}
+        </View>
+      ) : null}
       {/* 열 수를 정할 본문 폭 */}
       <View onLayout={onLayout} style={styles.measure} />
     </PageContainer>
@@ -384,11 +395,10 @@ const styles = StyleSheet.create({
   root: { flex: 1 },
   content: { paddingTop: spacing.xxl, paddingBottom: 80 },
   header: { gap: spacing.lg, paddingBottom: spacing.lg },
+  titleBlock: { gap: spacing.sm },
   titleRow: { flexDirection: 'row', alignItems: 'baseline', gap: spacing.md },
-  toolbar: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: spacing.sm },
-  types: { width: 160 },
-  views: { width: 200 },
-  bookViews: { width: 270 },
+  toolbar: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', columnGap: spacing.xl },
+  conditions: { flexDirection: 'row', flexWrap: 'wrap', columnGap: spacing.xl },
   flex: { flexGrow: 1 },
   measure: { width: '100%', height: 0 },
   loading: { marginTop: spacing.xxl },

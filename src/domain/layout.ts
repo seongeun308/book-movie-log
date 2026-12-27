@@ -13,6 +13,27 @@ export function gridColumns(
   return Math.max(1, Math.min(fit, maxColumns));
 }
 
+/**
+ * 위에서 아래로 채우는 열들 (캘린더 아래 작품 목록).
+ * 한 화면(fit 열 × rows 줄)에 다 들어가면 폭 전체에 고르게 — 5개 · 3열 → 2 · 2 · 1.
+ * 4개는 2 · 1 · 1 로 비뚤어지지 않게 두 열에 2 · 2. 넘치면 rows 개씩 꽉 채우고 옆으로 이어짐.
+ */
+export function balancedColumns<T>(items: readonly T[], fit: number, rows: number): T[][] {
+  const out: T[][] = [];
+  if (items.length > fit * rows) {
+    for (let i = 0; i < items.length; i += rows) out.push(items.slice(i, i + rows));
+    return out;
+  }
+  const count = items.length === 4 ? Math.min(fit, 2) : Math.min(fit, items.length);
+  let at = 0;
+  for (let c = 0; c < count; c += 1) {
+    const size = Math.ceil((items.length - at) / (count - c));
+    out.push(items.slice(at, at + size));
+    at += size;
+  }
+  return out;
+}
+
 // ───────────────────────── 옆으로 넘기는 줄 (components/Rail) ─────────────────────────
 
 /** 앞 · 뒤에 더 있는지 — 소수점 오차 1px 은 끝으로 봄 */

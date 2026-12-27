@@ -1,14 +1,14 @@
 import type { ReactNode } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
-import { Segmented } from '@/components/Segmented';
 import { SymbolView } from '@/components/Symbol';
 import { Text } from '@/components/Text';
+import { TextTabs } from '@/components/TextTabs';
 import type { CalendarView } from '@/domain/calendar';
 import type { WebPressState } from '@/lib/responsive';
 import { useTheme } from '@/theme/ThemeProvider';
-import { outlineButton, plainButton } from '@/theme/buttons';
-import { fonts, radius, spacing } from '@/theme/tokens';
+import { plainButton } from '@/theme/buttons';
+import { fonts, hitSize, radius, spacing } from '@/theme/tokens';
 
 export type RecordsMode = 'calendar' | 'list';
 /** 머리의 기간 단위 — 리스트는 '전체'(기간 없음)도, 필터에서 고른 기간이면 'custom'(아무것도 선택 안 됨) */
@@ -63,13 +63,9 @@ export function RecordsHeadWeb({
   const { colors } = useTheme();
   return (
     <View style={styles.root}>
-      <View style={styles.row}>
-        <Text variant="title" style={styles.flex}>
-          기록
-        </Text>
-        <View style={styles.modes}>
-          <Segmented options={MODES} value={mode} onChange={onMode} />
-        </View>
+      <View style={styles.titleBlock}>
+        <Text variant="title">기록</Text>
+        <TextTabs label="보기" options={MODES} value={mode} onChange={onMode} underline />
       </View>
       <View style={[styles.row, styles.wrap]}>
         <View style={styles.nav}>
@@ -93,24 +89,25 @@ export function RecordsHeadWeb({
             disabled={!canMove}
             onPress={() => onMove(1)}
           />
+          <Pressable
+            accessibilityRole="button"
+            onPress={onToday}
+            style={({ hovered }: WebPressState) => [styles.today, plainButton(hovered)]}>
+            <Text variant="body" color="textSecondary">
+              오늘로
+            </Text>
+          </Pressable>
           {fetching ? <ActivityIndicator size="small" color={colors.textSecondary} /> : null}
         </View>
         <View style={styles.flex} />
-        <Pressable
-          accessibilityRole="button"
-          onPress={onToday}
-          style={({ hovered }: WebPressState) => [styles.today, outlineButton(colors, hovered)]}>
-          <Text variant="caption">오늘</Text>
-        </Pressable>
-        <View style={mode === 'list' ? styles.viewsWide : styles.views}>
-          <Segmented
-            options={mode === 'list' ? LIST_VIEWS : CAL_VIEWS}
-            value={view}
-            onChange={(v) => {
-              if (v !== 'custom') onView(v);
-            }}
-          />
-        </View>
+        <TextTabs
+          label="기간"
+          options={mode === 'list' ? LIST_VIEWS : CAL_VIEWS}
+          value={view}
+          onChange={(v) => {
+            if (v !== 'custom') onView(v);
+          }}
+        />
       </View>
       {summary}
     </View>
@@ -142,11 +139,10 @@ function ArrowButton({
   );
 }
 
-/** 요약 칩 하나 — "영화 7편" */
+/** 요약 한 마디 — "영화 7편". 누를 수 없으므로 버튼처럼 보이는 테두리를 두지 않음 */
 export function SummaryChip({ label, dotColor }: { label: string; dotColor?: string }) {
-  const { colors } = useTheme();
   return (
-    <View style={[styles.chip, { backgroundColor: colors.card, borderColor: colors.border }]}>
+    <View style={styles.chip}>
       {dotColor ? <View style={[styles.dot, { backgroundColor: dotColor }]} /> : null}
       <Text variant="caption">{label}</Text>
     </View>
@@ -155,10 +151,10 @@ export function SummaryChip({ label, dotColor }: { label: string; dotColor?: str
 
 const styles = StyleSheet.create({
   root: { gap: spacing.lg },
+  titleBlock: { gap: spacing.sm },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   wrap: { flexWrap: 'wrap', rowGap: spacing.sm },
   flex: { flex: 1 },
-  modes: { width: 200 },
   nav: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, minWidth: 0 },
   label: { minWidth: 120, textAlign: 'center', fontFamily: fonts.sansBold },
   arrow: {
@@ -168,23 +164,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  today: {
-    minHeight: 34,
-    paddingHorizontal: spacing.md,
-    borderRadius: radius.pill,
-    borderWidth: 1,
-    justifyContent: 'center',
-  },
-  views: { width: 180 },
-  viewsWide: { width: 240 },
+  today: { minHeight: hitSize, justifyContent: 'center', marginLeft: spacing.sm },
   chip: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.xs,
-    minHeight: 32,
-    paddingHorizontal: spacing.md,
-    borderRadius: radius.pill,
-    borderWidth: 1,
   },
   dot: { width: 8, height: 8, borderRadius: radius.pill },
 });

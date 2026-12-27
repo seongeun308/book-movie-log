@@ -28,6 +28,7 @@ import { RatingStars } from '@/components/RatingStars';
 import { StatusBadge } from '@/components/StatusBadge';
 import { SymbolView } from '@/components/Symbol';
 import { Text } from '@/components/Text';
+import { TextButton } from '@/components/TextButton';
 import { formatDotDate, roundPeriod } from '@/domain/detail';
 import { genreName } from '@/domain/genre';
 import { quotesForRound } from '@/domain/quote';
@@ -53,7 +54,7 @@ import { useSetRating, type RoundRecord, type WorkDetail, type WorkInfo } from '
 import { useWorkQuotes, useWorkReviews } from '@/queries/reviews';
 import { RoundProgress } from '@/features/progress/RoundProgress';
 import { useTheme } from '@/theme/ThemeProvider';
-import { outlineButton } from '@/theme/buttons';
+import { plainButton } from '@/theme/buttons';
 import { radius, spacing } from '@/theme/tokens';
 
 import { RoundMeta } from './RoundMeta';
@@ -145,12 +146,7 @@ export function WorkDetailWeb({
 
   const fallbackColor = model.edition?.palette?.[0] ?? work.palette?.[0];
   const heart = (
-    <WorkFavoriteButton
-      data={data}
-      editionId={model.edition?.id ?? null}
-      cover={model.cover}
-      style={[styles.more, { backgroundColor: colors.card, borderColor: colors.border }]}
-    />
+    <WorkFavoriteButton data={data} editionId={model.edition?.id ?? null} cover={model.cover} />
   );
   // 머리 띠의 주 버튼 하나 — 기록이 있으면 상태 변경, 없으면 첫 시작 동작
   const barAction = selected
@@ -184,50 +180,50 @@ export function WorkDetailWeb({
           actions={
             !selected ? (
               <>
-                {START_ACTIONS[work.type].map((a, i) => (
-                  <Button
-                    key={a.status}
-                    label={a.label}
-                    variant={i === 0 ? 'primary' : 'secondary'}
-                    onPress={() => startRecord(a.status)}
-                    style={styles.heroButton}
-                  />
-                ))}
+                {START_ACTIONS[work.type].map((a, i) =>
+                  i === 0 ? (
+                    <Button
+                      key={a.status}
+                      label={a.label}
+                      onPress={() => startRecord(a.status)}
+                      style={styles.heroButton}
+                    />
+                  ) : (
+                    <TextButton
+                      action
+                      key={a.status}
+                      label={a.label}
+                      onPress={() => startRecord(a.status)}
+                    />
+                  ),
+                )}
                 {heart}
               </>
             ) : (
               <>
                 <Button label="상태 변경" onPress={openStatus} style={styles.heroButton} />
-                <Button
+                <TextButton
+                  action
                   label="리뷰 쓰기"
-                  variant="secondary"
-                  disabled={!selected || !canWriteReview(selected.status)}
+                  disabled={!canWriteReview(selected.status)}
                   onPress={writeReview}
-                  style={styles.heroButton}
                 />
-                <Button
+                <TextButton
+                  action
                   label={work.type === 'movie' ? '대사 남기기' : '문장 남기기'}
-                  variant="secondary"
                   onPress={addQuote}
-                  style={styles.heroButton}
                 />
-                {selected ? (
-                  <Button
-                    label="내보내기"
-                    variant="secondary"
-                    onPress={() => openExport(work.id, 'record', { recordId: selected.id })}
-                    style={styles.heroButton}
-                  />
-                ) : null}
+                <TextButton
+                  action
+                  label="내보내기"
+                  onPress={() => openExport(work.id, 'record', { recordId: selected.id })}
+                />
                 {heart}
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel="더 보기"
                   onPress={openMenu}
-                  style={({ hovered }: WebPressState) => [
-                    styles.more,
-                    outlineButton(colors, hovered),
-                  ]}>
+                  style={({ hovered }: WebPressState) => [styles.more, plainButton(hovered)]}>
                   <SymbolView name="ellipsis" tintColor={colors.text} size={20} />
                 </Pressable>
               </>
@@ -768,15 +764,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     alignItems: 'center',
-    gap: spacing.sm,
+    columnGap: spacing.xl,
+    rowGap: spacing.xs,
     marginTop: spacing.md,
   },
   heroButton: { paddingHorizontal: spacing.lg },
   more: {
     width: 44,
     height: 44,
-    borderRadius: radius.button,
-    borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },

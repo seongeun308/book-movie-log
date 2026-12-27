@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { columnChunks, gridColumns, railEdges, railTarget } from './layout';
+import { balancedColumns, gridColumns, railEdges, railTarget } from './layout';
 
 describe('gridColumns', () => {
   it('폭을 모르면 1열', () => {
@@ -49,9 +49,33 @@ describe('옆으로 넘기는 줄', () => {
   });
 });
 
-describe('columnChunks', () => {
-  it('세로로 rows 개씩, 마지막 열은 남은 만큼', () => {
-    expect(columnChunks([1, 2, 3, 4], 3)).toEqual([[1, 2, 3], [4]]);
-    expect(columnChunks([], 3)).toEqual([]);
+describe('balancedColumns', () => {
+  const sizes = (n: number, fit: number) =>
+    balancedColumns(
+      Array.from({ length: n }, (_, i) => i),
+      fit,
+      3,
+    ).map((c) => c.length);
+
+  it('한 화면에 들어가면 폭 전체에 고르게', () => {
+    expect([1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => sizes(n, 3))).toEqual([
+      [1],
+      [1, 1],
+      [1, 1, 1],
+      [2, 2],
+      [2, 2, 1],
+      [2, 2, 2],
+      [3, 2, 2],
+      [3, 3, 2],
+      [3, 3, 3],
+    ]);
+    expect(sizes(3, 1)).toEqual([3]);
+    expect(sizes(0, 3)).toEqual([]);
+  });
+
+  it('넘치면 셋씩 꽉 채워 옆으로, 순서는 그대로', () => {
+    expect(sizes(10, 3)).toEqual([3, 3, 3, 1]);
+    expect(sizes(4, 1)).toEqual([3, 1]);
+    expect(balancedColumns([1, 2, 3, 4, 5], 3, 3)).toEqual([[1, 2], [3, 4], [5]]);
   });
 });

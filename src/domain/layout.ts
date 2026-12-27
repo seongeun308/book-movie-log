@@ -13,10 +13,24 @@ export function gridColumns(
   return Math.max(1, Math.min(fit, maxColumns));
 }
 
-/** 위에서 아래로 rows 개씩 채운 열들 — [1,2,3,4], 3 → [[1,2,3],[4]] */
-export function columnChunks<T>(items: readonly T[], rows: number): T[][] {
+/**
+ * 위에서 아래로 채우는 열들 (캘린더 아래 작품 목록).
+ * 한 화면(fit 열 × rows 줄)에 다 들어가면 폭 전체에 고르게 — 5개 · 3열 → 2 · 2 · 1.
+ * 4개는 2 · 1 · 1 로 비뚤어지지 않게 두 열에 2 · 2. 넘치면 rows 개씩 꽉 채우고 옆으로 이어짐.
+ */
+export function balancedColumns<T>(items: readonly T[], fit: number, rows: number): T[][] {
   const out: T[][] = [];
-  for (let i = 0; i < items.length; i += rows) out.push(items.slice(i, i + rows));
+  if (items.length > fit * rows) {
+    for (let i = 0; i < items.length; i += rows) out.push(items.slice(i, i + rows));
+    return out;
+  }
+  const count = items.length === 4 ? Math.min(fit, 2) : Math.min(fit, items.length);
+  let at = 0;
+  for (let c = 0; c < count; c += 1) {
+    const size = Math.ceil((items.length - at) / (count - c));
+    out.push(items.slice(at, at + size));
+    at += size;
+  }
   return out;
 }
 

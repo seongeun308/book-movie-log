@@ -16,7 +16,7 @@ import {
 } from '@/domain/calendar';
 import { formatDotDate, formatMonthDay } from '@/domain/detail';
 import { genreName } from '@/domain/genre';
-import { columnChunks, gridColumns } from '@/domain/layout';
+import { balancedColumns, gridColumns } from '@/domain/layout';
 import { formatRating } from '@/domain/rating';
 import type { IsoDate } from '@/domain/types';
 import {
@@ -187,7 +187,7 @@ export function PeriodCardsWeb({
   );
 }
 
-/** 상자 없이 표지와 글만 — 한 열에 세 작품씩 위에서 아래로 채우고, 넘치면 옆으로 넘김 */
+/** 상자 없이 표지와 글만 — 적으면 폭 전체에 고르게, 많으면 한 열에 세 작품씩 채워 옆으로 넘김 */
 function EntryRail({
   label,
   entries,
@@ -196,12 +196,13 @@ function EntryRail({
   entries: readonly CalendarEntry<CalendarItem>[];
 }) {
   const [width, setWidth] = useState(0);
-  const columns = columnChunks(entries, ROWS);
   const fit = gridColumns(width, COLUMN_MIN, COLUMN_GAP, 3);
+  const columns = balancedColumns(entries, fit, ROWS);
+  const across = Math.min(fit, columns.length);
   // 한 열만 들어가는 좁은 창에서는 다음 열이 살짝 보이게
   const peek = fit === 1 && columns.length > 1 ? spacing.xxl : 0;
-  const columnWidth = (width - COLUMN_GAP * (fit - 1)) / fit - peek;
-  const rows = Math.min(entries.length, ROWS);
+  const columnWidth = (width - COLUMN_GAP * (across - 1)) / across - peek;
+  const rows = Math.max(...columns.map((c) => c.length));
   const height = rows * COVER_WIDTH * COVER_ASPECT + (rows - 1) * spacing.sm;
   return (
     <View

@@ -226,7 +226,7 @@ export const typography = {
   /** 웹 홈 상태 글씨("읽는 중") — 제목 · 저자보다 앞서지 않게 저자 글씨(13)와 같은 크기 */
   serifCaption: { fontFamily: fonts.serif, fontSize: 13, lineHeight: 18 },
   /** 서재 벽에 바로 적은 연도("2026년") */
-  wallYear: { fontFamily: fonts.serifBold, fontSize: 22, lineHeight: 30 },
+  wallYear: { fontFamily: fonts.sansBold, fontSize: 20, lineHeight: 28, letterSpacing: -0.3 },
   /** 웹 홈 달 기록 머리("십이월.") — heroTitle(52)보다 작게 */
   monthName: { fontFamily: fonts.sansBold, fontSize: 34, lineHeight: 42, letterSpacing: -0.8 },
   /** 웹 홈 고른 날("21일") */

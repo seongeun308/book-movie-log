@@ -53,7 +53,7 @@ export function WallText({
   );
 }
 
-/** 묶음 머리 — "2026년  12편". 연도는 명조, 개수는 작은 고딕 (영화 벽 · 책장 공통) */
+/** 묶음 머리 — "2026년  12편". 연도는 굵은 고딕, 개수는 작은 글씨 (영화 벽 · 책장 공통) */
 export function WallHeading({
   tone,
   label,
